@@ -1,5 +1,6 @@
-local addon_name = ...
-select(2, ...).WildAuctions 'aux'
+local addon_name, addonNS = ...
+local wildAuctionsAddon = addonNS.WildAuctions
+wildAuctionsAddon 'aux'
 _G.WildAuctions = _G.WildAuctions or {}
 _G.WildAuctions.M = require 'aux'
 
@@ -406,7 +407,9 @@ end
 
 function AUCTION_HOUSE_SHOW()
     if wild_auctions_enabled() then
-        compat.compat_load_auction_house_ui()
+        local compatibility = wildAuctionsAddon and wildAuctionsAddon.compat
+        local loadAuctionHouseUI = compatibility and compatibility.compat_load_auction_house_ui
+        if loadAuctionHouseUI then loadAuctionHouseUI() end
     end
     hook_blizzard_frame()
     hook_panel_layout()
