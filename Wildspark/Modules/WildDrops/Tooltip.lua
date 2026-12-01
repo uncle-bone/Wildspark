@@ -140,6 +140,7 @@ local function AddTooltipLines(tooltip, guid)
     local shown = math.min(#order, maxRows)
     local crowdData = addonNS.WildInfoCrowdDropRates
     local showCrowdCredit = false
+    local showForeverDBCredit = false
     for i = 1, shown do
         local row = rows[order[i]]
         local chance = ns.FormatChance(row.percent)
@@ -168,6 +169,10 @@ local function AddTooltipLines(tooltip, guid)
         end
         if not usedCrowdRate and not usedLocalEstimate and row.rateSource and row.rateSource ~= "Classic reference" then
             local label = row.percent and (row.rateSource .. " data") or ("no " .. row.rateSource .. " rate")
+            if row.rateSource == "ForeverDB" then
+                showForeverDBCredit = true
+                if row.rateSamples then label = string.format("ForeverDB data (%d kills)", row.rateSamples) end
+            end
             chance = chance .. " |cff808080(" .. label .. ")|r"
         elseif not usedCrowdRate and not usedLocalEstimate and row.rateSource == "Classic reference" then
             chance = chance .. " |cffffc857(Classic reference)|r"
@@ -186,6 +191,9 @@ local function AddTooltipLines(tooltip, guid)
     if showCrowdCredit then
         local snapshot = crowdData and crowdData.dataAsOf and crowdData.dataAsOf:sub(1, 10) or "unknown date"
         tooltip:AddLine("|cffaaaaaaData from Everloot (https://everloot.app), CC BY-SA 4.0. Snapshot: " .. snapshot .. "|r", nil, nil, nil, true)
+    end
+    if showForeverDBCredit then
+        tooltip:AddLine("|cffaaaaaaDrop data from ForeverDB.net via QuestDropRates v1.4.9 (GPL-3.0).|r", nil, nil, nil, true)
     end
     if #order > shown then
         tooltip:AddLine("|cffaaaaaa…and " .. (#order - shown) .. " more unique drops|r")

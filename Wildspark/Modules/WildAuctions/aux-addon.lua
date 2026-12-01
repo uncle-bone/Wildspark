@@ -405,6 +405,9 @@ do
 end
 
 function AUCTION_HOUSE_SHOW()
+    if wild_auctions_enabled() then
+        compat.compat_load_auction_house_ui()
+    end
     hook_blizzard_frame()
     hook_panel_layout()
     if not wild_auctions_enabled() then

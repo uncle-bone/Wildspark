@@ -32,6 +32,21 @@ local function QuestDropRate(itemID, npcID, itemName, npcName)
     end
 end
 
+-- Prefer the latest ForeverDB snapshot whenever it has a measured creature rate.
+local function CurrentForeverDropRate(itemName, npcName)
+    local static = ns.ForeverDropRatesByName
+    local entry = static and static[NormalizeName(itemName)]
+    if not entry then return end
+    local wanted = NormalizeName(npcName)
+    for _, source in ipairs(entry.sources or {}) do
+        if NormalizeName(source.mob) == wanted and type(source.rate) == "number" and source.rate > 0 then
+            return source.rate, source.kills
+        end
+    end
+    if NormalizeName(entry.bestMob) == wanted and type(entry.rate) == "number" and entry.rate > 0 then
+        return entry.rate
+    end
+end
 local function QuestDropDataRates(itemID)
     local stub = _G.LibStub
     local lib = stub and stub.GetLibrary and SafeCall(stub.GetLibrary, stub, "QuestDropData-1.0", true)
@@ -149,8 +164,12 @@ ns.OnLogin(function()
         end
 
         for npcID in pairs(sourceNPCs) do
+            local npcName = questieDB and questieDB.Npc and SafeCall(questieDB.Npc.Get, npcID, "name")
+            local currentPercent, currentKills = CurrentForeverDropRate(itemName, npcName)
             local rateInfo
-            if foreverRates then
+            if currentPercent then
+                rateInfo = { percent = currentPercent, rateSource = "ForeverDB", rateSamples = currentKills }
+            elseif foreverRates then
                 local percent = tonumber(foreverRates[npcID])
                 rateInfo = {
                     percent = percent and percent > 0 and percent or nil,
@@ -167,7 +186,6 @@ ns.OnLogin(function()
                 end
             end
             if not rateInfo or (not rateInfo.explicitUnknown and not rateInfo.percent) then
-                local npcName = itemEntity and SafeCall(questieDB.Npc.Get, npcID, "name")
                 local percent, rateSource = QuestDropRate(itemID, npcID, itemName, npcName)
                 if percent then rateInfo = { percent = percent, rateSource = rateSource } end
             end
@@ -198,11 +216,13 @@ ns.OnLogin(function()
                             percent = rateInfo and rateInfo.percent or nil,
                             questOnly = rateInfo and rateInfo.questOnly or false,
                             rateSource = rateInfo and rateInfo.rateSource,
+                            rateSamples = rateInfo and rateInfo.rateSamples,
                         }
                     elseif rateInfo and rateInfo.percent then
                         npcRows[recordKey].percent = rateInfo.percent
                         npcRows[recordKey].questOnly = rateInfo.questOnly or false
                         npcRows[recordKey].rateSource = rateInfo.rateSource
+                        npcRows[recordKey].rateSamples = rateInfo.rateSamples
                     elseif rateInfo and rateInfo.explicitUnknown then
                         npcRows[recordKey].percent = nil
                         npcRows[recordKey].rateSource = rateInfo.rateSource

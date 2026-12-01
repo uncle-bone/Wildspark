@@ -63,7 +63,7 @@ jobs:
           mkdir -p dist/stage/WildSpark/Libs/QuestDB
           cp -a "$QDB_DIR/." dist/stage/WildSpark/Libs/QuestDB/
 
-          curl --fail --location --retry 3 --output "$RUNNER_TEMP/QuestieDB.zip" "https://www.curseforge.com/api/v1/mods/1696795/files/9793696/download"
+          curl --fail --location --retry 3 --output "$RUNNER_TEMP/QuestieDB.zip" "https://www.curseforge.com/api/v1/mods/1696795/files/9865870/download"
           mkdir -p "$RUNNER_TEMP/questiedb-package"
           unzip -q "$RUNNER_TEMP/QuestieDB.zip" -d "$RUNNER_TEMP/questiedb-package"
           QIE_DIR="$RUNNER_TEMP/questiedb-package/QuestieDB"
@@ -74,7 +74,7 @@ jobs:
             cp "$QIE_DIR/gpl-3.0.md" "$QIE_DIR/LICENSE.md"
           fi
           test -f "$QIE_DIR/LICENSE.md"
-          grep -q '^## Version: 1.1.6$' "$QIE_DIR/QuestieDB_Forever.toc"
+          grep -q '^## Version: 1.1.7$' "$QIE_DIR/QuestieDB_Forever.toc"
           mkdir -p dist/stage/WildSpark/Libs/QuestieDB
           cp -a "$QIE_DIR/." dist/stage/WildSpark/Libs/QuestieDB/
 
@@ -160,6 +160,9 @@ jobs:
           fi
           unzip -Z1 "dist/WildSpark-$VERSION.zip" | grep -q '^WildSpark/Modules/WildDrops/Respawn.lua$'
           unzip -Z1 "dist/WildSpark-$VERSION.zip" | grep -q '^WildSpark/Modules/WildDrops/CrowdDropRates.lua$'
+          unzip -Z1 "dist/WildSpark-$VERSION.zip" | grep -q '^WildSpark/Modules/WildDrops/ForeverDropRates.lua$'
+          unzip -Z1 "dist/WildSpark-$VERSION.zip" | grep -q '^WildSpark/Modules/WildDrops/ForeverDB-DropData-NOTICE.txt$'
+          grep -Fq 'ForeverDB.net' Wildspark/Modules/WildDrops/ForeverDB-DropData-NOTICE.txt
           unzip -Z1 "dist/WildSpark-$VERSION.zip" | grep -q '^WildSpark/Modules/WildDrops/CrowdDropRates-LICENSE.txt$'
           unzip -Z1 "dist/WildSpark-$VERSION.zip" | grep -q '^WildSpark/Modules/WildDrops/NOTICE.md$'
           if unzip -Z1 "dist/WildSpark-$VERSION.zip" | grep -qE '^WildSpark/Modules/WildPvP'; then

@@ -1,3 +1,9 @@
+WildSpark 2.2.75 (stable)
+- Refresh WildInfo ForeverDB rates to 751 quest items / 1,438 creature-item rates; refresh Everloot crowd data to 1,948 public NPC/item rates (snapshot 2026-12-01).
+- Package QuestieDB Forever 1.1.7 with updated quest, NPC, item, and spawn data.
+- Load Blizzard Auction House before WildAuctions installs its suppression hook, preventing both windows opening on first use.
+- Packaging checks passed; live in-game behavior was not tested.
+
 WildSpark 2.2.74 (stable)
 - Integrate ForeverLootRollMover 1.3.4 as WildRolls with author permission. Add the full Edit Mode previews and positioning controls, received-item alert positioning, vote counts, stack direction, scale/spacing, preview count, gamepad roll support, and safe Alt-drag behavior while keeping Blizzard's real roll buttons and alerts.
 - Translate the Wild Rolls module labels and expose its feature settings in the WildSpark menu.
