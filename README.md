@@ -1,14 +1,19 @@
 # WildSpark
 
-> **[Download WildSpark 2.2.77 - Latest Published Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.2.77/WildSpark-2.2.77.zip)**
+> **[Download WildSpark 2.2.78 - Latest Published Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.2.78/WildSpark-2.2.78.zip)**
 
-**Latest stable release: 2.2.77 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever data, and WildInfo's quest-drop datasets are embedded and load automatically with WildSpark.
+**Latest stable release: 2.2.78 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever data, and WildInfo's quest-drop datasets are embedded and load automatically with WildSpark.
 
 WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, buffs, the WildMaps minimap lens, WildFire camping, auctions, group finding, and WildInfo respawn estimates.
 
 Install the single `WildSpark` folder from the ZIP into `Interface/AddOns`. WildMaps keeps the integrated Minimap Lens based on the authorized Quantum Dungeon Tools lens source. The dungeon atlas and WildGear are saved on the GitHub archive branch `archive/wildgear-2.2.59` for possible future work.
 
 WildMaps enlarges the current minimap in place and restores its original size, position, shape, tracking and zoom when closed. The separate dungeon atlas has been removed from the active package.
+
+## What's new in 2.2.78
+- Refresh WildInfo with QuestDB 0.2.1, QuestieDB Forever 1.1.10, QuestDropRates 1.4.10 rates (764 items / 1,469 creature records), and Everloot crowd data (2,241 NPC/item rates, snapshot 2026-12-03).
+- New quest and spawn records add quest content and locations; respawn-duration estimates remain Classic references and are not verified for WoW Forever.
+- Package checks passed; no live-client testing was performed.
 
 ## What's new in 2.2.77
 - Update WildFire Kit to Camping Kit 1.12.0: find camp objects on other layers, a search-only lookup channel, improved buff/food/weapon reminders, and updated Buttons settings.

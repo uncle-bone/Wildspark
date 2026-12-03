@@ -6,6 +6,7 @@ bundled community-rate snapshot is refreshed. It preserves the dataset's
 CC BY-SA attribution and reports the snapshot date in the generated file.
 """
 import json
+import re
 import sys
 import time
 from pathlib import Path
@@ -15,6 +16,17 @@ from urllib.request import Request, urlopen
 
 BASE = "https://everloot.app/api/rollups/drops"
 PAGE_SIZE = 500
+
+
+def snapshot_day(value):
+    text = str(value).strip()
+    if re.match(r"^\d{4}-\d{2}-\d{2}", text):
+        return text[:10]
+    match = re.match(r"^(\d{1,2})/(\d{1,2})/(\d{4})", text)
+    if match:
+        month, day, year = map(int, match.groups())
+        return f"{year:04d}-{month:02d}-{day:02d}"
+    raise SystemExit(f"Everloot returned an unrecognized snapshot date: {text!r}")
 
 
 def fetch(offset):
@@ -32,6 +44,7 @@ def main(destination):
     offset = 0
     total = None
     data_as_of = None
+    data_marker = None
     rates = {}
     while total is None or offset < total:
         try:
@@ -40,13 +53,15 @@ def main(destination):
             raise SystemExit(f"Could not retrieve Everloot data: {error}") from error
         if page.get("unreachable"):
             raise SystemExit("Everloot reports that its drop data is unreachable")
-        snapshot = page.get("dataAsOf")
-        if not snapshot:
+        marker = page.get("dataAsOf")
+        if not marker:
             raise SystemExit("Everloot response has no dataAsOf snapshot marker")
+        snapshot = snapshot_day(marker)
         if data_as_of is None:
-            data_as_of = snapshot
+            data_as_of = marker
+            data_marker = marker
             total = int(page.get("total", 0))
-        elif snapshot != data_as_of:
+        elif marker != data_marker:
             raise SystemExit("Everloot snapshot changed during paging; discard and retry")
 
         for row in page.get("rates", []):
@@ -81,7 +96,7 @@ def main(destination):
         stream.write("-- Community observations from Everloot; distinct from WildInfo/Forever static data.\n")
         stream.write("-- Data from Everloot (https://everloot.app), CC BY-SA 4.0. See NOTICE.md.\n")
         stream.write("-- Changes: excluded game-object sources; converted the API fraction to percent; keyed records by NPC/item ID.\n")
-        stream.write(f"-- Snapshot: {data_as_of}; {count} public source/item rates.\n")
+        stream.write(f"-- Snapshot: {snapshot_day(data_as_of)}; {count} public source/item rates.\n")
         stream.write('-- API field "kills" counts recorded loot windows, not every creature killed.\n')
         stream.write("local _, addonNS = ...\n")
         stream.write("addonNS.WildInfoCrowdDropRates = {\n")
@@ -99,7 +114,7 @@ def main(destination):
             stream.write("        },\n")
         stream.write("    },\n}\n")
     shrubbery = rates.get(248395, {}).get(247892)
-    print(f"Wrote {count} NPC/item rates from {len(rates)} creatures; snapshot {data_as_of}.")
+    print(f"Wrote {count} NPC/item rates from {len(rates)} creatures; snapshot {snapshot_day(data_as_of)} ({data_as_of}).")
     print(f"Tainted Shrubbery / Verdant Leaves: {shrubbery or 'not present in this snapshot'}")
 
 

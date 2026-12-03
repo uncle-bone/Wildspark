@@ -38,22 +38,23 @@ jobs:
           test -n "$VERSION"
           mkdir -p dist/stage/WildSpark
           cp -a Wildspark/. dist/stage/WildSpark/
-          curl --fail --location --retry 3 --output "$RUNNER_TEMP/QuestDB.zip" "https://www.curseforge.com/api/v1/mods/1700352/files/9014639/download"
+          curl --fail --location --retry 3 --output "$RUNNER_TEMP/QuestDB.zip" "https://www.curseforge.com/api/v1/mods/1700352/files/9949607/download"
           mkdir -p "$RUNNER_TEMP/qdb"
           unzip -q "$RUNNER_TEMP/QuestDB.zip" -d "$RUNNER_TEMP/qdb"
           QDB="$RUNNER_TEMP/qdb/QuestDB"
           test -f "$QDB/QuestDB_Camelot.toc"
           test -f "$QDB/LibQuestDB-1.0.lua"
           test -f "$QDB/LICENSE"
+          grep -Fx '## Version: QuestDB-v0.2.1' "$QDB/QuestDB_Camelot.toc"
           mkdir -p dist/stage/WildSpark/Libs/QuestDB
           cp -a "$QDB/." dist/stage/WildSpark/Libs/QuestDB/
-          curl --fail --location --retry 3 --output "$RUNNER_TEMP/QuestieDB.zip" "https://www.curseforge.com/api/v1/mods/1696795/files/9687647/download"
+          curl --fail --location --retry 3 --output "$RUNNER_TEMP/QuestieDB.zip" "https://www.curseforge.com/api/v1/mods/1696795/files/9979998/download"
           mkdir -p "$RUNNER_TEMP/qie"
           unzip -q "$RUNNER_TEMP/QuestieDB.zip" -d "$RUNNER_TEMP/qie"
           QIE="$RUNNER_TEMP/qie/QuestieDB"
           test -f "$QIE/QuestieDB_Forever.toc"
           test -f "$QIE/LICENSE.md"
-          grep -q '^## Version: 1.1.3$' "$QIE/QuestieDB_Forever.toc"
+          grep -q '^## Version: 1.1.10$' "$QIE/QuestieDB_Forever.toc"
           mkdir -p dist/stage/WildSpark/Libs/QuestieDB
           cp -a "$QIE/." dist/stage/WildSpark/Libs/QuestieDB/
           MAIN_TOC="dist/stage/WildSpark/WildSpark.toc"
