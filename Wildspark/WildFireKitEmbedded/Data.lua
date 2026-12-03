@@ -93,12 +93,14 @@ ns.AURA = {
 }
 
 -- Timer icons hugging the tent (offsets from the tent centre). timeDx nudges
--- the time text sideways, away from the tent. always = shown
--- greyed out while you don't have the buff (glowing if glowSetting is on).
+-- the time text sideways, away from the tent. always = shown greyed out
+-- with the kit open while you don't have the buff; with it closed it pops
+-- out beside the tent while missing if popSetting is on, and glows while
+-- missing if glowSetting is on.
 ns.DIALS = {
     -- Under the tent either side of the sleeping bag, each with its time below it.
-    { key = "benefits", label = "Camp Benefits", x = -30, y = -44, timeSide = "BELOW", always = true, glowSetting = "benefitsGlow", showSetting = "showBenefits" },
-    { key = "wellFed",  label = "Well Fed",      x = 30,  y = -44, timeSide = "BELOW", always = true, glowSetting = "wellFedGlow", showSetting = "showWellFed" },
+    { key = "benefits", label = "Camp Benefits", x = -30, y = -44, timeSide = "BELOW", always = true, popSetting = "benefitsPop", glowSetting = "benefitsGlow", showSetting = "showBenefits" },
+    { key = "wellFed",  label = "Well Fed",      x = 30,  y = -44, timeSide = "BELOW", always = true, popSetting = "wellFedPop", glowSetting = "wellFedGlow", showSetting = "showWellFed" },
 }
 
 -- Well Fed comes from many foods, each with its own spell, so it's found by
@@ -265,5 +267,39 @@ ns.CAMP_TENT_ITEM = 279978   -- its icon is the tent button
 
 -- Spells whose (localized) names mark an item as food or drink: Food, Drink.
 ns.FOOD_SPELLS = { 433, 430 }
+
+-- Food and drink that makes you Well Fed, by item ID (from Wowhead Forever's
+-- food list, Nov 2026), so it works in any game language. Left out: buff
+-- food that isn't Well Fed (Blessed Sunfruit, the Rumsey Rums). A "your
+-- pick" slot holding one of these reminds you to eat while you're not Well
+-- Fed (its Remind and Glow boxes, settings > Buttons).
+ns.WELL_FED_FOOD = {}
+for _, id in ipairs({
+    -- Strength
+    2681, 2888, 6890, 724, 2687, 3220, 3726, 2685, 5480, 250074, 274976, 250065,
+    20452, 250070, 250071,
+    -- Agility
+    2680, 2684, 3662, 1017, 3664, 3727, 12209, 3728, 13851, 20074, 12212, 18045,
+    287973, 250069, 250072, 238638,
+    -- Stamina
+    3663, 5472, 5474, 6888, 263509, 5479, 12213, 250080, 268912, 268913, 3665,
+    3666, 3729, 12214, 6038, 12215, 250078, 12218, 17222, 250068, 21023,
+    -- Intellect
+    2682, 5477, 12224, 250079, 263512, 1082, 2683, 250077, 12210, 4457, 12216,
+    250073, 18254, 250076, 250066, 250067, 250075,
+    -- Attack power
+    6290, 787, 4592, 8364, 13927, 13932, 13934,
+    -- Spell damage
+    5095, 21072, 21217, 274971, 6887, 13931, 13933, 13935,
+    -- Crit, armor
+    13928, 13929, 287974, 286152,
+    -- Healing power teas, Spirit smoothies (drinks that make you Well Fed)
+    249865, 249866, 249867, 249868, 249869, 249870,
+    249871, 249872, 249873, 249874, 249875, 249876,
+    -- Stamina and Spirit (Classic-style and holiday food)
+    7806, 7807, 7808, 11584, 17197, 17198, 20516, 21254, 5527, 16971,
+    -- Profession and zone food
+    6316, 5476, 4593, 4594, 13930, 8957, 10841, 733, 267341,
+}) do ns.WELL_FED_FOOD[id] = true end
 
 ns.MEDIA = "Interface\\AddOns\\WildSpark\\WildFireKitEmbedded\\media\\"

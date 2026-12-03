@@ -1,3 +1,8 @@
+WildSpark 2.2.77 (stable)
+- Update WildFire Kit to Camping Kit 1.12.0 with cross-layer camp search, temporary lookup responders, Happy Camper camp relaying over existing zone sharing, and the redesigned reminder controls.
+- Keep the WildFire Settings title, WildSpark icons, and optional external camp reports off by default.
+- Packaging checks passed; live-client behavior was not tested.
+
 WildSpark 2.2.76 (stable)
 - Fix the auction-house UI loader lookup to use WildSpark's private WildAuctions compatibility table instead of a nonexistent global.
 - Preserve the first-open hook ordering that prevents Blizzard's AH window from appearing alongside WildAuctions.

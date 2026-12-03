@@ -527,20 +527,42 @@ local function SnoozeLeft(kit)
     return math.max(0, (kit.cdb.snoozeUntil or 0) - time())
 end
 
--- The glow setting that covers this item: poisons have their own.
-local function WeaponGlowOn(kit, id)
-    if Snoozed(kit) then return false end
-    local poison = IsPoison(id)
-    return (poison and kit.db.poisonGlow or (not poison and kit.db.weaponGlow)) and true or false
+-- A Firestone or Spellstone you have none of: the Create spell for the best
+-- one of that kind you know, or nil.
+local function CreateFor(id)
+    if not (IsImbue(id) and U.ItemCount(id) == 0) then return nil end
+    local group, best, bestItem = ns.IMBUE_GROUP[id], nil, nil
+    for item, spell in pairs(ns.IMBUE_CREATE) do
+        -- (item IDs rise with rank in both kinds, so the highest is the best)
+        if ns.IMBUE_GROUP[item] == group and U.Known(spell) and (not bestItem or item > bestItem) then
+            best, bestItem = spell, item
+        end
+    end
+    return best
 end
 
--- A pick slot holding a stone, oil or poison (that you have) which a weapon
--- it fits is missing.
-local function SlotNeedsWeaponBuff(kit, btn)
+-- Each "your pick" slot has its own two reminder boxes (settings > Buttons,
+-- as in Warlock Kit): Remind (with the kit closed it pops out beside the
+-- tent, or in Kit Core's reminder panel) and Glow (it lights up, on the kit
+-- and as its popped-out copy). Both on to start with.
+local function RemindOn(kit, key) return kit.db["pop_" .. key] ~= false end
+local function GlowOn(kit, key) return kit.db["glow_" .. key] ~= false end
+
+-- What a pick slot's reminder is waiting for, or nil: "weapon" while a
+-- weapon its stone, oil or poison fits has none on it (with one in your bags,
+-- or a Firestone or Spellstone you can make), "food" while it holds food
+-- that makes you Well Fed (ns.WELL_FED_FOOD) and you aren't. Nothing while
+-- the reminders are snoozed.
+local function PickNeed(kit, btn)
     local id = btn.itemID
-    if not (id and IsWeaponBuff(id) and U.Owned(id) and WeaponGlowOn(kit, id)) then return false end
-    local _, bare = WeaponBuffState(id)
-    return bare
+    if not id or Snoozed(kit) then return nil end
+    if IsWeaponBuff(id) then
+        if not (U.Owned(id) or CreateFor(id)) then return nil end
+        local _, bare = WeaponBuffState(id)
+        return bare and "weapon" or nil
+    end
+    if ns.WELL_FED_FOOD[id] and not auras.wellFed and U.Owned(id) then return "food" end
+    return nil
 end
 
 
@@ -701,9 +723,9 @@ local function DialText(f)
 end
 
 -- Which timers show. Camp Benefits and Well Fed are always in view with the
--- kit open: greyed out (and glowing, if that setting is on) while you don't
--- have the buff. With the kit closed, a timer shows if it's pinned, or while
--- its buff is missing and glowing as a reminder. Returns true if any came or went.
+-- kit open: greyed out (and glowing, if its Glow is on) while you don't have
+-- the buff. With the kit closed, a timer shows if it's pinned, or while its
+-- buff is missing if its Remind is on. Returns true if any came or went.
 local function PaintTimers(kit)
     -- (not for Kit Core's trial layout of the other state, open or closed:
     -- the timers aren't secure, so they don't need one, and painting them for
@@ -716,12 +738,14 @@ local function PaintTimers(kit)
         local always = t.always and (not t.needsItem or U.Owned(t.needsItem))
         if t.showSetting and not kit.db[t.showSetting] then a, always = nil, false end -- turned off
         f.stack:SetText(a and a.count and a.count > 1 and a.count or "")
-        f.wantGlow = (not a and always and kit.db[t.glowSetting] and not Snoozed(kit)) and true or false
+        local missing = not a and always and not Snoozed(kit)
+        f.wantPop = (missing and kit.db[t.popSetting] ~= false) and true or false
+        f.wantGlow = (missing and kit.db[t.glowSetting] ~= false) and true or false
         local compact = kit.compactAngle ~= nil
         local wasShown = f:IsShown()
         local pinned = kit.cdb.pinned["dial_" .. f.key]
-        local wanted = kit.open or pinned or f.wantGlow
-        f.wouldShow = (a or always) and (pinned or f.wantGlow) and kit.db.shown ~= false and true or false
+        local wanted = kit.open or pinned or f.wantPop
+        f.wouldShow = (a or always) and (pinned or f.wantPop) and kit.db.shown ~= false and true or false
         if (a or always) and wanted and not kit.tucked and not kit.quiet and not kit.away and kit.db.shown ~= false then
             f.icon:SetTexture(a and a.icon or U.SpellIcon(ns.AURA[f.key] or ns.WELL_FED_SPELL))
             f.icon:SetDesaturated(not a)
@@ -753,25 +777,24 @@ local function PaintTimers(kit)
 end
 
 ---------------------------------------------------------------------------
--- What wants your attention: a missing buff (with its glow on), or a weapon
--- that needs a stone, oil or poison a pick slot holds. When that set
--- changes, the kit refreshes so the right things pop out.
+-- What wants your attention: a missing buff (with its Remind or Glow on), or
+-- a pick slot whose reminder is due (a weapon needs its stone, oil or
+-- poison; time to eat). When that set changes, the kit refreshes so the
+-- right things pop out, by the tent or in the reminder panel.
 ---------------------------------------------------------------------------
 
 local function AttentionReasons(kit)
     local why = {}
     for _, f in ipairs(dials) do
-        if f.wantGlow then why[#why + 1] = (f.label or f.key) .. " missing" end
+        if f.wantPop or f.wantGlow then why[#why + 1] = (f.label or f.key) .. " missing" end
     end
-    local stone, poison
     for _, slot in ipairs(ns.SLOTS) do
         local btn = slot.pick and kit.slots[slot.key]
-        if btn and SlotNeedsWeaponBuff(kit, btn) then
-            if IsPoison(btn.itemID) then poison = true else stone = true end
+        local need = btn and PickNeed(kit, btn)
+        if need and (RemindOn(kit, slot.key) or GlowOn(kit, slot.key)) then
+            why[#why + 1] = slot.key .. ":" .. need
         end
     end
-    if stone then why[#why + 1] = "a weapon needs its stone or oil" end
-    if poison then why[#why + 1] = "a weapon needs poison" end
     return why
 end
 
@@ -791,18 +814,14 @@ end
 ---------------------------------------------------------------------------
 
 -- Pick slot extras: the time left on the weapon its item fits, below it, and
--- a glow while that weapon has no buff. Food never glows: the Well Fed
--- timer is the reminder to eat.
-local function PaintWeaponSlot(kit, btn)
+-- a glow while its reminder is due (PickNeed) and its Glow box is on. The
+-- copy in the reminder panel follows.
+local function PaintPickSlot(kit, btn)
     local id = btn.itemID
-    if not (id and IsWeaponBuff(id)) then
-        btn.note:SetText("")
-        kit:SetGlow(btn, false)
-        return
-    end
-    local left, bare = WeaponBuffState(id)
+    local left = id and IsWeaponBuff(id) and WeaponBuffState(id)
     btn.note:SetText(left and U.FormatLeft(left) or "")
-    kit:SetGlow(btn, (WeaponGlowOn(kit, id) and bare and U.Owned(id)) and true or false)
+    kit:SetGlow(btn, (GlowOn(kit, btn.slot.key) and PickNeed(kit, btn)) and true or false)
+    if btn.twin and kit.MirrorTwin then kit:MirrorTwin(btn) end
 end
 
 -- Seconds until an item is off cooldown (the global cooldown doesn't count).
@@ -931,19 +950,7 @@ end
 
 local CLEAR = "clear"
 
--- A Firestone or Spellstone you have none of: the Create spell for the best
--- one of that kind you know, or nil.
-local function CreateFor(id)
-    if not (IsImbue(id) and U.ItemCount(id) == 0) then return nil end
-    local group, best, bestItem = ns.IMBUE_GROUP[id], nil, nil
-    for item, spell in pairs(ns.IMBUE_CREATE) do
-        -- (item IDs rise with rank in both kinds, so the highest is the best)
-        if ns.IMBUE_GROUP[item] == group and U.Known(spell) and (not bestItem or item > bestItem) then
-            best, bestItem = spell, item
-        end
-    end
-    return best
-end
+-- (CreateFor, a Firestone or Spellstone's Create spell, is with the reminders above)
 
 local function SlotUpdate(kit, btn)
     local data = btn.slot.data
@@ -971,7 +978,7 @@ local function SlotPaint(kit, btn)
     local blocked = n == 0 and not (data.pick and CreateFor(id)) -- (a click makes one)
     btn.icon:SetDesaturated(blocked)
     btn.icon:SetVertexColor(blocked and 0.6 or 1, blocked and 0.6 or 1, blocked and 0.6 or 1)
-    if data.pick then PaintWeaponSlot(kit, btn) else kit:SetGlow(btn, false) end
+    if data.pick then PaintPickSlot(kit, btn) else kit:SetGlow(btn, false) end
     if btn.clash then PaintClash(kit, btn) end
 end
 
@@ -1137,34 +1144,57 @@ end
 -- hand fits, opens the character panel instead, so your weapons are right
 -- there to click ("/click" on the character button; opening it from addon
 -- code taints it).
-local function PickSetup(kit, btn)
-    btn:SetScript("PreClick", function(self, mouse)
+-- The macro for item id. atClick: it's being clicked right now (out of
+-- combat), so the "Replace enchant?" answer can go in too. Otherwise (made
+-- ahead, on a refresh) it's left out, so a click later on, in combat, can't
+-- answer some other popup that happens to be up by then.
+local function PickMacro(id, atClick)
+    local text = id and ("/use item:" .. id) or ""
+    local hand, replacing
+    if id and IsImbue(id) then
+        local create = CreateFor(id)
+        local name = create and U.SpellName(create)
+        if name then return "/cast " .. name end
+        if U.ItemCount(id) > 0 then
+            hand, replacing = 16, Hands()[1].imbue and true or false
+        end
+    elseif id and IsWeaponBuff(id) then
+        hand, replacing = StoneHand(id)
+    end
+    if hand then
+        text = text .. "\n/use " .. hand
+        local accept = atClick and replacing and ReplaceAccept()
+        if accept then text = text .. "\n/click " .. accept end
+    elseif id and IsWeaponBuff(id) and not IsImbue(id) and CharacterMicroButton and not (CharacterFrame and CharacterFrame:IsShown()) then
+        text = text .. "\n/click CharacterMicroButton"
+    end
+    return text
+end
+
+-- Made fresh as it's clicked, and put back to the made-ahead one after.
+local function PickClicks(b, src)
+    b:HookScript("PreClick", function(self, mouse)
         if InCombatLockdown() or mouse ~= "LeftButton" then return end
-        local id = self.itemID
-        local text = id and ("/use item:" .. id) or ""
-        local hand, replacing
-        if id and IsImbue(id) then
-            local create = CreateFor(id)
-            local name = create and U.SpellName(create)
-            if name then
-                self:SetAttribute("macrotext", "/cast " .. name)
-                return
-            end
-            if U.ItemCount(id) > 0 then
-                hand, replacing = 16, Hands()[1].imbue and true or false
-            end
-        elseif id and IsWeaponBuff(id) then
-            hand, replacing = StoneHand(id)
-        end
-        if hand then
-            text = text .. "\n/use " .. hand
-            local accept = replacing and ReplaceAccept()
-            if accept then text = text .. "\n/click " .. accept end
-        elseif id and IsWeaponBuff(id) and not IsImbue(id) and CharacterMicroButton and not (CharacterFrame and CharacterFrame:IsShown()) then
-            text = text .. "\n/click CharacterMicroButton"
-        end
-        self:SetAttribute("macrotext", text)
+        self:SetAttribute("macrotext", PickMacro(src.itemID, true))
     end)
+    b:HookScript("PostClick", function(self)
+        if InCombatLockdown() then return end
+        self:SetAttribute("macrotext", PickMacro(src.itemID))
+    end)
+end
+
+local function PickSetup(kit, btn)
+    PickClicks(btn, btn)
+end
+
+-- Its copy in Kit Core's reminder panel (Kit Core makes it the first time
+-- it's needed, and copies the slot's macro over whenever it changes) makes
+-- its macro the same way as it's clicked.
+local function PickTwinSetup(btn)
+    local t = btn.twin
+    if not t or t.ckPick or InCombatLockdown() then return end
+    t.ckPick = true
+    PickClicks(t, btn)
 end
 
 local function DropOnPick(kit, btn)
@@ -1241,9 +1271,24 @@ for _, s in ipairs(ns.SLOTS) do
     if s.pick then
         d.Setup = PickSetup
         d.OnDrop = DropOnPick
-        -- With the kit closed, a pick slot whose stone, oil or poison a
-        -- weapon needs (or food, while you're not Well Fed) pops out.
-        d.Pop = function(kit, btn) return SlotNeedsWeaponBuff(kit, btn) end
+        -- The macro's made ahead too (PreClick makes it again as it's
+        -- clicked), so its copy in the reminder panel has it from the start.
+        d.Update = function(kit, btn)
+            SlotUpdate(kit, btn)
+            btn:SetAttribute("macrotext", PickMacro(btn.itemID))
+        end
+        d.Paint = function(kit, btn)
+            SlotPaint(kit, btn)
+            PickTwinSetup(btn)
+        end
+        -- With the kit closed, a pick slot whose reminder is due (a weapon
+        -- needs its stone, oil or poison; Well Fed food while you're not
+        -- Well Fed) pops out, if its Remind box is on: beside the tent, or in
+        -- the reminder panel. Pinned, it stays by the tent and its copy goes
+        -- in the panel too (panelPinned, below).
+        d.Pop = function(kit, btn) return RemindOn(kit, s.key) and PickNeed(kit, btn) ~= nil end
+        -- Right-click its copy in the reminder panel: the same choices, there.
+        d.panelFlyout = true
     end
     if s.sit then d = SitSlot(s, x, y) end
     slots[#slots + 1] = d
@@ -1373,9 +1418,13 @@ end
 local function HookAway(kit)
     local base = kit.SlotVisible
     kit.SlotVisible = function(self, slot, btn)
-        local visible, available, pop = base(self, slot, btn)
+        -- (all four answers back: the last, whether its reminder goes in the
+        -- reminder panel, was dropped here, so none of the kit's reminders
+        -- ever reached the panel. Its copy there stays while the tent is
+        -- away: the panel is where you've asked for its reminders.)
+        local visible, available, pop, panel = base(self, slot, btn)
         if self.away and not self.open then visible = false end
-        return visible, available, pop
+        return visible, available, pop, panel
     end
     local api = kit.Dock and kit.Dock.kits and kit.Dock.kits[kit.key]
     if api and api.IsHidden then
@@ -1399,24 +1448,30 @@ ns.kit = Core.NewKit({
     glowColor = GLOW,
     defaults = {
         point = { "CENTER", "CENTER", -220, -180 },
-        weaponGlow = true,    -- glow a stone/oil slot while a weapon it fits has no buff
-        poisonGlow = true,    -- same for poisons (separate, for rogues who'd rather not)
+        -- Each "your pick" slot's reminder (RemindOn, GlowOn): pop out while
+        -- it's due, and glow. (Before 1.12: weaponGlow and poisonGlow, by kind.)
+        pop_food = true, glow_food = true, pop_food2 = true, glow_food2 = true,
+        pop_pick5 = true, glow_pick5 = true, pop_weapon = true, glow_weapon = true,
+        pop_weapon2 = true, glow_weapon2 = true,
         -- Extra kinds the "your pick" slots take (ns.PICK_EXTRAS), all off:
         pickPotions = false, pickElixirs = false, pickFlasks = false,
         pickScrolls = false, pickBandages = false, pickGadgets = false,
         showProfButtons = true, -- the small buttons that open each profession's window
         showBenefits = true,  -- the timer icons under the tent, each can be turned off
         showWellFed = true,
-        benefitsGlow = true,  -- glow the Camp Benefits icon while you don't have the buff
+        benefitsPop = true,   -- closed kit: the Camp Benefits timer pops out while you don't have the buff
+        benefitsGlow = true,  -- ... and glows
+        wellFedPop = true,    -- same for Well Fed
+        wellFedGlow = true,
         campGlow = true,      -- glow the tent while you're near a campfire without Camp Benefits
-        wellFedGlow = true,   -- same for Well Fed
         campClash = true,     -- badge a camp object whose bonus a buff you already have cancels
         hideInCombat = true,  -- camping can't be done in a fight (always: alwaysHideInCombat below)
         campPips = true,      -- closed kit at a camp: a small pip per camp slot
         campRow = true,       -- open kit at a camp: what's there, in a row over the kit
         campAnnounce = true,  -- the chat button that announces the camp
         campShare = true,     -- share camps with other kit users on your layer (CampNet.lua)
-        campOthers = false,   -- optional Happy Camper channel and chat pins (CampOthers.lua)
+        campLookupHelp = true, -- may answer for your layer when others look for camps (CampLookup.lua)
+        campOthers = false,   -- optional reports from other addons and chat (CampOthers.lua)
         campWorldMap = true,  -- tent pins for camps on the world map
         campMinimap = true,   -- ... and on the minimap
         onlyNearCamp = false, -- hide the kit unless you have Campfire Nearby (ApplyAway)
@@ -1432,6 +1487,8 @@ ns.kit = Core.NewKit({
     optionsWindow = true, -- settings in the kit's own window (Kit Core v15)
     alwaysHideInCombat = true, -- (Kit Core v7: no "Hide in combat" setting; older copies keep it, on by default)
     staysInBox = true, -- ... except in a Kit Dock box (Kit Core v12)
+    panelPinned = true, -- a pinned slot's reminder shows in the reminder panel too, as Warlock Kit's do (Kit Core v26)
+    buttonTable = true, -- pin, remind (pop out) and glow per button in one table, as Warlock Kit's (Kit Core v24)
     slots = slots,
     menuOrder = ns.MENU_ORDER,
     divider = {
@@ -1484,7 +1541,8 @@ ns.kit = Core.NewKit({
     bindingHeader = "CAMPINGKIT",
     helpLines = { "/ck auras - list your buffs with spell IDs", "/ck layer - which layer the kit thinks you're on",
         "/ck object - what the game tells addons about the last object you moused over",
-        "/ck net - your zone's camp channel: joined or turned away, and messages a minute" },
+        "/ck net - your zone's camp channels: joined or turned away, and messages a minute",
+        "/ck find - find a camp with a Loom, a Laboratory and so on, on any layer of your zone" },
     minimapArt = MEDIA .. "tent_closed_48",
 
     AfterBuild = function(kit)
@@ -1501,6 +1559,24 @@ ns.kit = Core.NewKit({
             db.roundSlots = true -- round slots are now the default (square is the opt-in)
             db.settingsVersion = 2
             kit:ApplyShapes()
+        end
+        if db.settingsVersion < 3 then
+            -- 1.12: reminders per slot (Remind and Glow) instead of by kind.
+            -- A kind you'd turned off stays off on the slots holding it now
+            -- (its glow and its pop-out went together then), and a timer
+            -- whose glow was off doesn't pop out either, as before.
+            for _, s in ipairs(ns.SLOTS) do
+                local id = s.pick and cdb.picks[s.key]
+                if id and IsWeaponBuff(id) then
+                    local off
+                    if IsPoison(id) then off = db.poisonGlow == false else off = db.weaponGlow == false end
+                    if off then db["pop_" .. s.key], db["glow_" .. s.key] = false, false end
+                end
+            end
+            if db.benefitsGlow == false then db.benefitsPop = false end
+            if db.wellFedGlow == false then db.wellFedPop = false end
+            db.weaponGlow, db.poisonGlow = nil, nil
+            db.settingsVersion = 3
         end
         for _, t in ipairs(ns.DIALS) do
             cdb.pinned["dial_" .. t.key] = cdb.pinned["dial_" .. t.key] and true or false
@@ -1560,6 +1636,7 @@ ns.kit = Core.NewKit({
         if ns.Camp.HasCamp() then
             root:CreateButton("This campfire…", function() ns.Camp.OpenPanel(kit) end)
         end
+        root:CreateButton("Find a camp with…", function() ns.CampSearch.Open(kit) end)
         -- (no "Hide in combat" here: the kit always hides in combat)
         local snoozed = Snoozed(kit)
         local sub = root:CreateButton(snoozed and ("Reminder glows snoozed (" .. U.FormatLeft(SnoozeLeft(kit)) .. ")")
@@ -1596,7 +1673,8 @@ ns.kit = Core.NewKit({
         end
         for _, slot in ipairs(ns.SLOTS) do
             local w = slot.pick and kit.slots[slot.key]
-            if w and w:IsShown() then PaintWeaponSlot(kit, w) end
+            -- (also while only its copy in the reminder panel shows)
+            if w and (w:IsShown() or (w.twin and w.twin:IsShown())) then PaintPickSlot(kit, w) end
         end
         kit:SetGlow(kit.kit, TentGlows(kit))
         ns.Camp.Tick(kit)
@@ -1613,6 +1691,88 @@ ns.kit = Core.NewKit({
     unitEvents = {
         UNIT_AURA = { units = { "player" }, fn = Refresh },
     },
+
+    -- A Buttons page of the kit's own, right after General (Kit Core v24), in
+    -- Warlock Kit's way: a row per button, with Pinned, Remind and Glow boxes.
+    -- Which reminders go in the reminder panel is on its own page.
+    FirstSettings = function(kit, S)
+        if not S.window then return end -- (the game's options page: the kit's window has these)
+        local db, cdb = kit.db, kit.cdb
+        local function both() kit:PaintAll() kit:Refresh(false) end
+        local function ItemIcon(id) return function() return U.ItemIcon(id) end end
+        local function SpellIcon(id) return function() return U.SpellIcon(id) end end
+        local function Pin(key, tip)
+            return { tbl = cdb.pinned, key = key, default = false, fn = both, tip = tip }
+        end
+        local function Box(key, tip, off)
+            return { tbl = db, key = key, default = true, fn = both, tip = tip, off = off }
+        end
+        S.Header("Buttons")
+        S.Note("Click a button's name for more. Hover a box for what it does. Which reminders go in the reminder panel is on its own page.")
+
+        local rows = { { group = "Your pick slots" } }
+        for _, s in ipairs(ns.SLOTS) do
+            if s.pick then
+                rows[#rows + 1] = {
+                    label = s.label,
+                    -- (what it holds now; empty, the table's question mark)
+                    icon = function()
+                        local b = kit.slots and kit.slots[s.key]
+                        return b and b.itemID and U.ItemIcon(b.itemID) or nil
+                    end,
+                    hint = "What it reminds you of depends on what it holds: a sharpening stone, weightstone, oil or poison while a weapon it fits has none on it; a Firestone or Spellstone while your main hand doesn't have it (with none left, a click makes one); food or drink that makes you Well Fed while you're not Well Fed. Anything else in it doesn't remind you.",
+                    cells = {
+                        pin = Pin(s.key),
+                        remind = Box("pop_" .. s.key, "With the kit closed, " .. s.label .. " pops out beside the tent while its reminder is due (or in the reminder panel, if you've put it there). Pinned, it's out anyway, and its copy goes in the reminder panel too."),
+                        glow = Box("glow_" .. s.key, s.label .. " glows while its reminder is due: on the kit, popped out, and its copy in the reminder panel."),
+                    },
+                }
+            end
+        end
+        rows[#rows + 1] = { group = "Under the tent" }
+        rows[#rows + 1] = {
+            label = "Camp Benefits", icon = SpellIcon(ns.AURA.benefits),
+            hint = "The timer under the tent, greyed out while you don't have the buff. Show or hide it on General.",
+            cells = {
+                pin = Pin("dial_benefits", "Always beside the tent when the kit is closed, even while you have the buff (this character only). Shift-right-clicking the timer does the same."),
+                remind = Box("benefitsPop", "With the kit closed, the Camp Benefits timer shows beside the tent while you don't have the buff.", function() return db.showBenefits == false end),
+                glow = Box("benefitsGlow", "The Camp Benefits timer glows while you don't have the buff.", function() return db.showBenefits == false end),
+            },
+        }
+        rows[#rows + 1] = {
+            label = "Well Fed", icon = SpellIcon(ns.WELL_FED_SPELL),
+            hint = "The timer under the tent, greyed out while you're not Well Fed. Food that makes you Well Fed in a 'your pick' slot reminds you too, on its own row. Show or hide the timer on General.",
+            cells = {
+                pin = Pin("dial_wellFed", "Always beside the tent when the kit is closed, even while you're Well Fed (this character only). Shift-right-clicking the timer does the same."),
+                remind = Box("wellFedPop", "With the kit closed, the Well Fed timer shows beside the tent while you're not Well Fed.", function() return db.showWellFed == false end),
+                glow = Box("wellFedGlow", "The Well Fed timer glows while you're not Well Fed.", function() return db.showWellFed == false end),
+            },
+        }
+        rows[#rows + 1] = {
+            label = "Cozy Sleeping Bag", icon = ItemIcon(211527),
+            hint = "Shows only while it's in your bags.",
+            cells = { pin = Pin("bag") },
+        }
+        rows[#rows + 1] = { group = "The tent" }
+        rows[#rows + 1] = {
+            label = "Near a campfire", icon = function() return MEDIA .. "tent_closed_64" end,
+            hint = "While you have Campfire Nearby but not Camp Benefits, there's a fire close by, and sitting at it gets you the buffs.",
+            cells = {
+                glow = Box("campGlow", "The tent glows while you're near a campfire without Camp Benefits."),
+            },
+        }
+
+        S.Table({
+            cols = {
+                { key = "pin", label = "Pinned", tip = "Stays out when the kit is closed (this character only). Shift-right-clicking the button does the same." },
+                { key = "remind", label = "Remind", tip = "With the kit closed, the button pops out beside the tent when it's needed (or in the reminder panel, if you've put it there). Click it to use what's in it." },
+                { key = "glow", label = "Glow", tip = "The button glows when it's needed, on the kit and as a popped-out copy." },
+            },
+            rows = rows,
+        })
+        S.Button("Slot choices", "Reset", "Put every slot back to its starting choice, and every list back in its starting order.",
+            function() kit:ResetSlotChoices() end)
+    end,
 
     -- Added to the end of Kit Core's General section (before its Combat part).
     GeneralSettings = function(kit, S)
@@ -1648,24 +1808,6 @@ ns.kit = Core.NewKit({
                 "Let the 'your pick' slots over the tent take " .. e.label:lower() .. ", as well as food, drink and weapon buffs. Off: they're left out of the right-click list, and can't be dragged in. One already in a slot stays until you change it.",
                 false, refresh)
         end
-        S.Header("Reminders")
-        S.Subheader("Campfire")
-        S.Checkbox(db, "campGlow", "Glow the tent near a campfire",
-            "While you have Campfire Nearby but not Camp Benefits, the tent glows: there's a fire close by, and sitting at it gets you the buffs.",
-            true, paint)
-        S.Checkbox(db, "benefitsGlow", "Glow when Camp Benefits is missing",
-            "The Camp Benefits icon by the tent is greyed out while you don't have the buff; this makes it glow too, as a reminder to camp.",
-            true, refresh)
-        S.Subheader("Well Fed")
-        S.Checkbox(db, "wellFedGlow", "Glow when Well Fed is missing",
-            "While you don't have Well Fed, its timer shows by the tent (even unpinned), greyed out; this makes it glow too, as a reminder to eat.",
-            true, refresh)
-        S.Subheader("Weapons")
-        S.Checkbox(db, "weaponGlow", "Glow when a weapon needs a stone or oil",
-            "A 'your pick' slot holding a sharpening stone, weightstone or oil glows while a weapon it fits (blades for sharpening stones, maces and staves for weightstones, any for oils) has no buff on it. A Firestone or Spellstone glows while your main-hand weapon doesn't have it. The time left shows below it.",
-            true, refresh)
-        S.Checkbox(db, "poisonGlow", "Glow when a weapon needs poison",
-            "A 'your pick' slot holding a poison glows while either of your weapons has no buff on it.", true, refresh)
         S.Group("Camps")
         S.Header("At a camp")
         S.Subheader("What's at the camp")
@@ -1714,8 +1856,12 @@ ns.kit = Core.NewKit({
         S.Checkbox(db, "campShare", "Share camps with other Camping Kit users",
             "While you're at a camp, other Camping Kit users on your layer see it on their map, with what's at it, and you see theirs. Sent over a hidden channel of the kit's own; nothing shows in chat. Off: you don't send or see other players' camps.",
             true, function() ns.CampNet.Apply() end)
-        S.Checkbox(db, "campOthers", "Show camps from Happy Camper and chat",
-            "Adds camps from Happy Camper's camp channel and map pins players post about a camp in chat. Listening only: the kit sends nothing there, and these camps stay on your map. Faded means it can't tell if that camp is on your layer, or it was only posted in chat or roughly placed.",
+        S.Only(function() return db.campShare ~= false end)
+        S.Checkbox(db, "campLookupHelp", "Help kit users on other layers find camps",
+            "Find a camp (the tent's right-click menu) looks for camps with a Loom, a Laboratory and so on, on every layer of your zone. Two Camping Kit users on each layer answer for the camps on their map. When it's you, the kit is in one more hidden channel, and a player looking may whisper you for an invite to your layer. Off: it's never you. You can still look yourself.",
+            true, function() ns.CampNet.Apply() end)
+        S.Checkbox(db, "campOthers", "Show camps from other addons and chat",
+            "Adds camps from other camping addons, and map pins players post about a camp in chat. The kit doesn't join another addon's channel or send anything there: kit users who also have that addon installed pass on its camps in their zone and on their layer to the rest of the kit users there (you do too, if you have it). Chat posts stay on your map. Faded means it can't tell if that camp is on your layer, or it was only posted in chat or roughly placed.",
             true, function() ns.CampOthers.Apply() end)
         S.Subheader("Where they show")
         S.Checkbox(db, "campWorldMap", "Camps on the world map",
@@ -1724,14 +1870,6 @@ ns.kit = Core.NewKit({
         S.Checkbox(db, "campMinimap", "Camps on the minimap",
             "The same tent pins on the minimap, for camps close by. Also in the minimap's tracking menu.", true, function() ns.CampMap.Refresh() end)
     end,
-    PinSettings = function(kit, S)
-        for _, t in ipairs(ns.DIALS) do
-            S.Checkbox(kit.cdb.pinned, "dial_" .. t.key, "Always show: " .. t.label .. " timer",
-                "Keep this timer beside the tent when the kit is closed, even while you have the buff. Unpinned, it only shows while the buff is missing (glowing, if that's turned on). You can also shift-right-click the timer.",
-                false, function() kit:Refresh(false) end, "pin_dial_" .. t.key)
-        end
-    end,
-
     Slash = function(kit, cmd)
         if cmd == "layer" then
             local layer, cont, guid = ns.CampNet.LayerInfo()
@@ -1753,6 +1891,10 @@ ns.kit = Core.NewKit({
                     tostring(f.layer), f.tier or 0, #f.spells, f.wx, f.wy, tostring(f.from), f.noFire ~= nil and " (no fire found)" or ""), true)
             end
             if n == 0 then kit:Print("  No camps known.", true) end
+            return true
+        end
+        if cmd == "find" then
+            ns.CampSearch.Toggle(kit)
             return true
         end
         if cmd == "net" then

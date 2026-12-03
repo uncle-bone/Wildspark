@@ -216,7 +216,7 @@ local function Absorb(keep, gone)
     if (gone.wantsAt or 0) > (keep.wantsAt or 0) then keep.wants, keep.wantsAt = gone.wants, gone.wantsAt end
     if gone.started and (not keep.started or gone.started < keep.started) then keep.started = gone.started end
     keep.first = math.min(keep.first or gone.first, gone.first or keep.first)
-    if (gone.last or 0) > (keep.last or 0) then keep.last, keep.from = gone.last, gone.from end
+    if (gone.last or 0) > (keep.last or 0) then keep.last, keep.from, keep.fromFull = gone.last, gone.from, gone.fromFull end
     keep.yours = keep.yours or gone.yours
     keep.violet = keep.violet or gone.violet
     for g in pairs(gone.distinct) do MarkDistinct(keep, g) end
@@ -265,7 +265,7 @@ local function Merge(r)
         f.tier = math.max(f.tier or 0, r.tier or 0)
         f.full = r.full
         if #r.spells >= #f.spells and not f.mine then f.spells = r.spells end
-        f.from, f.last = r.from, r.last
+        f.from, f.fromFull, f.last = r.from, r.fromFull, r.last
     end
     if r.started and (not f.started or r.started < f.started) then f.started = r.started end
     f.violet = f.violet or r.violet
@@ -301,7 +301,14 @@ function Net.Visible()
         end
     end
     if Others then Others.AddVisible(list) end -- Happy Camper's and chat's (CampOthers.lua)
+    if ns.CampLookup then ns.CampLookup.AddVisible(list) end -- other layers', while you search (CampLookup.lua)
     return list
+end
+
+-- Every camp the kit knows of its own (not Happy Camper's or chat's), alive.
+function Net.Camps()
+    Prune()
+    return Net.fires
 end
 
 ---------------------------------------------------------------------------
@@ -310,20 +317,7 @@ end
 
 local function Enabled()
     local kit = ns.kit
-    local camps = kit and kit.db and kit.db.campShare ~= false
-    local wildInfo = ns.WildDropsCore
-    local respawns = wildInfo and wildInfo.IsRespawnSharingEnabled and wildInfo.IsRespawnSharingEnabled()
-    return camps or respawns
-end
-
-local function CampSharingEnabled()
-    local kit = ns.kit
     return kit and kit.db and kit.db.campShare ~= false
-end
-
-local function RespawnSharingEnabled()
-    local wildInfo = ns.WildDropsCore
-    return wildInfo and wildInfo.IsRespawnSharingEnabled and wildInfo.IsRespawnSharingEnabled()
 end
 
 -- Hidden addon channels the kit looks after: the zone channels here, and
@@ -344,6 +338,7 @@ end
 local STABLE = 5           -- seconds the channel list must hold still before joining
 local JOIN_CHECK = 5       -- seconds after a join to see whether it took
 local REFUSED_WAIT = 600   -- seconds before trying again after being turned away
+local WORLD_WAIT = 60      -- seconds to wait for the game's own channels before joining anyway
 local REFUSALS = { NOT_ALLOWED_IN_CHANNEL = true, WRONG_PASSWORD = true, BANNED = true }
 
 -- Pacing (1.11.2). The server limits how fast you can join and leave
@@ -364,12 +359,18 @@ local chans = {}           -- [name] = channel state (Net.ManageChannel)
 local current              -- this zone's channel name (zone channels, below)
 local previous = {}        -- [name] = GetTime() to leave it: the zone you just left
 local listSig, listSince   -- the channel list, and since when it's held still
+local worldWaitFrom        -- when the kit started waiting for the game's own channels
 
 local function ChannelNumber(name)
     local id = GetChannelName and GetChannelName(name) or 0
     if U.Sealed(id) then return nil end
     return (id and id ~= 0) and id or nil
 end
+
+Net.Enabled, Net.ChannelNumber, Net.Now = Enabled, ChannelNumber, Now
+
+-- A hidden channel's state (Net.ManageChannel), or nil if the kit isn't looking after it.
+function Net.Channel(name) return chans[name] end
 
 
 -- Whether a chat window shows a channel: true, false, or nil if it can't tell.
@@ -438,8 +439,7 @@ end
 
 -- False while none of the game's own channels are in yet.
 function Net.WorldChannelsIn()
-    local slot = LastWorldSlot()
-    return type(slot) == "number" and slot > 0
+    return LastWorldSlot() ~= 0
 end
 
 -- Why a join can't happen yet, or nil if it can.
@@ -448,7 +448,13 @@ local function NotYet(t)
     if not listSince or t - listSince < STABLE then return "waiting for the channel list to settle" end
     local count, taken = ChannelList()
     if count >= (MAX_WOW_CHAT_CHANNELS or 20) then return "no free chat channels" end
-    if not Net.WorldChannelsIn() then return "waiting for the game's channels" end
+    if LastWorldSlot() == 0 then
+        worldWaitFrom = worldWaitFrom or t
+        -- Some places never join them; after a while the kit joins anyway.
+        if t - worldWaitFrom < WORLD_WAIT then return "waiting for General and Trade" end
+    else
+        worldWaitFrom = nil
+    end
     return nil
 end
 
@@ -527,6 +533,10 @@ end
 -- left whatever happened. (1.11.1)
 -- Every leave goes through here (1.11.2), paced (see TakeTurn) and backing off.
 local ZONE_CHANNEL = "^CK[AH]%d+L.+Z%d+$"
+-- A zone's lookup channel for finding camps on other layers (CampLookup.lua),
+-- e.g. CKH1D1411: no layer in it, and never mistaken for a zone channel.
+local LOOKUP_CHANNEL = "^CK[AH]%d+D%d+$"
+Net.LOOKUP_CHANNEL = LOOKUP_CHANNEL
 local leaving = {}         -- [name] = { at = when to ask again, wait = seconds it waited last }
 local loadedAt = GetTime()
 
@@ -536,13 +546,12 @@ local function Wanted(name)
 end
 
 local function Stray(name)
-    if not name:find(ZONE_CHANNEL) then return false end
+    if not (name:find(ZONE_CHANNEL) or name:find(LOOKUP_CHANNEL)) then return false end
     return not Wanted(name)
 end
 
 local function LeaveStrays(t)
     if not (GetChannelList and LeaveChannelByName) then return end
-    if InCombatLockdown and InCombatLockdown() then return end
     -- Just after a /reload the kit doesn't know your zone's channel yet (it
     -- needs your layer), so the one you're in looks like a stray: it was
     -- left, then joined again moments later. Wait until it's known, or a minute.
@@ -570,24 +579,6 @@ local function LeaveStrays(t)
     for name in pairs(toLeave) do if not there[name] then toLeave[name] = nil end end
 end
 
--- The retired WildLayer addon used these shared channels. Clean up its old
--- joins once, after the game's own channels are present, using the paced,
--- combat-safe leave queue above.
-local retiredLayerChannelsCleaned = false
-local function CleanupRetiredLayerChannels(t)
-    if retiredLayerChannelsCleaned or not listSince or t - listSince < STABLE or not Net.WorldChannelsIn() then return end
-    retiredLayerChannelsCleaned = true
-    local maxChannels = Constants and Constants.ChatFrameConstants
-        and Constants.ChatFrameConstants.MaxChatChannels or 20
-    for i = 1, maxChannels do
-        local _, name = GetChannelName(i)
-        if type(name) == "string" and not U.Sealed(name) and (name == "layer" or name == "layer2" or name == "layer3"
-            or name:match("^layer%x%x%x%x%x%x%x%x$")) then
-            Net.LeaveSoon(name)
-        end
-    end
-end
-
 -- Keeping the kit's channels out of chat (1.11.2). Zone channels are joined
 -- and left as you travel, and the game prints "Joined Channel" / "Left
 -- Channel" for each, before the kit can take the channel out of the chat
@@ -606,18 +597,10 @@ function Net.QuietChannel(name)
     if type(name) == "string" then quiet[name:upper()] = true end
 end
 
--- Compatibility with WildSpark's optional Happy Camper bridge.
-function Net.StepBehindWorld(name)
-    if name then
-        Net.QuietChannel(name)
-        HideFromChat(name)
-    end
-end
-
 local function KitChannel(name)
     if not name or U.Sealed(name) or type(name) ~= "string" or name == "" then return false end
     name = name:gsub("^%d+%.%s*", ""):upper() -- "6. CKH1L618Z1411" -> "CKH1L618Z1411"
-    return quiet[name] == true or name:find(ZONE_CHANNEL) ~= nil
+    return quiet[name] == true or name:find(ZONE_CHANNEL) ~= nil or name:find(LOOKUP_CHANNEL) ~= nil
 end
 
 -- (chatFrame, event, text, player, language, channel string, ..., base name)
@@ -680,7 +663,7 @@ end
 
 function Net.ChannelStatus()
     local lines, t, names = {}, GetTime(), {}
-    if not CampSharingEnabled() and not RespawnSharingEnabled() then
+    if not Enabled() then
         lines[#lines + 1] = "Camp sharing is off."
     elseif not current then
         lines[#lines + 1] = layer and "No zone channel here (an instance, or no zone)."
@@ -699,7 +682,8 @@ function Net.ChannelStatus()
         if state ~= "in" and c.refusedUntil > t then -- turned away, or dropped
             state = ("%s, trying again in %d min"):format(state, math.max(1, math.ceil((c.refusedUntil - t) / 60)))
         end
-        local role = c.zone and (name == current and " (this zone)" or " (zone you left)") or ""
+        local role = c.lookup and " (finding camps on other layers)"
+            or (c.zone and (name == current and " (this zone)" or " (zone you left)")) or ""
         lines[#lines + 1] = ("%s%s: %s%s"):format(name, role, state,
             c.refusals > 0 and (" (turned away %d times this session)"):format(c.refusals) or "")
         Roll(c)
@@ -710,6 +694,9 @@ function Net.ChannelStatus()
     table.sort(gone)
     for _, name in ipairs(gone) do
         lines[#lines + 1] = ("Leaving %s: still there, asking again in %d s"):format(name, math.max(0, math.ceil(leaving[name].at - t)))
+    end
+    if ns.CampLookup then
+        for _, line in ipairs(ns.CampLookup.Status()) do lines[#lines + 1] = line end
     end
     return lines
 end
@@ -736,6 +723,7 @@ local pending, pendingSince
 local function ZoneOf(map)
     return map and ns.CampMap and ns.CampMap.ZoneOf and ns.CampMap.ZoneOf(map) or map
 end
+Net.ZoneOf = ZoneOf
 
 local function ZoneChannelName()
     if not Enabled() or not layer then return nil end
@@ -806,14 +794,25 @@ local function Faction()
     return f == "Horde" and "H" or (f == "Alliance" and "A" or "N")
 end
 
+local function SendTo(id, name, msg)
+    if not id then return false end
+    local send = C_ChatInfo and C_ChatInfo.SendAddonMessage or SendAddonMessage
+    if not send then return false end
+    pcall(send, PREFIX, msg, "CHANNEL", id)
+    Net.CountTraffic(name, true)
+    return true
+end
+
 local function Send(msg)
     local id, name = SendChannel()
-    if not id then return end
-    local send = C_ChatInfo and C_ChatInfo.SendAddonMessage or SendAddonMessage
-    if send then
-        pcall(send, PREFIX, msg, "CHANNEL", id)
-        Net.CountTraffic(name, true)
-    end
+    SendTo(id, name, msg)
+end
+
+-- Send on one of the kit's channels by name (the lookup channel, or a zone
+-- channel you're still in). False if you're not in it.
+function Net.SendOn(name, msg)
+    if not (name and Enabled()) then return false end
+    return SendTo(ChannelNumber(name), name, msg)
 end
 
 -- F|version|faction|layer|continent|wx|wy|map|mx|my|tier|full|started|spell,spell,...|want,want,...|wantsAt|exact|samples|violet
@@ -870,41 +869,57 @@ local function IsMe(sender)
     return sender == me or (Ambiguate and Ambiguate(sender or "", "none") == UnitName("player"))
 end
 
-local function OnMessage(prefix, msg, _, sender, target, _, _, channelName)
+-- A player's name with their realm, as addon messages give senders
+-- ("Name-Realm"): the same for every kit user, so it can be compared and sorted.
+function Net.FullName(name)
+    if name == nil then
+        IsMe("")
+        return me
+    end
+    if type(name) ~= "string" or U.Sealed(name) or name == "" then return nil end
+    if not name:find("-", 1, true) then
+        local realm = GetNormalizedRealmName and GetNormalizedRealmName()
+        if realm and realm ~= "" then name = name .. "-" .. realm end
+    end
+    return name
+end
+
+-- (prefix, text, "CHANNEL", sender, target, zoneChannelID, channel number, channel name, ...)
+local function OnMessage(prefix, msg, _, sender, target, _, number, channelName)
     if prefix ~= PREFIX or not Enabled() or IsMe(sender) then return end
     if U.Sealed(msg) or type(msg) ~= "string" then return end
-    local heardOn = current
+    -- The kit channel it came over, if it can be told.
+    local on
     for _, n in ipairs({ target, channelName }) do
-        if type(n) == "string" and not U.Sealed(n) and chans[n] then heardOn = n end
+        if type(n) == "string" and not U.Sealed(n) and chans[n] then on = n end
     end
+    if not on and type(number) == "number" and not U.Sealed(number) then
+        for name in pairs(chans) do
+            if ChannelNumber(name) == number then on = name break end
+        end
+    end
+    local heardOn = on or current
     if heardOn then Net.CountTraffic(heardOn, false) end
-    if msg:sub(1, 2) == "R|" then
-        if not RespawnSharingEnabled() then return end
-        local version, npcID, seconds, bucket = msg:match("^R|(%d+)|(%d+)|(%d+)|(%d+)$")
-        local wildInfo = ns.WildDropsCore
-        if version == "1" and wildInfo and wildInfo.ReceiveSharedRespawn then
-            local senderName = Ambiguate and Ambiguate(sender or "", "short") or sender
-            wildInfo.ReceiveSharedRespawn(tonumber(npcID), tonumber(seconds), tonumber(bucket), senderName)
+    -- Happy Camper fires passed on by kit users who have it (CampOthers.lua).
+    if msg:find("^H|") then
+        if ns.CampOthers and ns.CampOthers.OnRelay and type(sender) == "string" and not U.Sealed(sender) then
+            ns.CampOthers.OnRelay(msg, sender)
         end
         return
     end
-    if not CampSharingEnabled() then return end
+    -- Finding camps on other layers: S (in zone channels), Q and A (in lookup channels).
+    local kind = msg:match("^([SQA])|")
+    if kind then
+        if ns.CampLookup and type(sender) == "string" and not U.Sealed(sender) then
+            ns.CampLookup.OnMessage(kind, msg, sender, on)
+        end
+        return
+    end
     local r = Decode(msg, Ambiguate and Ambiguate(sender, "short") or sender)
     if not r or not r.from then return end
+    r.fromFull = Net.FullName(sender)
     Merge(r)
     if ns.CampMap then ns.CampMap.Refresh() end
-end
-
--- WildInfo shares confirmed local respawn observations over this hidden
--- channel. The message is isolated from camp records by its R| prefix.
-function Net.ShareRespawnSample(npcID, seconds, bucket)
-    if not RespawnSharingEnabled() then return false end
-    npcID, seconds, bucket = tonumber(npcID), tonumber(seconds), tonumber(bucket)
-    if not npcID or npcID < 1 or npcID > 999999999
-        or not seconds or seconds < 10 or seconds > 604800
-        or not bucket or bucket < 1 then return false end
-    Send(("R|1|%d|%d|%d"):format(math.floor(npcID), math.floor(seconds + 0.5), math.floor(bucket)))
-    return true
 end
 
 ---------------------------------------------------------------------------
@@ -1007,7 +1022,7 @@ local nextBeat = HEARTBEAT + math.random(0, HEARTBEAT_JITTER)
 -- why: "spot" (always), "change", "settled" or "heartbeat".
 local function SendMine(why)
     if why == "change" then sendQueued = false end
-    if not (mine and CampSharingEnabled() and layer and Settled(mine)) then return end
+    if not (mine and Enabled() and layer and Settled(mine)) then return end
     if why == "change" and (mine.echoAt or 0) >= changeAt then return end -- someone else said it
     if why == "heartbeat" or why == "settled" then
         nextBeat = HEARTBEAT + math.random(0, HEARTBEAT_JITTER)
@@ -1159,7 +1174,7 @@ function Net.FireBuilt(tier)
         Net.fires[#Net.fires + 1] = f
         MarkDistinct(f, mine)
         SetCentre(f)
-        if CampSharingEnabled() and layer and f.layer ~= "?" then Send(Encode(f, f.est[ME])) end
+        if Enabled() and layer and f.layer ~= "?" then Send(Encode(f, f.est[ME])) end
         if ns.CampMap then ns.CampMap.Refresh() end
         return false
     end
@@ -1272,8 +1287,8 @@ ev:SetScript("OnUpdate", function(_, elapsed)
         cookTick = 0
         LeaveOldChannel()
         TickZone()
+        if ns.CampLookup then ns.CampLookup.Tick() end -- before the channels: it decides whether its channel is wanted
         TickChannels()
-        CleanupRetiredLayerChannels(GetTime())
         Net.CheckCooking()
     end
     heartbeat = heartbeat + elapsed

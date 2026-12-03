@@ -2,7 +2,8 @@ local addonName, ns = ...
 
 ---------------------------------------------------------------------------
 -- Tent pins for camps on the world map and minimap (camps from CampNet.lua:
--- the one you're at, and those other kit users share on your layer).
+-- the one you're at, and those other kit users share on your layer; while
+-- you're using Find a camp, faded pins for camps on other layers too).
 -- On a zone's map: the camps in that zone. Zoomed out to a continent or the
 -- world: only the camps in the zone you're in, so the big maps stay clear.
 -- The world map's filter menu (the magnifying glass) turns them on and off.
@@ -66,16 +67,26 @@ function Map.Tooltip(f, owner)
             end
         end
     end
-    local left = Net.Left(f)
+    local left = not f.noLeft and Net.Left(f)
     if left and (not f.outside or f.owned) then GameTooltip:AddLine(("Burns for about %s more"):format(U.FormatLeft(left)), 1, 0.7, 0.25) end
-    if f.mine then
+    if f.lookup then
+        -- A camp on another layer, found by Find a camp (CampLookup.lua).
+        if f.hereNow then
+            GameTooltip:AddLine("Now on your layer.", 0.25, 0.82, 0.29)
+        else
+            GameTooltip:AddLine(f.viaHC and "On another layer, lit through Happy Camper." or "On another layer.", 0.62, 0.62, 0.62)
+            GameTooltip:AddLine(("Ask %s for a group invite to get there: Find a camp has a Whisper button."):format(f.from or "?"),
+                1, 0.82, 0, true)
+        end
+    elseif f.mine then
         GameTooltip:AddLine("You're at this camp.", 0.25, 0.82, 0.29)
     elseif f.yours then
         GameTooltip:AddLine("A camp you were at.", 0.62, 0.62, 0.62)
     elseif f.chat then
         GameTooltip:AddLine("Posted in chat by " .. f.from, 0.62, 0.62, 0.62)
     elseif f.outside then
-        GameTooltip:AddLine(("Reported by %s through %s"):format(f.from, f.source), 0.62, 0.62, 0.62)
+        GameTooltip:AddLine(("Reported by %s through %s%s"):format(f.from, f.source,
+            f.via and (", passed on by " .. f.via) or ""), 0.62, 0.62, 0.62)
     elseif f.from then
         GameTooltip:AddLine("Shared by " .. f.from, 0.62, 0.62, 0.62)
     end
@@ -367,7 +378,7 @@ local menuHooked = false
 local function HookFilterMenu()
     if menuHooked or not (Menu and Menu.ModifyMenu) then return end
     menuHooked = true
-    local function Add(tag, key)
+    local function Add(tag, key, find)
         Menu.ModifyMenu(tag, function(_, root)
             root:CreateDivider()
             root:CreateTitle("Camping Kit")
@@ -377,9 +388,12 @@ local function HookFilterMenu()
                 kit.db[key] = kit.db[key] == false
                 Map.Refresh()
             end)
+            if find and ns.CampSearch then
+                root:CreateButton("Find a camp with…", function() ns.CampSearch.Open(ns.kit) end)
+            end
         end)
     end
-    Add("MENU_WORLD_MAP_TRACKING", "campWorldMap")
+    Add("MENU_WORLD_MAP_TRACKING", "campWorldMap", true)
     Add("MENU_MINIMAP_TRACKING", "campMinimap")
 end
 

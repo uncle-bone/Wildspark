@@ -84,7 +84,7 @@ do
     end
 end
 D.kits = D.kits or {}
-D.media = D.media or "Interface\\AddOns\\WildSpark\\WildFireKitEmbedded\\media\\"
+D.media = D.media or ("Interface\\AddOns\\WildSpark\\WildFireKitEmbedded\\media\\")
 -- Art new in this version (the Kits chest) comes from the kit that carries
 -- this copy, since an older kit loaded first may not ship it.
 local OWN_MEDIA = "Interface\\AddOns\\WildSpark\\WildFireKitEmbedded\\media\\"

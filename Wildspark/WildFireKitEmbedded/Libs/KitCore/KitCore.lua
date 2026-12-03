@@ -27,7 +27,9 @@ local addonName, ns = ...
 -- every refresh works out both layouts, open and closed, and hands each slot
 -- where it goes and whether it shows in each. A click on the button in combat
 -- runs a secure snippet that switches the slots between the two. Kits on the
--- pin with other kits still open and close out of combat only.
+-- pin with other kits open in combat from v8 (in their slice), and kits in a
+-- tuck box from v36; a kit open on the pin (taking it) closes out of combat
+-- only.
 --
 -- From v6 the kit can be dragged in combat too (same kits): a faint copy of
 -- the button (not secure) follows the mouse, and where you let go, a secure
@@ -85,9 +87,38 @@ local addonName, ns = ...
 -- up; the button under the mouse takes the size it would be there and says
 -- where it'll go (the zone's name, a bar, on its own, back in its place),
 -- and a gold ring marks the spot it would take.
+--
+-- From v36 the bars go on the placing grid (the one Move everything uses):
+-- edit mode shows the grid under the kits, with its Grid size and Snap on
+-- edit mode's bar, and a bar dragged by its box, or a button floating on its
+-- own, snaps to the screen's middle lines, the kit buttons and the other
+-- bars, or else its left and top edges to the grid. Shift places it freely.
+-- The bars are things the placed pieces line up with too. Placing and edit
+-- mode go together: Move everything also puts the kit it's pressed from
+-- into edit mode, edit mode's bar is the one bar while both run, and its
+-- Done (or Esc) ends both.
+--
+-- From v36 a kit in a Kit Dock tuck box opens and closes in combat too (with
+-- Kit Dock v29), where it sits in the box: while it's open the other kits in
+-- the box put their buttons away, and they come back as it closes. See "In
+-- a tuck box, in combat".
+--
+-- From v40 every kit can close by itself (off to start): Close the kit by
+-- itself, on the General page, shuts the open kit a set time after the
+-- mouse last left it. See Kit:ArmAutoClose. Also from v40, for kits that
+-- ask for them: Mute reminders in inns/cities (cfg.mute, Kit:Muted), and
+-- Show the line for a kit with a divider. U.Quiet says when reminders
+-- should hold off (dead, mounted, on a flight). Class-only parts (the range
+-- dot, the target bar and the like) are in Kit Class, not here.
+--
+-- From v41 what a closed kit shows in a Kit Dock tuck box keeps the same
+-- order in the box's row every time: the kit's edge columns in order, then
+-- its rim slots in slot order, then its extras. (Before, the order came out
+-- of a table keyed by frame, so one reminder coming or going could shuffle
+-- the rest.)
 ---------------------------------------------------------------------------
 
-local VERSION = 35
+local VERSION = 41
 -- Builds of the same VERSION (test builds while a version is in a pull
 -- request): the higher one wins too, so two kits carrying different builds
 -- of one version don't leave the older running for every kit. Raise it with
@@ -185,6 +216,15 @@ do
         Loc["With the kit open, it and its slots fade once the mouse has been off them for a while. They stay open, and come back when you mouse over them."] = "套件打开时，鼠标离开一段时间后它和它的栏位会淡出。它们保持打开，鼠标移上去即恢复。"
         Loc["Fade an open kit after"] = "打开的套件淡出延迟"
         Loc["How long the mouse has to be off the open kit before it fades."] = "鼠标离开打开的套件多久后它才淡出。"
+        Loc["Closing"] = "关闭"
+        Loc["Close the kit by itself"] = "自动关闭套件"
+        Loc["Mute reminders in inns/cities"] = "在旅店/城市中静音提醒"
+        Loc["No reminders while you're resting (in an inn or a city, where you gain rested XP): no glows, and nothing pops out by the kit or in the reminder panel. They come back as you leave."] = "休息时（在旅店或城市中，也就是获得休息经验的地方）不提醒：不发光，套件旁和提醒面板里也不会弹出任何东西。离开后恢复。"
+        Loc["Show the line"] = "显示分隔线"
+        Loc["The line between the buttons round the kit and the row under it. Turn off to hide it; the buttons stay where they are. It still shows while you edit the layout, to drop buttons under it."] = "套件周围的按钮与下方一排按钮之间的分隔线。关闭即可隐藏，按钮位置不变。编辑布局时仍会显示，方便把按钮拖到线下。"
+        Loc["The kit closes on its own a while after you open it. The time starts again whenever the mouse is on the kit or a drawer is open, so it won't close while you're using it. In combat it closes as the fight ends."] = "套件打开一段时间后会自动关闭。只要鼠标在套件上或有弹出栏打开，计时就会重新开始，所以使用时不会关闭。战斗中则在战斗结束时关闭。"
+        Loc["Close after"] = "关闭延迟"
+        Loc["How long the kit stays open (after the mouse last left it) before it closes by itself."] = "（鼠标离开后）套件保持打开多久才自动关闭。"
         Loc["How faded"] = "淡出程度"
         Loc["How see-through the kit's slots get when it fades: 0% is gone until you mouse over. The kit button fades half as much, so you can still find it."] = "淡出时套件栏位的透明程度：0% 表示完全消失，直到鼠标移上去。套件按钮只淡出一半，方便你找到它。"
         Loc["Look"] = "外观"
@@ -287,6 +327,11 @@ do
         Loc["Floating on its own"] = "单独浮动"
         Loc["Back in its place"] = "放回原位"
         Loc["Drag a button into one of the kit's shaded areas to move it there: the one it would land in lights up, and the label under the button says where it'll go. Drop it away from the kit and it floats, always shown; drop another on it to make a bar. Drop it on the kit's icon to put it back. Drag a bar's box to move it."] = "把按钮拖进套件的某个阴影区域即可移到那里：它将落入的区域会亮起，按钮下方的标签会说明它的去向。拖离套件它就会浮动并始终显示；再拖一个到它上面可组成一个按钮条。拖到套件图标上可放回去。拖动按钮条的框可移动它。"
+        Loc["Bars and buttons on their own snap to the grid, the middle of the screen, the kit buttons and other bars; hold Shift to place them freely."] = "按钮条和单独浮动的按钮会吸附到网格、屏幕中线、套件按钮和其他按钮条；按住 Shift 可自由放置。"
+        Loc["Drag to move the whole bar. It snaps to the grid; hold Shift to place it freely."] = "拖动以移动整个按钮条。它会吸附到网格；按住 Shift 可自由放置。"
+        Loc["Editing %s's layout, placing %s"] = "正在编辑 %s 的布局，放置 %s"
+        Loc["The reminder panel and the kits' timers and bars move by dragging them, snapping the same way."] = "提醒面板以及各套件的计时器和计时条也可拖动移动，吸附方式相同。"
+        Loc["The kit's own buttons and bars too, as in Edit layout."] = "也包括本套件自己的按钮和按钮条，与编辑布局相同。"
         Loc["The layout can only be edited out of combat."] = "布局只能在脱离战斗后编辑。"
         Loc["Show the kit first."] = "请先显示套件。"
         Loc["Close Quick Keybind Mode first."] = "请先关闭快速按键绑定模式。"
@@ -323,6 +368,229 @@ do
         Loc["Press Escape to unbind."] = "按 Esc 解除绑定。"
         Loc["Not bound"] = "未绑定"
         Loc["Press a key to bind."] = "按下一个键进行绑定。"
+    elseif locale == "zhTW" then
+        -- Traditional Chinese: made from the zhCN lines above by Warlock Kit's
+        -- tools/make_zhtw.py. Change those (or its word list), not these.
+        Loc["Open / close the kit"] = "開啟/關閉套件"
+        Loc["Use %s"] = "使用%s"
+        Loc["Left-click: open / close"] = "左鍵點擊：開啟/關閉"
+        Loc["Drag: move"] = "拖曳：移動"
+        Loc["Right-click: menu   Shift-right-click: settings"] = "右鍵點擊：選單   Shift+右鍵點擊：設定"
+        Loc["That can only change out of combat."] = "只能在脫離戰鬥後更改。"
+        Loc["Pinned in place."] = "已固定位置。"
+        Loc["Unpinned. Drag the kit to move it."] = "已取消固定。拖曳套件即可移動。"
+        Loc["Place"] = "放置"
+        Loc["On the pin"] = "停靠點上"
+        Loc["Tuck box"] = "收納框"
+        Loc["Free"] = "自由"
+        Loc["Pin in place"] = "固定位置"
+        Loc["Done editing layout"] = "完成佈局編輯"
+        Loc["Edit layout"] = "編輯佈局"
+        Loc["Settings"] = "設定"
+        Loc["Click: open"] = "點擊：開啟"
+        Loc["Right-click: choose"] = "右鍵點擊：選擇"
+        Loc["On a bar: always shown"] = "在按鈕條上：始終顯示"
+        Loc["Shift-right-click: stop always showing"] = "Shift+右鍵點擊：取消始終顯示"
+        Loc["Shift-right-click: always show"] = "Shift+右鍵點擊：始終顯示"
+        Loc["Nothing to choose from."] = "沒有可選項。"
+        Loc["Drag: move it in this list"] = "拖曳：在此列表中移動"
+        Loc["the press didn't reach the kit's secure code"] = "按鍵沒有傳到套件的安全程式碼"
+        Loc["the game didn't give the kit the mouse position"] = "遊戲沒有把滑鼠位置交給套件"
+        Loc["the game didn't give the kit the mouse position on release"] = "鬆開時遊戲沒有把滑鼠位置交給套件"
+        Loc["the game didn't give the kit the button's position"] = "遊戲沒有把按鈕位置交給套件"
+        Loc["the game didn't let the kit move the button"] = "遊戲沒有允許套件移動按鈕"
+        Loc["Couldn't move the kit in combat: %s."] = "無法在戰鬥中移動套件：%s。"
+        Loc["stopped at %s"] = "停在了 %s"
+        Loc["Click the kit button to open or close it in combat."] = "戰鬥中請點擊套件按鈕來開啟或關閉它。"
+        Loc["%s is on a bar, so it's always shown. Edit the layout to move it."] = "%s在按鈕條上，所以始終顯示。編輯佈局可移動它。"
+        Loc["%s: always shown."] = "%s：始終顯示。"
+        Loc["%s: hides when the kit closes."] = "%s：套件關閉時隱藏。"
+        Loc["Left-click: settings"] = "左鍵點擊：設定"
+        Loc["Right-click: open / close the kit"] = "右鍵點擊：開啟/關閉套件"
+        Loc["Drag: move around the minimap"] = "拖曳：沿小地圖移動"
+        Loc["The settings panel isn't available on this build. %s help lists the slash commands."] = "此版本沒有設定面板。%s help 可列出斜線指令。"
+        Loc["Kit"] = "套件"
+        Loc["General"] = "常規"
+        Loc["Show %s"] = "顯示 %s"
+        Loc["Turn off to hide the whole kit (its button and every slot) without uninstalling it."] = "關閉即可隱藏整個套件（它的按鈕和所有欄位），無需解除安裝。"
+        Loc["Lock it in place"] = "鎖定位置"
+        Loc["Stop the kit from being dragged. Also in the kit's right-click menu."] = "禁止拖曳套件。也可在套件的右鍵選單中設定。"
+        Loc["Tuck at screen edge"] = "在螢幕邊緣收起"
+        Loc["On a screen edge on its own, the kit slides half off the screen until you mouse over it. Turn off to keep it fully on the screen. In a tuck box it still tucks with the box."] = "套件單獨位於螢幕邊緣時，會滑出螢幕一半，直到滑鼠移上去。關閉則始終完整留在螢幕上。在收納框中時它仍隨收納框一起收起。"
+        Loc["Minimap button"] = "小地圖按鈕"
+        Loc["Left-click for these settings, right-click to open the kit, drag to move it."] = "左鍵點擊開啟這些設定，右鍵點擊開啟套件，拖曳可移動它。"
+        Loc["Chat messages"] = "聊天訊息"
+        Loc["Notices in chat when something changes (pinned in place, always shown, snoozed and the like). Slash commands still answer in chat."] = "有變化時在聊天中提示（固定位置、始終顯示、暫停提醒等）。斜線指令仍會在聊天中回覆。"
+        Loc["In combat"] = "戰鬥中"
+        Loc["Hide the kit in combat"] = "戰鬥中隱藏套件"
+        Loc["Hide the kit while you're in combat."] = "戰鬥中隱藏套件。"
+        Loc["Drawers close after"] = "彈出欄關閉延遲"
+        Loc["In combat a drawer can't close when you click elsewhere, so it closes by itself this long after the mouse leaves it and its slot."] = "戰鬥中點擊別處無法關閉彈出欄，所以滑鼠離開它和它的欄位這麼久後會自動關閉。"
+        Loc["Fading"] = "淡出"
+        Loc["Fade the kit"] = "套件淡出"
+        Loc["When closed: the closed kit and its pinned slots fade until you mouse over them. When left open: the open kit fades once the mouse has been off it a while (it stays open). Mouse over to bring it back."] = "關閉時：關閉的套件及其固定欄位會淡出，直到滑鼠移上去。保持開啟時：滑鼠離開一段時間後，開啟的套件會淡出（仍保持開啟）。滑鼠移上去即恢復。"
+        Loc["Never"] = "從不"
+        Loc["When closed"] = "關閉時"
+        Loc["When left open"] = "保持開啟時"
+        Loc["Both"] = "兩者"
+        Loc["Fade when idle"] = "閒置時淡出"
+        Loc["With the kit closed, it and its pinned slots fade until you mouse over them."] = "套件關閉時，它和它的固定欄位會淡出，直到滑鼠移上去。"
+        Loc["Fade when left open"] = "保持開啟時淡出"
+        Loc["With the kit open, it and its slots fade once the mouse has been off them for a while. They stay open, and come back when you mouse over them."] = "套件開啟時，滑鼠離開一段時間後它和它的欄位會淡出。它們保持開啟，滑鼠移上去即恢復。"
+        Loc["Fade an open kit after"] = "開啟的套件淡出延遲"
+        Loc["How long the mouse has to be off the open kit before it fades."] = "滑鼠離開開啟的套件多久後它才淡出。"
+        Loc["Closing"] = "關閉"
+        Loc["Close the kit by itself"] = "自動關閉套件"
+        Loc["Mute reminders in inns/cities"] = "在旅店/城市中靜音提醒"
+        Loc["No reminders while you're resting (in an inn or a city, where you gain rested XP): no glows, and nothing pops out by the kit or in the reminder panel. They come back as you leave."] = "休息時（在旅店或城市中，也就是獲得休息經驗的地方）不提醒：不發光，套件旁和提醒面板裡也不會彈出任何東西。離開後恢復。"
+        Loc["Show the line"] = "顯示分隔線"
+        Loc["The line between the buttons round the kit and the row under it. Turn off to hide it; the buttons stay where they are. It still shows while you edit the layout, to drop buttons under it."] = "套件周圍的按鈕與下方一排按鈕之間的分隔線。關閉即可隱藏，按鈕位置不變。編輯佈局時仍會顯示，方便把按鈕拖到線下。"
+        Loc["The kit closes on its own a while after you open it. The time starts again whenever the mouse is on the kit or a drawer is open, so it won't close while you're using it. In combat it closes as the fight ends."] = "套件開啟一段時間後會自動關閉。只要滑鼠在套件上或有彈出欄開啟，計時就會重新開始，所以使用時不會關閉。戰鬥中則在戰鬥結束時關閉。"
+        Loc["Close after"] = "關閉延遲"
+        Loc["How long the kit stays open (after the mouse last left it) before it closes by itself."] = "（滑鼠離開後）套件保持開啟多久才自動關閉。"
+        Loc["How faded"] = "淡出程度"
+        Loc["How see-through the kit's slots get when it fades: 0% is gone until you mouse over. The kit button fades half as much, so you can still find it."] = "淡出時套件欄位的透明程度：0% 表示完全消失，直到滑鼠移上去。套件按鈕只淡出一半，方便你找到它。"
+        Loc["Look"] = "外觀"
+        Loc["Size"] = "大小"
+        Loc["Whole kit"] = "整個套件"
+        Loc["The whole kit: the center icon, the buttons round it and the space between them."] = "整個套件：中心圖示、周圍的按鈕以及它們之間的間距。"
+        Loc["Center icon"] = "中心圖示"
+        Loc["Just the icon in the middle: the buttons round it stay where they are."] = "只有中間的圖示：周圍的按鈕位置不變。"
+        Loc["Buttons"] = "按鈕"
+        Loc["Just the buttons round the center icon: each gets smaller in its place, so they spread out a little."] = "只有中心圖示周圍的按鈕：每個按鈕在原位變小，所以會稍微散開。"
+        Loc["Spread"] = "間距"
+        Loc["How far the buttons sit from the center icon: lower brings them in close, higher spreads them out."] = "按鈕離中心圖示多遠：數值小則靠攏，數值大則散開。"
+        Loc["Layout"] = "佈局"
+        Loc["Buttons open toward"] = "按鈕展開方向"
+        Loc["Which way the slots lay out round the kit while it's floating. On a screen edge they always face the middle of the screen."] = "套件浮動時欄位圍繞它排列的方向。在螢幕邊緣時它們始終朝向螢幕中央。"
+        Loc["Up"] = "向上"
+        Loc["Down"] = "向下"
+        Loc["Left"] = "向左"
+        Loc["Right"] = "向右"
+        Loc["Reminders"] = "提醒"
+        Loc["Tooltips"] = "滑鼠提示"
+        Loc["Where a slot's tooltip shows: beside the slot, or where the game normally puts tooltips."] = "欄位的滑鼠提示顯示在哪裡：欄位旁邊，或遊戲通常顯示滑鼠提示的位置。"
+        Loc["Beside the slot"] = "欄位旁邊"
+        Loc["Game's spot"] = "遊戲預設位置"
+        Loc["Default tooltip position"] = "預設滑鼠提示位置"
+        Loc["Show slot tooltips where the game normally shows tooltips, instead of beside the slot."] = "在遊戲通常顯示滑鼠提示的位置顯示欄位提示，而不是在欄位旁邊。"
+        Loc["Pinned buttons"] = "固定按鈕"
+        Loc["Keep it out when the kit is closed (this character only). You can also shift-right-click the slot."] = "套件關閉時保留在外（僅限此角色）。也可以 Shift+右鍵點擊欄位。"
+        Loc["Slot choices"] = "欄位選擇"
+        Loc["Reset"] = "重設"
+        Loc["Put every slot back to its starting choice, and every list back in its starting order."] = "把每個欄位恢復為初始選擇，每個列表恢復初始順序。"
+        Loc["Bars"] = "按鈕條"
+        Loc["Edit"] = "編輯"
+        Loc["Opens the kit and lets you drag its buttons. The shaded areas show where a button can go on the kit: drop it there, between two buttons or at an end. Drop a button away from the kit and it floats there, always shown. Drop another on it to make a bar, or between two to put it there. Drop a button on the kit's icon to put it back. Drag a bar by its box to move it. This character only; out of combat. Also in the kit's right-click menu."] = "開啟套件並允許你拖曳它的按鈕。陰影區域顯示按鈕可以放在套件上的哪些位置：放到那裡、兩個按鈕之間或末端。把按鈕拖離套件，它就會浮動在那裡並始終顯示。再拖一個到它上面可組成一個按鈕條，或拖到兩個之間插入。把按鈕拖到套件圖示上可放回去。拖曳按鈕條的框可移動整個按鈕條。僅限此角色；需脫離戰鬥。也可在套件的右鍵選單中開啟。"
+        Loc["Spacing"] = "間距"
+        Loc["Room between the buttons on a bar."] = "按鈕條上按鈕之間的間隔。"
+        Loc["Reset to defaults"] = "恢復預設"
+        Loc["Put every button back where it started: off the bars, and the kit's own buttons in their usual places and order."] = "把每個按鈕放回原處：從按鈕條上取下，套件自己的按鈕回到原來的位置和順序。"
+        Loc["Reminder panel"] = "提醒面板"
+        Loc["Put %s's reminders in the panel"] = "把 %s 的提醒放進面板"
+        Loc["One panel for all your kits that you can put anywhere. With this on and %s closed, its reminders show there, full size, instead of beside the kit. They stay in the panel while the kit is open too (and in their places in the kit). Each kit has its own switch, so some kits' reminders can be in the panel and others by their kit."] = "一個供所有套件共用、可隨意放置的面板。開啟後，%s 關閉時它的提醒會以完整大小顯示在面板裡，而不是在套件旁邊。套件開啟時它們也留在面板裡（同時也在套件中各自的位置）。每個套件有自己的開關，所以可以讓一些套件的提醒在面板裡，另一些在各自套件旁。"
+        Loc["A pinned button stays by its kit, and its reminder shows in the panel too."] = "固定的按鈕留在套件旁，它的提醒也會顯示在面板裡。"
+        Loc["A pinned button always stays by its kit."] = "固定的按鈕始終留在套件旁。"
+        Loc["The panel (every kit)"] = "面板（所有套件）"
+        Loc["Place the panel"] = "放置面板"
+        Loc["Move"] = "移動"
+        Loc["Shows a grid and the panel's box of buttons: drag it where you want it. It snaps to the grid, the middle of the screen and your kit buttons; hold Shift to place it freely."] = "顯示網格和面板的按鈕框：把它拖到想要的位置。它會吸附到網格、螢幕中線和你的套件按鈕；按住 Shift 可自由放置。"
+        Loc["Rows: buttons side by side, then a new row. Columns: one under another, then a new column."] = "行：按鈕並排，排滿後另起一行。列：按鈕上下排列，排滿後另起一列。"
+        Loc["Rows"] = "行"
+        Loc["Columns"] = "列"
+        Loc["Buttons per row"] = "每行按鈕數"
+        Loc["How many across before a new row starts."] = "一行排多少個後另起一行。"
+        Loc["Buttons per column"] = "每列按鈕數"
+        Loc["How many down before a new column starts."] = "一列排多少個後另起一列。"
+        Loc["Grow from the middle"] = "從中間展開"
+        Loc["The first button sits in the middle of the row (column), the next ones spread out evenly either side, and each new row (column) starts in the middle again. Off: they fill from the corner below."] = "第一個按鈕位於行（列）的中間，之後的按鈕向兩側均勻展開，每個新的行（列）再從中間開始。關閉：從下面選定的角落開始填充。"
+        Loc["Start from"] = "起始角落"
+        Loc["The corner the first button goes in (growing from the middle: the side new rows or columns are added toward). The panel grows away from it, and stays put there."] = "第一個按鈕所在的角落（從中間展開時：新的行或列新增的方向）。面板從這裡向外擴展，這個角落保持不動。"
+        Loc["Top left"] = "左上"
+        Loc["Top right"] = "右上"
+        Loc["Bottom left"] = "左下"
+        Loc["Bottom right"] = "右下"
+        Loc["Button size"] = "按鈕大小"
+        Loc["The buttons in the panel, the same for every kit (100% is a full slot)."] = "面板中的按鈕大小，所有套件相同（100% 為完整欄位大小）。"
+        Loc["Room between the buttons."] = "按鈕之間的間隔。"
+        Loc["Snap when placing"] = "放置時吸附"
+        Loc["Line the panel up with the grid, the middle of the screen and your kit buttons as you drag it."] = "拖曳面板時讓它對齊網格、螢幕中線和你的套件按鈕。"
+        Loc["Grid size"] = "網格大小"
+        Loc["How far apart the grid's lines are while placing it."] = "放置時網格線之間的距離。"
+        Loc["Reminders in the panel"] = "面板中的提醒"
+        Loc["When it pops out with the kit closed (missing or wanted), it shows in the panel."] = "套件關閉時它彈出（缺少或需要）會顯示在面板裡。"
+        Loc["Pinned, it shows in the panel too, and stays by the kit."] = "固定時，它也會顯示在面板裡，同時留在套件旁。"
+        Loc["Pinned, it stays by the kit."] = "固定時，它留在套件旁。"
+        Loc["Key bindings"] = "按鍵綁定"
+        Loc["Open"] = "開啟"
+        Loc["Bind each slot, and opening the kit."] = "為每個欄位以及開啟套件綁定按鍵。"
+        Loc["Slot choices reset."] = "欄位選擇已重設。"
+        Loc["Open Esc > Options > Keybindings and look for %s."] = "開啟 Esc > 選項 > 按鍵設定，找到 %s。"
+        Loc["Kit reminders"] = "套件提醒"
+        Loc["Drag to move. Hold Shift to place it freely."] = "拖曳以移動。按住 Shift 可自由放置。"
+        Loc["Right-click when you're done."] = "完成後右鍵點擊。"
+        Loc["Drag to move, Shift for free"] = "拖曳以移動，按住 Shift 自由放置"
+        Loc["Snap"] = "吸附"
+        Loc["Done"] = "完成"
+        Loc["Grid %s"] = "網格 %s"
+        Loc["Placing %s"] = "正在放置%s"
+        Loc["Moving everything"] = "全部移動中"
+        Loc["Things can only be moved out of combat."] = "只能在脫離戰鬥後移動。"
+        Loc["Nothing to move: turn on the reminder panel or a kit's timers first. The kits themselves move by dragging them."] = "沒有可移動的：請先開啟提醒面板或某個套件的計時器。套件本身直接拖曳即可移動。"
+        Loc["the reminder panel"] = "提醒面板"
+        Loc["The reminder panel can only move out of combat."] = "提醒面板只能在脫離戰鬥後移動。"
+        Loc["Turn on the reminder panel for a kit first (its Settings > Reminder panel)."] = "請先為某個套件開啟提醒面板（它的設定 > 提醒面板）。"
+        Loc["Layout reset: every button is back in its usual place."] = "佈局已重設：每個按鈕都回到了原來的位置。"
+        Loc["Drag to move it."] = "拖曳以移動。"
+        Loc["Drop it on the kit to put it back."] = "拖到套件上可放回去。"
+        Loc["Drop it away from the kit to float it."] = "拖離套件可讓它浮動。"
+        Loc["Bar"] = "按鈕條"
+        Loc["Drag to move the whole bar."] = "拖曳以移動整個按鈕條。"
+        Loc["On a bar"] = "放到按鈕條上"
+        Loc["Floating on its own"] = "單獨浮動"
+        Loc["Back in its place"] = "放回原位"
+        Loc["Drag a button into one of the kit's shaded areas to move it there: the one it would land in lights up, and the label under the button says where it'll go. Drop it away from the kit and it floats, always shown; drop another on it to make a bar. Drop it on the kit's icon to put it back. Drag a bar's box to move it."] = "把按鈕拖進套件的某個陰影區域即可移到那裡：它將落入的區域會亮起，按鈕下方的標籤會說明它的去向。拖離套件它就會浮動並始終顯示；再拖一個到它上面可組成一個按鈕條。拖到套件圖示上可放回去。拖曳按鈕條的框可移動它。"
+        Loc["Bars and buttons on their own snap to the grid, the middle of the screen, the kit buttons and other bars; hold Shift to place them freely."] = "按鈕條和單獨浮動的按鈕會吸附到網格、螢幕中線、套件按鈕和其他按鈕條；按住 Shift 可自由放置。"
+        Loc["Drag to move the whole bar. It snaps to the grid; hold Shift to place it freely."] = "拖曳以移動整個按鈕條。它會吸附到網格；按住 Shift 可自由放置。"
+        Loc["Editing %s's layout, placing %s"] = "正在編輯 %s 的佈局，放置 %s"
+        Loc["The reminder panel and the kits' timers and bars move by dragging them, snapping the same way."] = "提醒面板以及各套件的計時器和計時條也可拖曳移動，吸附方式相同。"
+        Loc["The kit's own buttons and bars too, as in Edit layout."] = "也包括本套件自己的按鈕和按鈕條，與編輯佈局相同。"
+        Loc["The layout can only be edited out of combat."] = "佈局只能在脫離戰鬥後編輯。"
+        Loc["Show the kit first."] = "請先顯示套件。"
+        Loc["Close Quick Keybind Mode first."] = "請先關閉快速按鍵綁定模式。"
+        Loc["Editing %s's layout"] = "正在編輯 %s 的佈局"
+        Loc["Custom..."] = "自訂…"
+        Loc["Custom"] = "自訂"
+        Loc["Pick any colour in the game's colour picker. Cancel puts back what you had."] = "在遊戲的顏色選擇器中選擇任意顏色。取消則恢復原來的顏色。"
+        Loc["No setting matches that. Try another word."] = "沒有匹配的設定。換個詞試試。"
+        Loc["Settings with \"%s\""] = "包含「%s」的設定"
+        Loc["%s settings"] = "%s 設定"
+        Loc["Find a setting"] = "搜尋設定"
+        Loc["Move everything"] = "全部移動"
+        Loc["The reminder panel and every timer and bar in use, shown where they sit on a grid so you can drag them all at once. Done (or Esc) when you're finished."] = "提醒面板以及所有使用中的計時器和條，在網格上顯示在各自的位置，可以一次全部拖曳。完成後點擊「完成」（或按 Esc）。"
+        Loc["Also %s move."] = "也可用 %s move。"
+        Loc["The kit's settings are in its own window. Also from the minimap button, the kit's right-click menu or %s."] = "套件的設定在它自己的視窗中。也可從小地圖按鈕、套件的右鍵選單或 %s 開啟。"
+        Loc["its slash command"] = "它的斜線指令"
+        Loc["Settings panel failed to load (%s). %s help lists the slash commands."] = "設定面板載入失敗（%s）。%s help 可列出斜線指令。"
+        Loc["%s - settings"] = "%s - 設定"
+        Loc["%s minimap - show or hide the minimap button"] = "%s minimap - 顯示或隱藏小地圖按鈕"
+        Loc["%s face up | down | left | right - which way the layout points"] = "%s face up | down | left | right - 佈局朝向"
+        Loc["%s move - move everything: the reminder panel and the kits' timers and bars, all at once"] = "%s move - 全部移動：提醒面板以及各套件的計時器和條，一次完成"
+        Loc["%s panel - move the reminder panel (shared by every kit)"] = "%s panel - 移動提醒面板（所有套件共用）"
+        Loc["%s layout - drag buttons off the kit onto bars"] = "%s layout - 把按鈕從套件拖到按鈕條上"
+        Loc["%s dock - dock every kit on the pin"] = "%s dock - 把所有套件停靠到停靠點"
+        Loc["Locked."] = "已鎖定。"
+        Loc["Unlocked. Drag the kit to move it."] = "已解鎖。拖曳套件即可移動。"
+        Loc["Kits docked together on the pin."] = "套件已一起停靠到停靠點。"
+        Loc["Docking needs another kit installed."] = "停靠需要安裝另一個套件。"
+        Loc["%s face up | down | left | right   (now %s)"] = "%s face up | down | left | right   （當前 %s）"
+        Loc["Kit moved back to its starting spot."] = "套件已回到初始位置。"
+        Loc["Minimap button shown."] = "小地圖按鈕已顯示。"
+        Loc["Minimap button hidden. %s minimap brings it back."] = "小地圖按鈕已隱藏。%s minimap 可恢復。"
+        Loc["Unknown command. %s help lists them."] = "未知指令。%s help 可列出指令。"
+        Loc["Press Escape to unbind."] = "按 Esc 解除綁定。"
+        Loc["Not bound"] = "未綁定"
+        Loc["Press a key to bind."] = "按下一個鍵進行綁定。"
     end
 end
 
@@ -338,6 +606,13 @@ Kit.__index = Kit
 
 local U = {}
 C.U = U
+
+-- Whether reminders should hold off for now (v40): you're dead, mounted or
+-- on a flight, when nothing you'd be reminded of could be done anyway.
+function U.Quiet()
+    return (UnitIsDeadOrGhost and UnitIsDeadOrGhost("player")) or (IsMounted and IsMounted())
+        or (UnitOnTaxi and UnitOnTaxi("player")) or false
+end
 
 function U.Sealed(v)
     return type(issecretvalue) == "function" and issecretvalue(v)
@@ -527,6 +802,10 @@ C.BASE_DEFAULTS = {
     fadeOpen = false,      -- the open kit fades too, once the mouse has been off it a while
     fadeOpenAfter = 5,     -- how long, in seconds
     fadeAmount = 0.4,      -- how visible the slots stay when faded (the kit button stays halfway to full)
+    autoClose = false,     -- close the open kit by itself (v40)
+    autoCloseAfter = 10,   -- seconds, counted from when the mouse last left the kit
+    muteResting = false,   -- no reminders while resting, an inn or a city (v40, kits with cfg.mute)
+    showLine = true,       -- false: the divider's art goes see-through (v40; still shown while editing the layout)
     tooltipDefault = false, -- slot tooltips in the game's usual spot instead of beside the slot
     hideInCombat = false,
     chatNotices = true,    -- false: the kit's own notices stay out of chat (slash commands still answer)
@@ -687,6 +966,10 @@ C.BASE_CHAR = {
 --                 (v26). Otherwise pinned slots stay out of the panel.
 --   buttonTable   true: the kit sets its buttons' pinning in a table of its own
 --                 (S.Table, v24), so Kit Core leaves out its "Pinned buttons" page
+--   mute          true: the kit has Mute reminders in inns/cities (v40), on
+--                 General; "own": the kit draws it itself (kit:MuteSetting(S)).
+--                 Kit Core then holds back slot pop-outs while resting (not a
+--                 slot with noMute); the kit checks kit:Muted() for its glows.
 --   Menu(kit, root)    the kit's own lines in its right-click menu, between
 --                 "Pin in place" and "Settings" (root is the game's menu
 --                 description: root:CreateCheckbox, root:CreateButton, ...;
@@ -867,6 +1150,25 @@ function Kit:AddGlow(frame, texture, sizeMul)
     g:Hide()
     C.glows[g] = true
     frame.glow, frame.glowMul = g, sizeMul
+end
+
+-- Mute reminders in inns/cities (v40): for a kit with cfg.mute, while you're
+-- resting (an inn or a city, where you gain rested XP) and its setting is on.
+-- Kit Core holds back its slots' pop-outs then (a slot with noMute still
+-- pops); the kit checks this for its own reminder glows, since not every
+-- glow is a reminder (a summon request glows in a city too). The game's own
+-- resting flag, so it works in any language.
+function Kit:Muted()
+    return self.cfg.mute and self.db and self.db.muteResting and IsResting and IsResting() and true or false
+end
+
+-- Its setting. Kit Core puts it on General; a kit with cfg.mute = "own"
+-- puts it where it wants (Warlock Kit: the top of its Buttons page) by
+-- calling this.
+function Kit:MuteSetting(S)
+    S.Checkbox(self.db, "muteResting", Loc["Mute reminders in inns/cities"],
+        Loc["No reminders while you're resting (in an inn or a city, where you gain rested XP): no glows, and nothing pops out by the kit or in the reminder panel. They come back as you leave."],
+        false, function() self:PaintAll() self:Refresh(false) end)
 end
 
 -- color: { r, g, b }, or the kit's glow colour.
@@ -1202,9 +1504,13 @@ end
 -- closed one; see PushSnapshot), and close the flyouts, which belong to the
 -- layout being left. Out of combat this does nothing: the click opens the
 -- kit the usual way (animated, with the dock told). "kcready" is 0 when
--- this kit has no layouts to switch to (the kit open on the pin, or parked
--- in Kit Dock's box). A kit shrunk on the pin opens in its own slice there,
--- its slots fanned out in rings of 4 (from v8). Whether
+-- this kit has no layouts to switch to (the kit open on the pin). A kit
+-- shrunk on the pin opens in its own slice there, its slots fanned out in
+-- rings of 4 (from v8). A kit in a Kit Dock tuck box (from v36) opens where
+-- it sits in the box, and the other kits in the box put their buttons away
+-- while it's open and bring them back as it closes (BOX_QUIET, BOX_BACK, run
+-- on each of their headers; "kcboxn" and the "kcbox<i>" refs on the kit
+-- button name them, see PushBoxInfo). Whether
 -- it's combat comes from a state driver on the button itself ("kcincombat",
 -- registered in BuildKit), which the game keeps right however early or late
 -- combat's events arrive.
@@ -1221,6 +1527,44 @@ local TOGGLE_BODY = [[
         elseif b:GetAttribute("kc" .. want .. "show") == 1 then
             b:ClearAllPoints()
             b:SetPoint("CENTER", kit, "CENTER", b:GetAttribute("kc" .. want .. "x") or 0, b:GetAttribute("kc" .. want .. "y") or 0)
+            b:Show()
+        else
+            b:Hide()
+        end
+    end
+    for i = 1, kit:GetAttribute("kcboxn") or 0 do
+        local mate = kit:GetFrameRef("kcbox" .. i)
+        if mate then
+            if want == "o" then mate:RunAttribute("kcboxquiet") else mate:RunAttribute("kcboxback") end
+        end
+    end
+]]
+-- Another kit in the same tuck box opened in combat: this kit closes (if it
+-- was open) and puts its buttons away. Runs on this kit's header (self), so
+-- SLOTS are its own. A kit with no layouts ready is left as it is.
+local BOX_QUIET = [[
+    local kit = self:GetFrameRef("kcbtn")
+    if not kit or kit:GetAttribute("kcready") ~= 1 then return end
+    kit:SetAttribute("kcisopen", 0)
+    for i = 1, NFLY do FLYOUTS[i]:Hide() end
+    for i = 1, NSLOT do
+        local b = SLOTS[i]
+        if b:GetAttribute("kcbar") ~= 1 then b:Hide() end
+    end
+]]
+-- ... and it closed again: this kit's buttons come back as it shows them
+-- closed in the box (kcc*, its spots in the box's row).
+local BOX_BACK = [[
+    local kit = self:GetFrameRef("kcbtn")
+    if not kit or kit:GetAttribute("kcready") ~= 1 then return end
+    if kit:GetAttribute("kcisopen") == 1 then return end
+    for i = 1, NSLOT do
+        local b = SLOTS[i]
+        if b:GetAttribute("kcbar") == 1 then
+            -- (on a bar: it stays where it is)
+        elseif b:GetAttribute("kccshow") == 1 then
+            b:ClearAllPoints()
+            b:SetPoint("CENTER", kit, "CENTER", b:GetAttribute("kccx") or 0, b:GetAttribute("kccy") or 0)
             b:Show()
         else
             b:Hide()
@@ -1491,6 +1835,7 @@ function Kit:BuildKit()
         else
             Try(RegisterStateDriver, kit, "kcincombat", "[combat] yes; no")
             header:SetFrameRef("kcholder", holder)
+            self:BoxSnippets()
             -- The grip (see GRIP_CLICK): over the kit button in combat, below
             -- the buttons a kit puts on it (those sit 6 or more levels up).
             local okg, grip = pcall(CreateFrame, "Button", P .. "Grip", kit, "SecureActionButtonTemplate")
@@ -2621,6 +2966,7 @@ end
 -- is open with the mouse off it and no drawer out. Anything that changes one
 -- of those comes through here, so a count that's overtaken just does nothing.
 function Kit:ArmOpenFade()
+    self:ArmAutoClose() -- (the same moments start its count again)
     self.openFaded = nil
     self.openFadeCount = (self.openFadeCount or 0) + 1
     if self.qkbOpen then return end
@@ -2631,6 +2977,30 @@ function Kit:ArmOpenFade()
         if count ~= self.openFadeCount then return end
         self.openFaded = true
         self:ApplyFade()
+    end)
+end
+
+-- Close by itself (v40, off to start): the open kit closes this long after
+-- the mouse last left it. It counts like the open fade, from ArmOpenFade, so
+-- the count starts again whenever the mouse comes onto the kit (its button,
+-- a slot, a button on a bar) or a drawer opens: it never shuts while you're
+-- using it. Editing the layout and Quick Keybind Mode keep it open. Code
+-- can't close a kit in combat, so a count that runs out in a fight closes
+-- the kit as the fight ends (unless you've moused onto it since).
+function Kit:AutoCloseReady()
+    return self.db.autoClose and self.open and self.built and not self.qkbOpen and not self.editing
+        and self.hovering == 0 and not self.flyOpen and self.db.shown ~= false
+end
+
+function Kit:ArmAutoClose()
+    self.autoCloseCount = (self.autoCloseCount or 0) + 1
+    self.autoCloseDue = nil
+    if not self:AutoCloseReady() or not (C_Timer and C_Timer.After) then return end
+    local count = self.autoCloseCount
+    C_Timer.After(math.max(1, self.db.autoCloseAfter or 10), function()
+        if count ~= self.autoCloseCount or not self:AutoCloseReady() then return end
+        if InCombatLockdown() then self.autoCloseDue = true return end
+        self:SetOpen(false)
     end)
 end
 
@@ -2656,7 +3026,19 @@ function Kit:PaintAll()
         if fly:IsShown() then self:PaintFlyout(fly) end
     end
     self:SetKitArt()
+    self:PaintLine()
     self:ApplyFade()
+end
+
+-- Show the line (v40): turned off, only the divider's art goes see-through,
+-- so it's still shown and placed (open, on an edge, the combat switch) and
+-- nothing round it moves. Editing the layout it shows anyway, as the mark
+-- for dropping a button under the line.
+function Kit:PaintLine()
+    local dv = self.divider
+    if dv and dv.tex then
+        dv.tex:SetAlpha((self.db.showLine == false and not self.editing) and 0 or 1)
+    end
 end
 
 ---------------------------------------------------------------------------
@@ -2715,8 +3097,10 @@ function Kit:PlaceRim(angle)
     -- instead of on it.
     if self.parked then r = self:KitHalfUnits() + 7 end
     local placed = false
-    for _, btn in pairs(self.slots) do
-        if btn.slot.rim and not btn.kcBar then
+    -- (in slot order: in a Kit Dock box this is the order they take in the row)
+    for _, slot in ipairs(self.cfg.slots) do
+        local btn = self.slots[slot.key]
+        if btn and btn.slot.rim and not btn.kcBar then
             self:PlaceAt(btn, r * math.cos(math.rad(angle)), r * math.sin(math.rad(angle)))
             if self:WouldShow(btn) then placed = true end
         end
@@ -2775,7 +3159,21 @@ function Kit:PlaceEdge()
     local half = self:KitHalfUnits()
     if self.parked then half = half + PARKED_INSET / self.db.scale end
     local pos, div = self.Dock.EdgeArrange(self.edgeSide, half, cols, self:EdgeDivAfter(self.open))
-    for f, p in pairs(pos) do self:PlaceAt(f, p[1], p[2]) end
+    -- Column by column, in the kit's order (v41). In a Kit Dock box that
+    -- order is the order they take in the box's row (see PlaceKitSlots), so
+    -- it has to be the same every time: pos is keyed by frame, and going
+    -- through it with pairs gave a different order whenever what showed
+    -- changed (one reminder going away shuffled the rest of the row).
+    local done = {}
+    for _, col in ipairs(cols) do
+        for _, it in ipairs(col) do
+            local f, p = it.frame, pos[it.frame]
+            if p and not done[f] then
+                done[f] = true
+                self:PlaceAt(f, p[1], p[2])
+            end
+        end
+    end
     local beside = not self.parked and self.cfg.edgeBeside -- (in a box: a column, see EdgeCols)
     if beside then
         local i = 0
@@ -3215,7 +3613,7 @@ function Kit:SlotVisible(slot, btn)
     -- reminder (btn.panelWhenHidden): never shows by the kit, but its copy can
     -- still go in the reminder panel when it pops.
     local still = btn.hidden and btn.panelWhenHidden and true or false
-    local pop = slot.Pop and (not btn.hidden or still) and slot.Pop(self, btn) or false
+    local pop = slot.Pop and (not btn.hidden or still) and (slot.noMute or not self:Muted()) and slot.Pop(self, btn) or false
     local available = self.db.shown ~= false and (not btn.hidden or still)
     local pinned = self.cdb.pinned[slot.key] and true or false
     local bar = btn.kcBar and true or false -- (on a bar: always out, there)
@@ -3229,15 +3627,18 @@ end
 -- Can the kit button open and close this kit in combat? Shrunk on the pin
 -- with other kits: yes, in place, every slot fanned out in its slice away
 -- from the pin (nothing else moves; out of combat it takes the pin as
--- usual once combat ends). Parked in Kit Dock's box: no, its fan points off
--- the screen. Open on the pin (taking it, the others tucked): no, closing
--- would leave the others tucked.
+-- usual once combat ends). Parked in a Kit Dock box: yes (from v36), where
+-- it sits, with the box's other kits putting their buttons away while it's
+-- open (see "In a tuck box, in combat"). Open on the pin (taking it, the
+-- others tucked): no, closing would leave the others tucked.
 function Kit:CanSecureToggle()
     if self.noSecureToggle then return false end
     local D = self.Dock
-    -- In a Kit Dock box: no (it stays closed in combat, and it only steps out
-    -- of the box out of combat).
-    if self.parked or (D and D.IsParked and D.IsParked(self.key)) then return false end
+    -- In a Kit Dock box: it opens where it sits (from v36), with a Kit Dock
+    -- that keeps each kit's spots in the box's row (v29, D.BoxSpots).
+    if self.parked or (D and D.IsParked and D.IsParked(self.key)) then
+        return (D and D.BoxSpots and D.BoxMates) and true or false
+    end
     if self.compactAngle then
         return not (D and D.IsParked and D.IsParked(self.key)) and true or false
     end
@@ -3248,7 +3649,103 @@ end
 -- Can the kit be dragged in combat? The same kits as open there, while it
 -- isn't pinned in place.
 function Kit:CanSecureMove()
+    if self.parked or self:InBox() then return false end -- (in a box: it opens there, but stays in it)
     return not self.noSecureMove and not self.db.locked and (self:CanSecureToggle() or self:OnProtectedPin()) and true or false
+end
+
+---------------------------------------------------------------------------
+-- In a tuck box, in combat (from v36)
+--
+-- A kit in a Kit Dock box opens and closes in combat where it sits, like a
+-- kit on a screen edge: its open layout is the trial one, and its closed one
+-- is its spots in the box's row, as Kit Dock last laid the row out with no
+-- kit in the box open (D.BoxSpots). Opening it puts the other kits' buttons
+-- in the box away, and closing it brings them back to their spots in the
+-- row (BOX_QUIET and BOX_BACK, on their headers, run from TOGGLE_BODY). One
+-- kit from the box is open at a time, as out of combat: opening another
+-- closes it. The box itself can't slide out in a fight, so it stays as it
+-- was (tucked half off the screen, or out). After combat the dock lays the
+-- box out as it would have for the kit opening or closing.
+---------------------------------------------------------------------------
+
+function Kit:InBox()
+    local D = self.Dock
+    return (self.parked and D and D.IsParked and D.IsParked(self.key)) and true or false
+end
+
+-- The other kits (Kit Core kits, built) in this kit's box.
+function Kit:BoxMates()
+    local D = self.Dock
+    local list = {}
+    if not (self:InBox() and D.BoxMates) then return list end
+    for _, k in ipairs(D.BoxMates(self.key) or {}) do
+        for _, o in ipairs(C.kits or {}) do
+            if o.key == k and o ~= self and o.built and o.header and o.kit then list[#list + 1] = o end
+        end
+    end
+    return list
+end
+
+-- The closed layout in the box: the slots in the box's row, at their spots
+-- there (kit-relative, as Kit Dock puts them). nil without the dock's record.
+function Kit:BoxSnap()
+    local D = self.Dock
+    local spots = D and D.BoxSpots and D.BoxSpots(self.key)
+    if not spots then return nil end
+    local snap = { vis = {}, pos = {}, div = false, rowOut = false }
+    for _, slot in ipairs(self.cfg.slots) do
+        local btn = self.slots[slot.key]
+        local p = btn and spots[btn]
+        if btn then
+            snap.vis[btn] = (p and not btn.kcBar) and true or false
+            if snap.vis[btn] then snap.pos[btn] = { p[1], p[2] } end
+        end
+    end
+    return snap
+end
+
+-- The header's snippets the other kits in a box run on it (BOX_QUIET and
+-- BOX_BACK), and its kit button for them. Out of combat.
+function Kit:BoxSnippets()
+    local h = self.header
+    if not h or InCombatLockdown() then return end
+    if h:GetAttribute("kcboxquiet") ~= BOX_QUIET then h:SetAttribute("kcboxquiet", BOX_QUIET) end
+    if h:GetAttribute("kcboxback") ~= BOX_BACK then h:SetAttribute("kcboxback", BOX_BACK) end
+    h:SetFrameRef("kcbtn", self.kit)
+end
+
+-- Name the other kits in the box (their headers) on the kit button, for
+-- TOGGLE_BODY. Out of combat; none outside a box.
+function Kit:PushBoxInfo()
+    if InCombatLockdown() or self.noSecureToggle then return end
+    local kit = self.kit
+    local mates = {}
+    if self:InBox() and self:CanSecureToggle() then mates = self:BoxMates() end
+    for i, o in ipairs(mates) do
+        o:BoxSnippets() -- (a kit built by an older copy has none yet)
+        SecureHandlerSetFrameRef(kit, "kcbox" .. i, o.header)
+    end
+    kit:SetAttribute("kcboxn", #mates)
+end
+
+-- After a kit in a box opened or closed in combat: the other kits in the
+-- box catch up with what the secure code did to them (closed, and quiet
+-- while this one is open), and Kit Dock with the box.
+function Kit:CombatBoxSync()
+    if not self:InBox() then return end
+    local mates = self:BoxMates()
+    for _, o in ipairs(mates) do o:CombatToggled(true) end
+    local D = self.Dock
+    if D.CombatBox then
+        local ok, err = pcall(D.CombatBox, self.key)
+        if not ok then
+            local h = geterrorhandler and geterrorhandler()
+            if h then h(err) end
+        end
+    else
+        for _, o in ipairs(mates) do o.quiet = self.open or nil end
+    end
+    for _, o in ipairs(mates) do o:PaintAll() end
 end
 
 -- On Kit Dock's pin with other kits, and the pin is a protected frame (Kit
@@ -3514,7 +4011,12 @@ end
 -- snippet to use in combat (KIT_PRE). Out of combat only.
 function Kit:PushSnapshot()
     local kit = self.kit
-    local ready = self:CanSecureToggle() and self.snap[true] and self.snap[false] and true or false
+    local canToggle = self:CanSecureToggle()
+    if canToggle and self:InBox() then
+        -- (in a box, closed is its spots in the box's row; see BoxSnap)
+        self.snap[false] = self:BoxSnap()
+    end
+    local ready = canToggle and self.snap[true] and self.snap[false] and true or false
     for _, slot in ipairs(self.cfg.slots) do
         local btn = self.slots[slot.key]
         btn:SetAttribute("kcbar", btn.kcBar and 1 or 0) -- (on a bar: the combat switch leaves it be)
@@ -3529,6 +4031,7 @@ function Kit:PushSnapshot()
     kit:SetAttribute("kcisopen", self.open and 1 or 0)
     kit:SetAttribute("kcready", ready and 1 or 0)
     self:PushMoveInfo()
+    self:PushBoxInfo()
 end
 
 function Kit:Refresh(animate)
@@ -3668,14 +4171,16 @@ end
 -- already switched the slots, if it could, and said so in "kcisopen". This
 -- catches up what a snippet can't reach: where the kit thinks everything is,
 -- the divider, the fade, the paint, and the kit's own extras. Anything moved
--- is tidied by the refresh when combat ends.
-function Kit:CombatToggled()
+-- is tidied by the refresh when combat ends. mate: another kit in the same
+-- box was clicked (see CombatBoxSync); this one only catches up, if the
+-- secure code closed it, and says nothing.
+function Kit:CombatToggled(mate)
     local kit = self.kit
     self.snap = self.snap or {}
     local now = kit:GetAttribute("kcisopen") == 1
     local s = self.snap[now]
     if kit:GetAttribute("kcready") ~= 1 or now == self.open or not s then
-        self:Print(Loc["That can only change out of combat."])
+        if not mate then self:Print(Loc["That can only change out of combat."]) end
         return
     end
     self.open = now
@@ -3702,6 +4207,7 @@ function Kit:CombatToggled()
     self:ApplyFade()
     self:PaintAll()
     if self.cfg.OnCombatToggle then self.cfg.OnCombatToggle(self, now) end
+    if not mate then self:CombatBoxSync() end
 end
 
 function Kit:TogglePin(key)
@@ -4223,6 +4729,17 @@ function Kit:SettingsList(S)
         Loc["Notices in chat when something changes (pinned in place, always shown, snoozed and the like). Slash commands still answer in chat."], true)
     if S.Grid then S.Grid(1) end
     if cfg.GeneralSettings then cfg.GeneralSettings(self, S) end
+    if cfg.mute and cfg.mute ~= "own" then
+        S.Subheader(Loc["Reminders"])
+        self:MuteSetting(S)
+    end
+    S.Subheader(Loc["Closing"])
+    S.Checkbox(db, "autoClose", Loc["Close the kit by itself"],
+        Loc["The kit closes on its own a while after you open it. The time starts again whenever the mouse is on the kit or a drawer is open, so it won't close while you're using it. In combat it closes as the fight ends."],
+        false, function() self:ArmOpenFade() end)
+    if S.Only then S.Only(function() return db.autoClose and true or false end) end
+    S.Slider(db, "autoCloseAfter", Loc["Close after"], Loc["How long the kit stays open (after the mouse last left it) before it closes by itself."],
+        10, 3, 60, 1, function(v) return ("%ds"):format(v) end, function() self:ArmOpenFade() end)
     S.Subheader(Loc["In combat"])
     if not self.cfg.alwaysHideInCombat then
         S.Checkbox(db, "hideInCombat", Loc["Hide the kit in combat"], Loc["Hide the kit while you're in combat."], false,
@@ -4301,6 +4818,11 @@ function Kit:SettingsList(S)
     else
         S.Checkbox(db, "tooltipDefault", Loc["Default tooltip position"],
             Loc["Show slot tooltips where the game normally shows tooltips, instead of beside the slot."], false)
+    end
+    if cfg.divider then
+        S.Checkbox(db, "showLine", Loc["Show the line"],
+            Loc["The line between the buttons round the kit and the row under it. Turn off to hide it; the buttons stay where they are. It still shows while you edit the layout, to drop buttons under it."],
+            true, function() self:PaintLine() end)
     end
     if cfg.LookSettings then cfg.LookSettings(self, S) end
 
@@ -4702,6 +5224,7 @@ function C.SharePanel(src)
         end
     end
     if C.placeUI then C.placeUI.paint() end
+    if C.editBar and C.editBar.paint and C.editKit then C.editBar.paint() end
 end
 
 local function Cursor()
@@ -4853,6 +5376,12 @@ function C.RegisterMover(key, m)
     movers[key] = m
 end
 
+-- Whether any piece is being placed now.
+local function AnyPlacing()
+    for _, k in ipairs(moverOrder) do if movers[k].placing then return true end end
+    return false
+end
+
 local function PlaceCfg()
     local p = C.PanelCfg() or {}
     return tonumber(p.grid) or 16, p.snap ~= false, p
@@ -4971,35 +5500,48 @@ local function Nearest(values, targets)
 end
 
 -- What a piece can line up with, along one axis: the screen's middle line,
--- the other pieces being placed, and the kit buttons (edges and middles).
-local function Targets(skip, vertical)
+-- the other pieces being placed, the kit buttons and (v36) the kits' button
+-- bars (edges and middles). ex (v36, for a bar or a floating button being
+-- dragged in edit mode): { kit = , bars = that kit's bars to use, skip = a
+-- bar to leave out }.
+local function Targets(skip, vertical, ex)
     local list = { 0 }
-    local function Add(f)
-        if not (f and f:IsVisible()) then return end
-        local x, y, hw, hh = Box(f)
+    local function AddBox(x, y, hw, hh)
         if not x then return end
         local c, half = vertical and x or y, vertical and hw or hh
         list[#list + 1] = c - half
         list[#list + 1] = c
         list[#list + 1] = c + half
     end
+    local function Add(f)
+        if not (f and f:IsVisible()) then return end
+        AddBox(Box(f))
+    end
     for _, key in ipairs(moverOrder) do
         local m = movers[key]
         if key ~= skip and m.placing and m.frame then Add(m.frame()) end
     end
     for _, kit in ipairs(C.kits or {}) do
-        if kit.built then Add(kit.kit) end
+        if kit.built then
+            Add(kit.kit)
+            if kit.cfg.bars then
+                local bars = ex and ex.kit == kit and ex.bars or kit:Bars()
+                for _, bar in ipairs(bars) do
+                    if not (ex and bar == ex.skip) then AddBox(kit:BarExtent(bar)) end
+                end
+            end
+        end
     end
     return list
 end
 
 -- A piece dragged so its middle would be at (x, y): where it goes, and the
--- guide lines to show (or nil).
-local function Snap(key, x, y, hw, hh)
+-- guide lines to show (or nil). ex: as Targets'.
+local function Snap(key, x, y, hw, hh, ex)
     local step, snapping = PlaceCfg()
     if not snapping or IsShiftKeyDown() then return x, y end
-    local dx, gx = Nearest({ x - hw, x, x + hw }, Targets(key, true))
-    local dy, gy = Nearest({ y - hh, y, y + hh }, Targets(key, false))
+    local dx, gx = Nearest({ x - hw, x, x + hw }, Targets(key, true, ex))
+    local dy, gy = Nearest({ y - hh, y, y + hh }, Targets(key, false, ex))
     -- (otherwise its left and top edges on the grid)
     if dx then x = x + dx else x = Round(x - hw, step) + hw end
     if dy then y = y + dy else y = Round(y + hh, step) - hh end
@@ -5016,10 +5558,7 @@ function C.EndPlacing()
             m.placing = nil
         end
     end
-    if placeUI then
-        C.grid:Hide()
-        if placeUI.bar:IsShown() then placeUI.bar:Hide() end
-    end
+    C.MoveUI()
 end
 
 local function SmallButton(parent, text, w, fn)
@@ -5028,6 +5567,52 @@ local function SmallButton(parent, text, w, fn)
     b:SetText(text)
     b:SetScript("OnClick", fn)
     return b
+end
+
+-- The grid size and Snap, along the foot of a bar from x (v36: the placing
+-- bar's and edit mode's, both the reminder panel's settings, so they're the
+-- same everywhere). Returns a function that shows what they're set to now.
+local GRID_SIZES = { 8, 16, 24, 32 }
+local function GridControls(bar, x)
+    local grid = SmallButton(bar, "", 80, nil)
+    grid:SetPoint("BOTTOMLEFT", x, 10)
+    local snap = CreateFrame("Button", nil, bar)
+    snap:SetSize(84, 22)
+    snap:SetPoint("BOTTOMLEFT", x + 88, 10)
+    local box = CreateFrame("Frame", nil, snap)
+    box:SetSize(16, 16)
+    box:SetPoint("LEFT", 2, 0)
+    Well(box, 0.7)
+    local tick = box:CreateTexture(nil, "OVERLAY")
+    tick:SetPoint("CENTER", 1, 0)
+    tick:SetSize(22, 22)
+    tick:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
+    tick:SetVertexColor(1, 0.85, 0.4)
+    local label = snap:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    label:SetPoint("LEFT", box, "RIGHT", 6, 0)
+    label:SetText(Loc["Snap"])
+    local function Paint()
+        local step, snapping = PlaceCfg()
+        grid:SetText((Loc["Grid %s"]):format(step))
+        tick:SetShown(snapping)
+    end
+    -- Grid size: steps through the sizes.
+    grid:SetScript("OnClick", function()
+        local step, _, p = PlaceCfg()
+        local i = 1
+        for n, g in ipairs(GRID_SIZES) do if g == step then i = n end end
+        p.grid = GRID_SIZES[i % #GRID_SIZES + 1]
+        if C.PanelCfg() == p then C.SharePanel(p) end
+        C.DrawGrid()
+        Paint()
+    end)
+    snap:SetScript("OnClick", function()
+        local _, snapping, p = PlaceCfg()
+        p.snap = not snapping
+        if C.PanelCfg() == p then C.SharePanel(p) end
+        Paint()
+    end)
+    return Paint
 end
 
 local function BuildPlaceBar()
@@ -5049,57 +5634,20 @@ local function BuildPlaceBar()
     hint:SetPoint("LEFT", title, "RIGHT", 10, 0)
     hint:SetText(Loc["Drag to move, Shift for free"])
 
-    local x = 12
-    local function Place(f, w)
-        f:SetPoint("BOTTOMLEFT", x, 10)
-        x = x + w + 8
-    end
-    -- Grid size: steps through the sizes.
-    local GRID_SIZES = { 8, 16, 24, 32 }
-    local grid = SmallButton(bar, "", 80, nil)
-    grid:SetScript("OnClick", function()
-        local step, _, p = PlaceCfg()
-        local i = 1
-        for n, g in ipairs(GRID_SIZES) do if g == step then i = n end end
-        p.grid = GRID_SIZES[i % #GRID_SIZES + 1]
-        if C.PanelCfg() == p then C.SharePanel(p) end
-        C.DrawGrid()
-    end)
-    Place(grid, 80)
-    local snap = CreateFrame("Button", nil, bar)
-    snap:SetSize(84, 22)
-    local box = CreateFrame("Frame", nil, snap)
-    box:SetSize(16, 16)
-    box:SetPoint("LEFT", 2, 0)
-    Well(box, 0.7)
-    local tick = box:CreateTexture(nil, "OVERLAY")
-    tick:SetPoint("CENTER", 1, 0)
-    tick:SetSize(22, 22)
-    tick:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
-    tick:SetVertexColor(1, 0.85, 0.4)
-    local label = snap:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    label:SetPoint("LEFT", box, "RIGHT", 6, 0)
-    label:SetText(Loc["Snap"])
-    snap:SetScript("OnClick", function()
-        local _, snapping, p = PlaceCfg()
-        p.snap = not snapping
-        if C.PanelCfg() == p then C.SharePanel(p) end
-        tick:SetShown(p.snap)
-    end)
-    Place(snap, 60)
+    local paintGrid = GridControls(bar, 12) -- (grid size and Snap)
     local done = SmallButton(bar, Loc["Done"], 70, function() bar:Hide() end)
     done:SetPoint("BOTTOMRIGHT", -12, 10)
     bar:Hide()
     -- (Esc or Done: every piece finished. Set only now: a new frame starts
     -- shown, so the Hide above would otherwise end the placing it was built for.)
-    bar:SetScript("OnHide", function() C.EndPlacing() end)
+    bar:SetScript("OnHide", function()
+        if not placeUI.quiet then C.EndPlacing() end
+    end)
 
     placeUI = { bar = bar }
     C.placeUI = placeUI
     function placeUI.paint()
-        local step, snapping = PlaceCfg()
-        grid:SetText((Loc["Grid %s"]):format(step))
-        tick:SetShown(snapping)
+        paintGrid()
         -- The title says what's being placed: one piece by name, or several.
         local names = {}
         for _, key in ipairs(moverOrder) do
@@ -5126,20 +5674,36 @@ function C.Place.Update(key, on)
         local f = m.frame and m.frame()
         if f and not InCombatLockdown() then f:SetFrameStrata(on and "DIALOG" or (m.strata or "MEDIUM")) end
     end
-    local any = false
-    for _, k in ipairs(moverOrder) do if movers[k].placing then any = true end end
-    if any then
+    C.MoveUI()
+end
+
+-- (v36) What's on screen while things move. The grid, while anything is
+-- being placed or a layout edited. One bar at the top: edit mode's while a
+-- layout is being edited, placing or not (its Done ends both), otherwise the
+-- placing bar. With a layout being edited the grid goes under the kits, so
+-- its shade doesn't dim the kit; pieces being placed sit over it either way.
+function C.MoveUI()
+    local placing, editing = AnyPlacing(), C.editKit ~= nil
+    if placing or editing then
         C.grid = C.grid or BuildGrid()
-        if not placeUI then BuildPlaceBar() end
+        C.grid:SetFrameStrata(editing and "LOW" or "HIGH")
         C.DrawGrid()
         C.Guide(nil, nil)
-        placeUI.paint()
         C.grid:Show()
-        if not placeUI.bar:IsShown() then placeUI.bar:Show() end
-    elseif placeUI then
+    elseif C.grid then
+        C.Guide(nil, nil)
         C.grid:Hide()
-        if placeUI.bar:IsShown() then placeUI.bar:Hide() end
     end
+    if placing and not editing then
+        if not placeUI then BuildPlaceBar() end
+        placeUI.paint()
+        if not placeUI.bar:IsShown() then placeUI.bar:Show() end
+    elseif placeUI and placeUI.bar:IsShown() then
+        placeUI.quiet = true -- (out of the way, not Done: the placing goes on)
+        placeUI.bar:Hide()
+        placeUI.quiet = nil
+    end
+    if editing and C.editBar and C.editBar.paint then C.editBar.paint() end
 end
 
 -- Dragging a piece: frame is what's dragged; move(x, y) puts its middle at
@@ -5177,8 +5741,10 @@ end
 -- Move everything: every piece in use, placed at once (or, if anything is
 -- being placed, all of it done).
 function C.MoveAll(kit)
-    for _, key in ipairs(moverOrder) do
-        if movers[key].placing then C.EndPlacing() return end
+    if AnyPlacing() then
+        -- (and a layout edited along with them: edit mode's end ends the placing)
+        if C.editKit then C.editKit:SetEdit(false) else C.EndPlacing() end
+        return
     end
     if InCombatLockdown() then
         kit:Print(Loc["Things can only be moved out of combat."], true)
@@ -5196,10 +5762,13 @@ function C.MoveAll(kit)
         end
     end
     C.movingAll = nil
-    if n == 0 then
+    -- (v36) The kit's own layout too (its buttons and bars, as Edit layout),
+    -- when it has one to edit.
+    if kit.cfg.bars and not kit.editing then kit:SetEdit(true, true) end
+    if n == 0 and not kit.editing then
         kit:Print(Loc["Nothing to move: turn on the reminder panel or a kit's timers first. The kits themselves move by dragging them."], true)
-    elseif placeUI then
-        placeUI.paint()
+    else
+        C.MoveUI()
     end
 end
 
@@ -5569,6 +6138,29 @@ end
 -- One cell of a bar (a full slot and the gap), in UIParent units.
 function Kit:BarCell()
     return (self.BTN * (self.db.buttonSize or 1) + (tonumber(self.db.barGap) or 4)) * (self.db.scale or 1)
+end
+
+-- (v36) A bar's buttons as a box, for lining things up with it: its middle
+-- and half-size, in UIParent units from the screen's centre (the buttons'
+-- own edges, not edit mode's box round them). nil with none showing, or
+-- with the kit hidden.
+function Kit:BarExtent(bar)
+    local shown = self:BarShown(bar)
+    local n = #shown
+    if n == 0 then return nil end
+    if not self.editing then
+        local btn = self.slots[shown[1]]
+        if not (btn and btn:IsVisible()) then return nil end
+    end
+    local cell, size = self:BarCell(), self:BarButtonSize()
+    local long = (n - 1) * cell + size
+    if bar.dir == "col" then return bar.x, bar.y, size / 2, long / 2 end
+    return bar.x, bar.y, long / 2, size / 2
+end
+
+-- (v36) One button on a bar, across, in UIParent units (a cell without its gap).
+function Kit:BarButtonSize()
+    return self:BarCell() - (tonumber(self.db.barGap) or 4) * (self.db.scale or 1)
 end
 
 -- A bar's slots that are there right now (a hidden one leaves no gap).
@@ -6203,7 +6795,7 @@ function Kit:MakeBarBox(i)
         if C.editDrag then return end
         GameTooltip:SetOwner(f, "ANCHOR_TOP")
         GameTooltip:AddLine(Loc["Bar"])
-        GameTooltip:AddLine(Loc["Drag to move the whole bar."], 1, 1, 1)
+        GameTooltip:AddLine(Loc["Drag to move the whole bar. It snaps to the grid; hold Shift to place it freely."], 1, 1, 1)
         GameTooltip:Show()
     end
     local function Leave() GameTooltip:Hide() end
@@ -6336,6 +6928,26 @@ end
 local editDriver = CreateFrame("Frame")
 editDriver:Hide()
 
+-- (v36) Where a bar, or a button floating on its own, dragged so its middle
+-- would be at (x, y) goes: snapped the way a placed piece is (the screen's
+-- middle lines, the kit buttons, the other bars, else its left and top
+-- edges to the grid; Shift for free) and kept whole on the screen. hw, hh:
+-- its half-size; ex: as Targets'. Also the guide lines to show (or nil).
+local function BarSpot(kit, x, y, hw, hh, ex)
+    local gx, gy
+    if hw then
+        x, y, gx, gy = Snap(nil, x, y, hw, hh, ex)
+        local sw, sh = UIParent:GetWidth() / 2, UIParent:GetHeight() / 2
+        x = math.max(-sw + hw, math.min(sw - hw, x))
+        y = math.max(-sh + hh, math.min(sh - hh, y))
+    else
+        x, y = kit:ClampBar(x, y)
+    end
+    local _, snapping = PlaceCfg()
+    if not snapping or IsShiftKeyDown() then x, y = Round(x, 1), Round(y, 1) end
+    return x, y, gx, gy
+end
+
 -- A button was pressed in edit mode: it's a drag once the mouse has moved.
 function C.StartEditDrag(kit, btn)
     if C.editDrag or InCombatLockdown() or not kit.editing then return end
@@ -6354,7 +6966,7 @@ function C.StartBarDrag(kit, box)
     if C.editDrag or InCombatLockdown() or not kit.editing or kit.barPreview or not box.bar then return end
     GameTooltip:Hide()
     local mx, my = Cursor()
-    C.editDrag = { kit = kit, kind = "bar", bar = box.bar, offX = box.bar.x - mx, offY = box.bar.y - my }
+    C.editDrag = { kit = kit, kind = "bar", bar = box.bar, offX = box.bar.x - mx, offY = box.bar.y - my, downX = mx, downY = my }
     editDriver:Show()
 end
 
@@ -6364,6 +6976,7 @@ function C.StopEditDrag(cancel)
     if not d then return end
     C.editDrag = nil
     editDriver:Hide()
+    C.Guide(nil, nil)
     if C.editGhost then C.editGhost:Hide() end
     if C.editMark then C.editMark:Hide() end
     local kit = d.kit
@@ -6409,7 +7022,12 @@ editDriver:SetScript("OnUpdate", function(f)
     local down = IsMouseButtonDown and IsMouseButtonDown("LeftButton")
     if d.kind == "bar" then
         if not down then C.StopEditDrag(false) return end
-        local x, y = kit:ClampBar(Round(mx + d.offX, 1), Round(my + d.offY, 1))
+        -- (v36: a click on the box doesn't nudge the bar onto the grid)
+        if not d.moved and math.abs(mx - d.downX) + math.abs(my - d.downY) < 3 then return end
+        d.moved = true
+        local _, _, hw, hh = kit:BarExtent(d.bar)
+        local x, y, gx, gy = BarSpot(kit, mx + d.offX, my + d.offY, hw, hh, { kit = kit, skip = d.bar })
+        C.Guide(gx, gy)
         if x ~= d.bar.x or y ~= d.bar.y then
             d.bar.x, d.bar.y = x, y
             kit:PlaceBars(false)
@@ -6441,6 +7059,14 @@ editDriver:SetScript("OnUpdate", function(f)
     -- Show the layout as it would be if it were dropped here. Only a change
     -- of place is a refresh; a button floating on its own just follows.
     local t = kit:BarTarget(d.base, mx, my, d.zbase, d.key)
+    -- (v36) A button floating on its own goes on the grid like a bar; the
+    -- copy under the mouse still follows the mouse.
+    local gx, gy
+    if t.new then
+        local half = kit:BarButtonSize() / 2
+        t.x, t.y, gx, gy = BarSpot(kit, mx, my, half, half, { kit = kit, bars = d.base })
+    end
+    C.Guide(gx, gy)
     local sig = t.kit and "kit" or t.new and "new" or t.zone and ("zone:" .. t.zone .. ":" .. t.at)
         or (t.bar .. ":" .. t.dir .. ":" .. t.at)
     if sig ~= d.sig then
@@ -6485,15 +7111,44 @@ local function BuildEditBar()
     hint:SetPoint("TOPLEFT", bar.title, "BOTTOMLEFT", 0, -5)
     hint:SetWidth(476)
     hint:SetJustifyH("LEFT")
-    hint:SetText(Loc["Drag a button into one of the kit's shaded areas to move it there: the one it would land in lights up, and the label under the button says where it'll go. Drop it away from the kit and it floats, always shown; drop another on it to make a bar. Drop it on the kit's icon to put it back. Drag a bar's box to move it."])
+    local layoutHint = Loc["Drag a button into one of the kit's shaded areas to move it there: the one it would land in lights up, and the label under the button says where it'll go. Drop it away from the kit and it floats, always shown; drop another on it to make a bar. Drop it on the kit's icon to put it back. Drag a bar's box to move it."]
+        .. " " .. Loc["Bars and buttons on their own snap to the grid, the middle of the screen, the kit buttons and other bars; hold Shift to place them freely."]
 
     local reset = SmallButton(bar, Loc["Reset to defaults"], 140, function()
         local kit = C.editKit
         if kit then kit:ResetLayout() end
     end)
     reset:SetPoint("BOTTOMLEFT", 12, 10)
+    local paintGrid = GridControls(bar, 160) -- (v36: the grid's size and Snap, as when placing)
     local done = SmallButton(bar, Loc["Done"], 70, function() bar:Hide() end)
     done:SetPoint("BOTTOMRIGHT", -12, 10)
+
+    -- (v36) The title and words for what's going on: a layout being edited,
+    -- and (Move everything, or a piece's Move) things being placed with it.
+    function bar.paint()
+        local kit = C.editKit
+        if not kit then return end
+        local names = {}
+        for _, key in ipairs(moverOrder) do
+            local m = movers[key]
+            if m.placing then names[#names + 1] = m.label or key end
+        end
+        local text = layoutHint
+        if #names == 0 then
+            bar.title:SetText((Loc["Editing %s's layout"]):format(kit.name))
+        else
+            if #names == 1 then
+                bar.title:SetText((Loc["Editing %s's layout, placing %s"]):format(kit.name, names[1]))
+            else
+                bar.title:SetText(Loc["Moving everything"])
+            end
+            text = Loc["The reminder panel and the kits' timers and bars move by dragging them, snapping the same way."] .. " " .. text
+        end
+        hint:SetText(text)
+        -- (tall enough for the words, whatever the language)
+        bar:SetHeight(math.max(116, math.ceil(hint:GetStringHeight() or 0) + 76))
+        paintGrid()
+    end
     bar:Hide()
     -- (Esc or Done: finished editing. Set only now: a new frame starts shown,
     -- so the Hide above would otherwise end the edit it was built for.)
@@ -6507,16 +7162,28 @@ end
 -- Edit mode on or off. On: the kit opens fully (and stays open), its
 -- buttons take drags instead of clicks, and each bar shows its box. Off:
 -- everything works again, and the kit closes if it was closed before.
-function Kit:SetEdit(on)
+-- (v36) It goes along with placing (Move everything puts the kit it's
+-- pressed from into it), and its Done ends that too. quiet: no message when
+-- it can't start; handover: off only because another kit's layout is
+-- taking over, so whatever's being placed carries on.
+function Kit:SetEdit(on, quiet, handover)
     on = on and true or false
     if (self.editing and true or false) == on then return end
     if on then
         if not self.cfg.bars or not self.built then return end
-        if InCombatLockdown() then self:Print(Loc["The layout can only be edited out of combat."], true) return end
-        if self.db.shown == false then self:Print(Loc["Show the kit first."], true) return end
-        if self.qkbOpen then self:Print(Loc["Close Quick Keybind Mode first."], true) return end
-        if C.editKit and C.editKit ~= self then C.editKit:SetEdit(false) end
-        C.EndPlacing() -- (the reminder panel and anything else being placed)
+        if InCombatLockdown() then
+            if not quiet then self:Print(Loc["The layout can only be edited out of combat."], true) end
+            return
+        end
+        if self.db.shown == false then
+            if not quiet then self:Print(Loc["Show the kit first."], true) end
+            return
+        end
+        if self.qkbOpen then
+            if not quiet then self:Print(Loc["Close Quick Keybind Mode first."], true) end
+            return
+        end
+        if C.editKit and C.editKit ~= self then C.editKit:SetEdit(false, nil, true) end
         self:CloseFlyouts()
         self.editing = true
         C.editKit = self
@@ -6525,8 +7192,8 @@ function Kit:SetEdit(on)
         self:ApplyFade()
         self:EditCovers(true)
         C.editBar = C.editBar or BuildEditBar()
-        C.editBar.title:SetText((Loc["Editing %s's layout"]):format(self.name))
         C.editBar:Show()
+        C.MoveUI() -- (the grid, under the kits; the bar's words)
         self:PaintEdit()
     else
         C.StopEditDrag(true)
@@ -6536,6 +7203,7 @@ function Kit:SetEdit(on)
         self:HideBarBoxes()
         GameTooltip:Hide()
         if C.editBar and C.editBar:IsShown() then C.editBar:Hide() end
+        if handover then C.MoveUI() else C.EndPlacing() end -- (EndPlacing tidies up too)
         if InCombatLockdown() then self.editLeavePending = true return end
         self:EditRestore()
     end
@@ -7831,7 +8499,7 @@ function Kit:BuildOptions()
     ui.headerArt = HeaderArt
     local title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     title:SetPoint("LEFT", art, "RIGHT", 8, 0)
-    title:SetText(self.cfg.settingsTitle or (Loc["%s settings"]):format(self.name))
+    title:SetText((Loc["%s settings"]):format(self.name))
     local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
     close:SetSize(24, 24)
     close:SetPoint("TOPRIGHT", -2, -2)
@@ -7924,7 +8592,8 @@ function Kit:BuildOptions()
     mhl:SetAllPoints()
     mhl:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.06)
     move:SetScript("OnClick", function() C.MoveAll(self) end)
-    Tip(move, { name = Loc["Move everything"], tip = Loc["The reminder panel and every timer and bar in use, shown where they sit on a grid so you can drag them all at once. Done (or Esc) when you're finished."] .. (self.cfg.slash and (" " .. (Loc["Also %s move."]):format(self.cfg.slash[1])) or "") }, self.optAnchor)
+    Tip(move, { name = Loc["Move everything"], tip = Loc["The reminder panel and every timer and bar in use, shown where they sit on a grid so you can drag them all at once. Done (or Esc) when you're finished."]
+        .. (self.cfg.bars and (" " .. Loc["The kit's own buttons and bars too, as in Edit layout."]) or "") .. (self.cfg.slash and (" " .. (Loc["Also %s move."]):format(self.cfg.slash[1])) or "") }, self.optAnchor)
     local keys = CreateFrame("Button", nil, f)
     keys:SetSize(OPT.nav - OPT.pad - 6, 20)
     keys:SetPoint("BOTTOMLEFT", OPT.pad, OPT.pad)
@@ -8197,7 +8866,7 @@ local BASE_EVENTS = {
     "PLAYER_ENTERING_WORLD", "BAG_UPDATE_DELAYED", "SPELLS_CHANGED", "BAG_UPDATE_COOLDOWN",
     "SPELL_UPDATE_COOLDOWN", "UPDATE_BINDINGS", "ITEM_DATA_LOAD_RESULT", "UI_SCALE_CHANGED",
     "DISPLAY_SIZE_CHANGED", "GLOBAL_MOUSE_DOWN", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED",
-    "SPELL_UPDATE_USABLE",
+    "SPELL_UPDATE_USABLE", "PLAYER_UPDATE_RESTING",
 }
 
 function Kit:OnEvent(event, ...)
@@ -8239,6 +8908,9 @@ function Kit:OnEvent(event, ...)
         self:PaintMana()
     elseif event == "UPDATE_BINDINGS" then
         self:UpdateHotkeys()
+    elseif event == "PLAYER_UPDATE_RESTING" then
+        -- (into or out of an inn or a city: Mute reminders in inns/cities)
+        if self.cfg.mute and self.db.muteResting then self:Refresh(false) end
     elseif event == "ITEM_DATA_LOAD_RESULT" then
         -- Item info arriving (often in bursts at login): one refresh shortly after.
         if self.refreshQueued or not C_Timer then return end
@@ -8281,7 +8953,9 @@ function Kit:OnEvent(event, ...)
                 if self.kit.fadeAG then self.kit.fadeAG:Stop() end
                 self.kit:Hide()
             end
-            self:PushMoveInfo() -- (the button's scale, as it is now)
+            -- (in a box: its spots in the box's row as they are now, which
+            -- another kit's refresh may have moved since this one's)
+            if self:InBox() then self:PushSnapshot() else self:PushMoveInfo() end -- (the button's scale, as it is now)
             if self.grip then self.grip:SetShown(self:CanSecureToggle() or self:CanSecureMove()) end -- (see GRIP_CLICK)
             local delay = tonumber(self.db.flyoutHide) or 0.5
             delay = math.min(2, math.max(0.2, delay))
@@ -8315,6 +8989,15 @@ function Kit:OnEvent(event, ...)
         if self.qkbLeavePending then self:QkbRestore() end -- (Quick Keybind Mode closed in combat)
         if self.editLeavePending then self:EditRestore() end -- (so did the layout's edit mode)
         self:Refresh(false)
+        -- Its close-by-itself count ran out in the fight: close now, after
+        -- the dock has caught up with anything done in combat (below).
+        if self.autoCloseDue and C_Timer and C_Timer.After then
+            C_Timer.After(0.1, function()
+                if not self.autoCloseDue or InCombatLockdown() then return end
+                self.autoCloseDue = nil
+                if self:AutoCloseReady() then self:SetOpen(false) end
+            end)
+        end
         -- Moved or opened in combat: catch the dock up a frame from now (see
         -- FinishCombatMove), the move first, so the dock lays the kit out
         -- where it was dropped, then where it opened or closed.
@@ -8328,7 +9011,7 @@ function Kit:OnEvent(event, ...)
                     if D and D.Opening and D.Closed then
                         if self.open then D.Opening(self.key) else D.Closed(self.key) end
                     end
-                    self:KeepOnScreen()
+                    if not self:InBox() then self:KeepOnScreen() end -- (in a box: the dock places it)
                 end
             end
             if C_Timer and C_Timer.After then C_Timer.After(0, After) else After() end

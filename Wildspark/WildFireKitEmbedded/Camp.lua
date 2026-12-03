@@ -1568,6 +1568,8 @@ local function MenuSkin(f)
     end
 end
 
+Camp.MenuSkin = MenuSkin -- Find a camp's window wears it too (CampSearch.lua)
+
 local function MakePanel(kit)
     panel = CreateFrame("Frame", "CampingKitCampPanel", UIParent, "BackdropTemplate")
     panel:SetSize(300, 200)

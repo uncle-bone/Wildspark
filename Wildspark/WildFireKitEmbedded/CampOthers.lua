@@ -4,11 +4,13 @@ local addonName, ns = ...
 -- Camps the kit hears about from outside: Happy Camper's camp channel (with
 -- Torridon's permission, Oct 2026) and map pins posted in public chat.
 --
--- The kit only listens. Nothing here is ever sent, on Happy Camper's channel
--- or to other kit users: these camps stay on your own map, marked with where
--- they came from. They never change a camp kit users share; a kit camp on the
--- same fire simply hides the report and borrows its list of objects if it has
--- none of its own.
+-- Nothing is ever sent on Happy Camper's channel, and the kit doesn't join it
+-- (1.11): only kit users who have Happy Camper installed are in it. They pass
+-- the fires they hear there on to the other kit users in their zone and on
+-- their layer (Passing fires on, below), so every kit user there sees them.
+-- Chat posts stay on your own map. These camps never change a camp kit users
+-- share; a kit camp on the same fire simply hides the report and borrows its
+-- list of objects if it has none of its own.
 --
 -- A chat post doesn't say which layer its fire is on, and layer numbers can
 -- only be compared within a zone, so a camp whose layer can't be told shows
@@ -168,23 +170,29 @@ local function ReadCamp(sender, id, mapID, x, y, owned, objects, equipment, laye
     return f
 end
 
-local function Store(f, sender)
-    local old = Others.camps[f.id]
-    if old then
-        f.noFire, f.noFireAt = old.noFire, old.noFireAt
-        if #f.spells == 0 then f.spells = old.spells end
-    else
-        Prune()
-        if Count() >= MAX_CAMPS or not AllowNew(sender, NEW_PER_SENDER) then return end
-    end
-    Others.camps[f.id] = f
-    -- A chat post about the same fire isn't needed any more.
+-- A chat post about the same fire isn't needed any more.
+local function DropChatNear(f)
     for id, c in pairs(Others.camps) do
         if c.chat then
             local d = Dist(c, f.cont, f.wx, f.wy)
             if d and d <= CHAT_NEAR then Others.camps[id] = nil end
         end
     end
+end
+
+local function Store(f, sender)
+    local old = Others.camps[f.id]
+    if old then
+        f.noFire, f.noFireAt = old.noFire, old.noFireAt
+        if #f.spells == 0 then f.spells = old.spells end
+        -- What's been passed on about it (Passing fires on, below).
+        f.relaySig, f.relayedAt, f.relayedByMe = old.relaySig, old.relayedAt, old.relayedByMe
+    else
+        Prune()
+        if Count() >= MAX_CAMPS or not AllowNew(sender, NEW_PER_SENDER) then return end
+    end
+    Others.camps[f.id] = f
+    DropChatNear(f)
 end
 
 local handlers = {}
@@ -225,7 +233,10 @@ function handlers.O(sender, id, spell)
 end
 
 function handlers.X(sender, id)
-    if id and CreatorOf(id) == sender then Others.camps[id] = nil end
+    if not (id and CreatorOf(id) == sender) then return end
+    local f = Others.camps[id]
+    Others.camps[id] = nil
+    if f and Others.RelayGone then Others.RelayGone(f) end
 end
 
 function handlers.P(sender, _, id)
@@ -258,6 +269,9 @@ local function OnAddonMessage(prefix, text, chatType, sender)
     local handler = handlers[fields[1]]
     if not handler then return end
     handler(sender, unpack(fields, 2))
+    -- A fire heard (or changed) here: pass it on, if it's in your zone and on your layer.
+    local f = fields[2] and Others.camps[fields[2]]
+    if f and Others.QueueRelay then Others.QueueRelay(f) end
     if ns.CampMap then ns.CampMap.Refresh() end
 end
 
@@ -381,6 +395,156 @@ function Others.AddVisible(list)
 end
 
 ---------------------------------------------------------------------------
+-- Passing fires on (1.12)
+--
+-- Only kit users with Happy Camper installed hear its channel. Each passes
+-- on the fires there that are in their zone and on their layer, to the
+-- other kit users in that zone channel (CampNet.lua):
+--   H|1|id|layer|continent|wx|wy|map|mx|my|tier|spell,...|flags
+--     (id: Happy Camper's own, "Creator-Realm:placed"; flags: o = its spot
+--     came from whoever lit it, p = a rough spot)
+--   H|1|id|x   its creator put it out
+-- That adds no one to Happy Camper's channel and sends nothing there. A fire
+-- goes out RELAY_MIN to RELAY_MAX seconds after it's heard or changes, not
+-- at all if another kit user passes on the same first, and again every
+-- RELAY_AGAIN seconds while it burns, for kit users who arrive later. The
+-- one who passed it on last says when it's put out. Chat posts aren't passed
+-- on (their layer isn't known). Kits before 1.12 ignore H.
+---------------------------------------------------------------------------
+
+local RELAY_VERSION = 1
+local RELAY_MIN, RELAY_MAX = 2, 8
+local RELAY_AGAIN = 120
+local RELAY_SCAN = 30       -- seconds between looks for fires due to be passed on again
+local heardRelay = {}       -- [id] = { sig, at }: the last time another kit user passed it on
+local pendingRelay = {}     -- [id] = true while one is waiting to go
+
+local function Flags(f) return (f.owned and "o" or "") .. (f.rough and "p" or "") end
+
+-- What a relay says about a fire, to tell whether it's news.
+local function RelaySig(tier, spells, flags, wx, wy)
+    return ("%d|%s|%s|%.0f|%.0f"):format(tier or 0, table.concat(spells, ","), flags, wx, wy)
+end
+local function SigOf(f) return RelaySig(f.tier, f.spells, Flags(f), f.wx, f.wy) end
+
+local function CanRelay(f)
+    local Net = ns.CampNet
+    return f and f.id and not f.relayed and not f.chat and Enabled() and Net.Enabled() and Net.ZoneChannel() ~= nil
+        and Net.Alive(f) and LayerStatus(f) == "same"
+end
+
+local function EncodeRelay(f)
+    return ("H|%d|%s|%s|%d|%.1f|%.1f|%d|%.4f|%.4f|%d|%s|%s"):format(RELAY_VERSION, f.id, f.layer, f.cont, f.wx, f.wy,
+        f.map, f.mx, f.my, f.tier or 0, table.concat(f.spells, ","), Flags(f))
+end
+
+-- A fire you heard on Happy Camper's channel: pass it on soon, unless it was
+-- passed on lately as it is now.
+function Others.QueueRelay(f)
+    if not CanRelay(f) or pendingRelay[f.id] then return end
+    local t, sig = GetTime(), SigOf(f)
+    if f.relaySig == sig and t - (f.relayedAt or -math.huge) < RELAY_AGAIN then return end
+    local h = heardRelay[f.id]
+    if h and h.sig == sig and t - h.at < RELAY_AGAIN then return end -- someone passed it on lately
+    pendingRelay[f.id] = true
+    local queued = t
+    local function Go()
+        pendingRelay[f.id] = nil
+        if Others.camps[f.id] ~= f or not CanRelay(f) then return end
+        local sig = SigOf(f)
+        local h = heardRelay[f.id]
+        if h and h.sig == sig and h.at >= queued then
+            f.relaySig, f.relayedAt = sig, h.at -- another kit user said the same first
+            return
+        end
+        local Net = ns.CampNet
+        if Net.SendOn(Net.ZoneChannel(), EncodeRelay(f)) then
+            f.relaySig, f.relayedAt, f.relayedByMe = sig, GetTime(), true
+        end
+    end
+    if C_Timer and C_Timer.After then
+        C_Timer.After(RELAY_MIN + math.random() * (RELAY_MAX - RELAY_MIN), Go)
+    else
+        Go()
+    end
+end
+
+-- Its creator put it out: if you were the last to pass it on, say so.
+function Others.RelayGone(f)
+    if not (f.relayedByMe and Enabled()) then return end
+    local Net = ns.CampNet
+    if Net.Enabled() and Net.ZoneChannel() then
+        Net.SendOn(Net.ZoneChannel(), ("H|%d|%s|x"):format(RELAY_VERSION, f.id))
+    end
+end
+
+-- Another kit user passed one on (CampNet.lua hands these over).
+function Others.OnRelay(msg, sender)
+    if not Enabled() or type(msg) ~= "string" or type(sender) ~= "string" then return end
+    local p = { strsplit("|", msg) }
+    if tonumber(p[2]) ~= RELAY_VERSION then return end
+    local id = p[3]
+    local creator = CreatorOf(id)
+    if not creator then return end
+    local old = Others.camps[id]
+    if p[4] == "x" then
+        heardRelay[id] = nil
+        if old and old.relayed then Others.camps[id] = nil end
+        if ns.CampMap then ns.CampMap.Refresh() end
+        return
+    end
+    local placed = tonumber(id:match(":(%d+)$"))
+    local now = Now()
+    if not placed or placed > now + 30 or placed + FIRE_LIFE <= now then return end
+    local cont, wx, wy = tonumber(p[5]), tonumber(p[6]), tonumber(p[7])
+    local map, mx, my = tonumber(p[8]), tonumber(p[9]), tonumber(p[10])
+    local layer = p[4]
+    if not (layer and layer ~= "" and cont and wx and wy and map and mx and my) then return end
+    if mx <= 0 or mx >= 1 or my <= 0 or my >= 1 then return end
+    local spells = {}
+    for spell in (p[12] or ""):gmatch("%d+") do
+        local o = ns.Camp.ObjectBySpell(tonumber(spell))
+        if o then AddSpell(spells, o.spell) end
+    end
+    local flags = p[13] or ""
+    local tier = math.max(0, math.min(3, tonumber(p[11]) or 0))
+    -- What's passed on is passed on as it was heard, so its sig is the sender's.
+    local sig = RelaySig(tier, spells, (flags:find("o") and "o" or "") .. (flags:find("p") and "p" or ""), wx, wy)
+    heardRelay[id] = { sig = sig, at = GetTime() }
+    if old and not old.relayed then
+        -- You hear Happy Camper yourself: yours is first-hand. Just note it's
+        -- been passed on (yours goes again if you know more).
+        old.relaySig, old.relayedAt, old.relayedByMe = sig, GetTime(), nil
+        Others.QueueRelay(old)
+        return
+    end
+    if not old then
+        Prune()
+        if Count() >= MAX_CAMPS or not AllowNew("relay:" .. Short(sender), 1) then return end
+    end
+    local f = {
+        outside = true, relayed = true, source = SOURCE, id = id, from = Short(creator), via = Short(sender),
+        owned = flags:find("o") ~= nil, rough = flags:find("p") and true or nil,
+        cont = cont, wx = wx, wy = wy, map = map, mx = mx, my = my, tier = tier, spells = spells,
+        layer = layer, first = placed, last = placed,
+    }
+    if old then f.noFire, f.noFireAt = old.noFire, old.noFireAt end
+    Others.camps[id] = f
+    DropChatNear(f)
+    if ns.CampMap then ns.CampMap.Refresh() end
+end
+
+local relayScan = 0
+local function RelayDue()
+    relayScan = relayScan + 1
+    if relayScan < RELAY_SCAN then return end
+    relayScan = 0
+    for _, f in pairs(Others.camps) do
+        if not f.relayed and not f.chat then Others.QueueRelay(f) end
+    end
+end
+
+---------------------------------------------------------------------------
 -- No fire here
 ---------------------------------------------------------------------------
 
@@ -480,12 +644,6 @@ for _, e in ipairs(CHAT_EVENTS) do isChat[e] = true end
 
 ev:SetScript("OnEvent", function(_, event, a, b, c, d)
     if event == "PLAYER_LOGIN" then
-        -- Keep the WildSpark bridge opt-in for saves from earlier releases.
-        local kit = ns.kit
-        if kit and kit.db and kit.db.wildsparkCampOthersMigration ~= 1 then
-            kit.db.campOthers = false
-            kit.db.wildsparkCampOthersMigration = 1
-        end
         if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then C_ChatInfo.RegisterAddonMessagePrefix(PREFIX) end
         ev:RegisterEvent("CHAT_MSG_ADDON")
         for _, e in ipairs(CHAT_EVENTS) do ev:RegisterEvent(e) end
@@ -503,4 +661,5 @@ ev:SetScript("OnUpdate", function(_, elapsed)
     if acc < 1 then return end
     acc = 0
     Others.CheckNoFire()
+    RelayDue()
 end)
