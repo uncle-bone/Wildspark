@@ -1,18 +1,21 @@
 #!/usr/bin/env node
 // Reduce QuestDropRates' ForeverDB static table to numeric creature records.
-// Usage: node generate_wildinfo_forever_rates.mjs Database.lua ForeverDropRates.lua
+// Usage: node generate_wildinfo_forever_rates.mjs Database.lua ForeverDropRates.lua [QuestDropRatesVersion]
 // The source Database.lua is GPL-3.0 data from ForeverDB.net; preserve its
 // attribution and include the full license with the addon package.
 
 import fs from "node:fs";
 
-const [sourcePath, outputPath] = process.argv.slice(2);
+const [sourcePath, outputPath, sourceVersion = "unknown"] = process.argv.slice(2);
 if (!sourcePath || !outputPath) {
-  console.error("Usage: node generate_wildinfo_forever_rates.mjs Database.lua output.lua");
+  console.error("Usage: node generate_wildinfo_forever_rates.mjs Database.lua output.lua [QuestDropRatesVersion]");
   process.exit(2);
 }
 
 const lines = fs.readFileSync(sourcePath, "utf8").split(/\r?\n/);
+const buildLine = lines.find((line) => /ForeverDB\.net.*build/i.test(line));
+const build = buildLine?.match(/build\s+(\S+)/i)?.[1] ?? "unknown";
+const releaseDate = new Date().toISOString().slice(0, 10);
 const start = lines.findIndex((line) => line.startsWith("QDR.StaticItemsByName = {")) + 1;
 if (start === 0) throw new Error("Could not find QDR.StaticItemsByName table");
 const end = lines.findIndex((line, i) => i >= start && line === "}");
@@ -50,8 +53,8 @@ for (const line of lines.slice(start, end)) {
 }
 
 const output = [
-  "-- Adapted numeric creature drop rates from QuestDropRates v1.4.10 (released 2026-12-02).",
-  "-- Data source: ForeverDB.net build 1.60.1.71139; public Forever measurements; game-object sources excluded.",
+  `-- Adapted numeric creature drop rates from QuestDropRates v${sourceVersion} (generated ${releaseDate}).`,
+  `-- Data source: ForeverDB.net build ${build}; public Forever measurements; game-object sources excluded.`,
   `-- ${items.length} quest items with numeric creature rates; ${sourceCount} creature/item rate records.`,
   "-- ForeverDB drop data is GPL-3.0; see ForeverDB-DropData-NOTICE.txt and QuestDropData/LICENSE.txt.",
   "local _, addonNS = ...",

@@ -8,14 +8,15 @@
 ## Notes-esES: Hace brillar los filones, las hierbas, los objetos de misión y los cofres cuando te acercas, con varios efectos de luz a elegir, y muestra hierbas y filones en el minimapa con su propio icono (usa el soft targeting de Blizzard).
 ## Notes-esMX: Hace brillar los filones, las hierbas, los objetos de misión y los cofres cuando te acercas, con varios efectos de luz a elegir, y muestra hierbas y filones en el minimapa con su propio icono (usa el soft targeting de Blizzard).
 ## Notes-ruRU: ???????????? ?????? ????, ?????, ????????? ??????? ? ??????? ??? ??????????? ? ???, ? ??????? ???????? ????????, ? ?????????? ????? ? ???? ?? ????????? ?? ???????????? ???????? (?????????? soft targeting ?? Blizzard).
-## Version: 2.2.78
+## Version: 2.2.79
 ## X-WildFireKit-Version: 1.12.0
 ## X-WildRolls-Version: 1.3.4
 ## X-WildMaps-Version: 0.2.0
 ## X-WildMaps-Display-Name: WildMaps
 ## IconTexture: Interface\AddOns\WildSpark\Media\icon.tga
-## X-WildGroups-Version: 2.6.0
-## X-WildAuctions-Version: forever-0.8.2
+## X-WildGroups-Version: 2.7.0
+## X-AuxForever-Version: 0.10.0.1
+## X-WildAuctions-Version: forever-0.10.0.1
 ## AddonCompartmentFunc: Wildspark_WildGroups_OnAddonCompartmentClick
 ## AddonCompartmentFuncOnEnter: Wildspark_WildGroups_OnAddonCompartmentEnter
 ## AddonCompartmentFuncOnLeave: Wildspark_WildGroups_OnAddonCompartmentLeave
@@ -60,6 +61,7 @@ Modules\WildAuctions\util\money.lua
 Modules\WildAuctions\core\cache.lua
 Modules\WildAuctions\util\info.lua
 Modules\WildAuctions\core\history.lua
+Modules\WildAuctions\core\inventory.lua
 Modules\WildAuctions\core\api.lua
 Modules\WildAuctions\core\disenchant.lua
 Modules\WildAuctions\util\filter.lua
@@ -81,6 +83,7 @@ Modules\WildAuctions\tabs\search\frame.lua
 Modules\WildAuctions\tabs\search\quick.lua
 Modules\WildAuctions\tabs\search\builder.lua
 Modules\WildAuctions\tabs\search\recipe.lua
+Modules\WildAuctions\tabs\search\shopping.lua
 Modules\WildAuctions\tabs\search\crate.lua
 Modules\WildAuctions\tabs\sniper\core.lua
 Modules\WildAuctions\tabs\sniper\frame.lua

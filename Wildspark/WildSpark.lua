@@ -1136,8 +1136,11 @@ end
 -- Rend au jeu l'affichage de la nameplate que la wildspark vient de quitter
 local function RestoreNative()
 	if glow.native then
-		pcall(glow.native.SetAlpha, glow.native, 1)
-		glow.native = nil
+		-- Nameplate addons may deliberately dim or fade their UnitFrame. Restore
+		-- the alpha we found before hiding it instead of forcing the Blizzard
+		-- default and undoing the skin's own opacity.
+		pcall(glow.native.SetAlpha, glow.native, glow.nativeAlpha or 1)
+		glow.native, glow.nativeAlpha = nil, nil
 	end
 end
 
@@ -1147,7 +1150,15 @@ local function HideNative(plate)
 	local ok, unitFrame = pcall(function() return plate.UnitFrame end)
 	if not ok or type(unitFrame) ~= "table" then unitFrame = nil end
 	if unitFrame ~= glow.native then RestoreNative() end
-	if unitFrame and pcall(unitFrame.SetAlpha, unitFrame, 0) then glow.native = unitFrame end
+	if unitFrame and not glow.native then
+		local alphaOK, alpha = pcall(unitFrame.GetAlpha, unitFrame)
+		glow.nativeAlpha = alphaOK and type(alpha) == "number" and not IsSecret(alpha) and alpha or 1
+		if pcall(unitFrame.SetAlpha, unitFrame, 0) then
+			glow.native = unitFrame
+		else
+			glow.nativeAlpha = nil
+		end
+	end
 end
 
 -- En combat le jeu ne laisse plus toucher aux CVars, et l'affichage natif a été ouvert juste avant

@@ -7,8 +7,12 @@
 local _, root = ...
 local addon_table = root.WildAuctions or {}
 root.WildAuctions = addon_table
+addon_table.compat = addon_table.compat or {}
 local compat = addon_table.compat
 local _G = _G
+
+local package = require 'aux'
+setfenv(1, package)
 
 local function shim(name, replacement)
     if _G[name] == nil and replacement ~= nil then

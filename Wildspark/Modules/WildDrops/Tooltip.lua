@@ -193,7 +193,7 @@ local function AddTooltipLines(tooltip, guid)
         tooltip:AddLine("|cffaaaaaaData from Everloot (https://everloot.app), CC BY-SA 4.0. Snapshot: " .. snapshot .. "|r", nil, nil, nil, true)
     end
     if showForeverDBCredit then
-        tooltip:AddLine("|cffaaaaaaDrop data from ForeverDB.net via QuestDropRates v1.4.10 (GPL-3.0).|r", nil, nil, nil, true)
+        tooltip:AddLine("|cffaaaaaaDrop data from ForeverDB.net via QuestDropRates v1.4.15 (GPL-3.0).|r", nil, nil, nil, true)
     end
     if #order > shown then
         tooltip:AddLine("|cffaaaaaa…and " .. (#order - shown) .. " more unique drops|r")

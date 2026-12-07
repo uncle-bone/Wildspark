@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Author: shirsig
 ## Title: WildAuctions
-## Version: forever-0.8.2
+## Version: forever-0.10.0.1
 ## Notes: aux by shirsig, re-imagined by a fan
 ## SavedVariables: aux
 
@@ -20,6 +20,7 @@ util\money.lua
 core\cache.lua
 util\info.lua
 core\history.lua
+core\inventory.lua
 core\api.lua
 core\disenchant.lua
 util\filter.lua
@@ -43,6 +44,8 @@ tabs\search\frame.lua
 tabs\search\quick.lua
 tabs\search\builder.lua
 tabs\search\recipe.lua
+tabs\search\shopping.lua
+
 tabs\search\crate.lua
 
 tabs\sniper\core.lua

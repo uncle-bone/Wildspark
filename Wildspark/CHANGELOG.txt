@@ -1,3 +1,10 @@
+WildSpark 2.2.79 (stable)
+- Update WildInfo to QuestDropRates 1.4.15 data (833 items / 1,619 creature rates) and QuestieDB Forever 1.1.11.
+- Update WildGroups to 2.7.0 role-availability filtering while retaining WildSpark branding and no automatic panel opening after LFG listings.
+- Update embedded auxForever to 0.10.0.1, including inventory and shopping search features, with WildSpark's custom auction-house loading and UI suppression.
+- Preserve the current Everloot crowd snapshot (2026-12-03); its API rate-limited this refresh attempt.
+- Fix WildAuctions orphaned Shopping List empty-state UI from appearing over the game screen when the tab has no parent. Package checks passed; live in-game behavior was not tested.
+
 WildSpark 2.2.78 (stable)
 - Update WildInfo's bundled QuestDB to 0.2.1 and QuestieDB Forever to 1.1.10, including newer Forever quest rewards/objectives and quest, NPC, item, and spawn corrections.
 - Refresh ForeverDB drop data from QuestDropRates 1.4.10: 764 quest items / 1,469 numeric creature rates, including 16 newly measured drops and 284 rate updates.
