@@ -14,23 +14,10 @@
 -- If this file anchored itself, the two-column layout would be spread across
 -- three files and nobody could see it whole.
 --
--- THE DEFAULT FILTER ROW
--- ----------------------
--- Category dropdown, activity dropdown, then a Search button where Blizzard
--- has its refresh button -- copied from Blizzard's camelot Browse panel
--- (Blizzard_LFGVanilla_Browse.lua:1041-1259 and
--- Mainline/Blizzard_LFGVanilla_Browse.xml:414-479) so the two read as one UI.
---
--- SECRET VALUES: this file is on the safe side of that line. Only five
--- C_LFGList getters are SecretInChatMessagingLockdown -- GetActiveEntryInfo,
--- GetApplicantInfo, GetSearchResultInfo, GetSearchResultLeaderInfo,
--- GetSearchResultPlayerInfo. Category and activity info are NOT among them, so
--- their names can be read and formatted normally. The
--- SecretArguments = "AllowedWhenUntainted" on GetLfgCategoryInfo constrains
--- what may be passed IN, and this file passes plain numbers. The results list
--- is where the care is needed, not here. The one read of GetActiveEntryInfo
--- (LFGF.Activities) takes only its activityIDs, which the documentation marks
--- NeverSecret (LFGListInfoDocumentation.lua:938).
+-- THE SEARCH ROW -- the category and activity dropdowns and the Search
+-- button, with the activity list and the search itself -- is built by
+-- core/filterpanel_search.lua (LFGF.BuildSearchRow), first. This file places
+-- it and hangs Role Check, the settings gear and every section off it.
 local _, root = ...
 local LFGF = root.WildGroups
 -- Every word this file shows, from core/locale.lua (loaded first).
@@ -76,23 +63,11 @@ local UpdateSectionWarning = Shared.UpdateSectionWarning
 -- English the panel is exactly this.
 local FILTER_PANEL_WIDTH = 600
 
--- Blizzard's own widget sizes: SetWidth(118) and SetWidth(167) in the two
--- dropdown OnLoads (Browse.lua:1042, :1108). (Their 32x32 refresh button,
--- Browse.xml:448, is a labelled Search button here, sized below.)
-local CATEGORY_DROPDOWN_WIDTH = 118
-local ACTIVITY_DROPDOWN_WIDTH = 167
--- The size Blizzard gives a labelled panel button in THIS addon: 111x28, the
--- same as their Send Message and Back buttons (Browse.xml:526,
--- Listing.xml:309).
-local SEARCH_BUTTON_WIDTH = 111
-local SEARCH_BUTTON_HEIGHT = 28
-
--- Blizzard's own gaps, kept exactly: the activity dropdown hangs 15 off the
--- category dropdown's right edge and the refresh button 9 off the activity
--- dropdown's (Browse.xml:427, :450). Our Search button takes the refresh
--- button's 9.
-local CATEGORY_TO_ACTIVITY_GAP = 15
-local ACTIVITY_TO_SEARCH_GAP = 9
+-- The search row's sizes, from core/filterpanel_search.lua (loaded just
+-- before this file), under the names this file has always used: Blizzard's
+-- 9 gap after the activity dropdown, and the Search button's height.
+local ACTIVITY_TO_SEARCH_GAP = LFGF.SEARCH_ROW_GAP
+local SEARCH_BUTTON_HEIGHT = LFGF.SEARCH_BUTTON_HEIGHT
 
 
 
@@ -123,8 +98,7 @@ local ROLE_CHECK_LABEL_PADDING = 16
 -- MeasureLayout) is Role Check's: hung off Search, it takes its own width out
 -- of that and the rest is the gap, so its right edge sits ROW_PADDING in from
 -- the panel's, mirroring the category dropdown's inset on the left.
-local SEARCH_ROW_FIXED_WIDTH = CATEGORY_DROPDOWN_WIDTH + CATEGORY_TO_ACTIVITY_GAP
-	+ ACTIVITY_DROPDOWN_WIDTH + ACTIVITY_TO_SEARCH_GAP + SEARCH_BUTTON_WIDTH
+local SEARCH_ROW_FIXED_WIDTH = LFGF.SEARCH_ROW_WIDTH
 
 -- THE SETTINGS GEAR ENDS THE ROW, beyond Role Check (BuildSettingsGear). Its
 -- art is Blizzard's own camelot Group Finder gear, LFGOptionsButton
@@ -141,31 +115,33 @@ local SETTINGS_GEAR_HOVER_ALPHA = 1.0
 local SETTINGS_GEAR_GAP = ACTIVITY_TO_SEARCH_GAP
 local SETTINGS_GEAR_PRESS_X, SETTINGS_GEAR_PRESS_Y = 1, -1
 
--- THE TWO SECTION HEADERS END IN A TEXT LINK, not an icon: "Reset filters"
--- on "Find groups by role", "Clear chat" on "Messages from players". Five icons
--- were tried for Clear chat (common-search-clearbutton, GM-raidMarker-remove,
--- transmog-icon-remove, communities-icon-redx, communities-chat-icon-minus)
--- and none read right in the client, and Reset filters' funnel
--- (Map-Filter-Button) said "open filters" as readily as "reset them". Words
--- say it; see AddHeaderLink.
+-- THE SECTION HEADERS END IN A TEXT LINK, not an icon: "Reset filters" on
+-- "Find groups by role", "Clear chat" on "Messages from players", "Clear
+-- player rating" on "Recent allies". Five icons were tried for Clear chat
+-- (common-search-clearbutton, GM-raidMarker-remove, transmog-icon-remove,
+-- communities-icon-redx, communities-chat-icon-minus) and none read right in
+-- the client, and Reset filters' funnel (Map-Filter-Button) said "open
+-- filters" as readily as "reset them". Words say it; see AddHeaderLink.
 
 local TAB_STRIP_INSET_X = 18
+-- Compact mode's toggle sits just left of the strip (core/window.lua).
+LFGF.FILTER_TAB_STRIP_INSET_X = TAB_STRIP_INSET_X
 -- Flush: a top tab's art is drawn to meet the panel it belongs to, and
 -- FriendsFrame leaves no gap either. A seam here would be the first thing to
 -- adjust after seeing it in the client.
 local TAB_STRIP_GAP = 0
 
--- WowStyle1DropdownTemplate's own height -- <Size x="120" y="25"/> at
--- Blizzard_Menu/Mainline/MenuTemplates.xml:4, the file camelot loads
--- ([Family]\MenuTemplates.xml, Blizzard_Menu.toc:21). The dropdowns never set
--- a height, so this is the number the client gives them, and naming it keeps
--- the two sides of the subtraction below symmetrical.
-local DROPDOWN_HEIGHT = 25
+-- The least tab a label gets on each side, by the author's request (a
+-- screenshot of the English Player ratings tab, its label all but touching
+-- both edges). About what Blizzard's Transmog top tabs give theirs: textPadding
+-- 17 plus the template's 10, halved (Blizzard_TransmogTemplates.xml:612,
+-- TabSystemTemplates.lua:233-235). See GiveTabLabelsRoom.
+local TAB_LABEL_MARGIN = 13
 
 -- The Search button is the filter row's tallest element -- 28 against the
 -- dropdowns' 25 -- and it is centred on them, so it overhangs the dropdown's
 -- bottom edge by half the difference.
-local FILTER_ROW_OVERHANG = (SEARCH_BUTTON_HEIGHT - DROPDOWN_HEIGHT) / 2
+local FILTER_ROW_OVERHANG = LFGF.SEARCH_ROW_OVERHANG
 
 
 
@@ -369,403 +345,6 @@ local GROUP_FILTER_ROWS = {
 		  label = L.GROUP_HAS_HEALER },
 	},
 }
-
--------------------------------------------------------
----------- Activity selection state
--------------------------------------------------------
--- Mirrors LFGBrowseActivityDropdownMixin's selectedValues (Browse.lua:1107).
-
-local function ActivityIsSelected(panel, activityID)
-	return tContains(panel.selectedActivityIDs, activityID)
-end
-
-local function ActivityToggle(panel, activityID)
-	local index = tIndexOf(panel.selectedActivityIDs, activityID)
-	if index then
-		table.remove(panel.selectedActivityIDs, index)
-	else
-		table.insert(panel.selectedActivityIDs, activityID)
-	end
-	panel:UpdateActivityHeader()
-end
-
-local function ActivityReset(panel)
-	panel.selectedActivityIDs = {}
-	panel:UpdateActivityHeader()
-end
-
--------------------------------------------------------
----------- Level ranges
--------------------------------------------------------
-
---- The activities a category offers: what the dropdowns list, and what a
---- search with nothing ticked asks for.
----
---- BLIZZARD'S RULE, UNDER OUR OWN SETTING. Blizzard's Group Finder drops every
---- activity whose suggested level range does not hold the player's level, unless
---- its CVar disableSuggestedLevelActivityFilter is on
---- (LFGUtil_GetFilteredActivities, Blizzard_LFGVanilla_ParentFrame.lua:259-280).
---- This is the same rule with LFGF.ShowAllLevelRanges() in the CVar's place:
---- the addon never reads or writes Blizzard's CVar (core/main.lua says why), so
---- ticking the option in one finder does not change the other.
----
---- The rule, as Blizzard's:
----   * out of range means minLevelSuggestion above the player's level, or
----     maxLevelSuggestion below it; a 0 means no limit on that side, and both
----     ends count as inside;
----   * an activity of the player's own listing is always kept, so they can
----     find their own group. activityIDs is NeverSecret
----     (LFGListInfoDocumentation.lua:938); GetActiveEntryInfo answers nothing
----     when there is no listing (MayReturnNothing, :141).
----
---- ONE DIFFERENCE: an activity with no info table is KEPT. GetActivityInfoTable
---- is MayReturnNothing (:186) and Blizzard indexes it unguarded; here it is let
---- through, the way the filters let a listing through when they cannot check it.
----
---- UnitLevel carries no secret predicate (UnitDocumentation.lua:2474-2487), and
---- everything else read here is a plain number. Only engine API, so unlike the
---- LFGUtil_* helpers this works before the LoadOnDemand Group Finder is in.
-function LFGF.Activities(categoryID, activityGroupID)
-	local activities = C_LFGList.GetAvailableActivities(categoryID, activityGroupID)
-	if LFGF.ShowAllLevelRanges() then
-		return activities
-	end
-
-	local activeEntryInfo = C_LFGList.GetActiveEntryInfo()
-	local listed = activeEntryInfo and activeEntryInfo.activityIDs or {}
-	local playerLevel = UnitLevel("player")
-
-	local kept = {}
-	for _, activityID in ipairs(activities) do
-		local keep = true
-		if not tContains(listed, activityID) then
-			local activityInfo = C_LFGList.GetActivityInfoTable(activityID)
-			if activityInfo then
-				local minLevel = activityInfo.minLevelSuggestion
-				local maxLevel = activityInfo.maxLevelSuggestion
-				keep = not ((minLevel > 0 and minLevel > playerLevel)
-					or (maxLevel > 0 and maxLevel < playerLevel))
-			end
-		end
-		if keep then
-			table.insert(kept, activityID)
-		end
-	end
-	return kept
-end
-
--------------------------------------------------------
----------- The dropdowns
--------------------------------------------------------
-
---- The categories the menu would actually OFFER, in menu order.
----
---- Not simply GetAvailableCategories: the menu drops a category with no
---- activities, and one whose info cannot be read. Both the menu and the
---- auto-selection below walk this, so "the first category" means the first one
---- the player can actually see -- auto-selecting something invisible would be
---- worse than selecting nothing.
-local function SelectableCategories()
-	local selectable = {}
-
-	-- The activity menu a category leads to is built from LFGUtil_* helpers
-	-- that live INSIDE the LoadOnDemand Group Finder
-	-- (Blizzard_LFGVanilla_ParentFrame.lua:185-280), so they do not exist until
-	-- that addon is in -- and this function is also called while the panel is
-	-- BUILT, on the first /lfg, which can come first. (LFGF.Activities itself
-	-- needs only engine API.)
-	--
-	-- No categories is the honest answer then, and
-	-- LFG_LIST_AVAILABILITY_UPDATE is what picks it up afterwards.
-	if not C_AddOns.IsAddOnLoaded("Blizzard_GroupFinder_VanillaStyle") then
-		return selectable
-	end
-
-	for _, categoryID in ipairs(C_LFGList.GetAvailableCategories()) do
-		if #LFGF.Activities(categoryID) ~= 0 then
-			local categoryInfo = C_LFGList.GetLfgCategoryInfo(categoryID)
-			if categoryInfo then
-				table.insert(selectable, { id = categoryID, name = categoryInfo.name })
-			end
-		end
-	end
-
-	return selectable
-end
-
--- Declared before SetupCategoryMenu because the menu's generator closes over
--- it, and assigned after because it calls the menu back.
-local SelectCategory
-
---- Category radios, from Browse.lua:1050-1081.
----
---- The one behaviour worth naming: a category whose filtered activity list is
---- empty is SKIPPED entirely (:1074), so the player is never offered a category
---- that would produce nothing.
-local function SetupCategoryMenu(panel)
-	-- SetupMenu's generator is called as (dropdown, rootDescription)
-	-- (DropdownButton.lua:237). The category menu never needs the dropdown
-	-- itself, so the first parameter is left unnamed rather than unused.
-	panel.CategoryDropdown:SetupMenu(function(_, rootDescription)
-		rootDescription:SetTag("MENU_LFGF_CATEGORY")
-
-		local function IsSelected(value)
-			return panel.selectedCategoryID == value
-		end
-		local function SetSelected(value)
-			SelectCategory(panel, value)
-		end
-
-		local categories = SelectableCategories()
-		if #categories == 0 then
-			rootDescription:CreateRadio(L.CATEGORY_NONE)
-			return
-		end
-
-		for _, category in ipairs(categories) do
-			rootDescription:CreateRadio(category.name, IsSelected, SetSelected, category.id)
-		end
-	end)
-end
-
---- Choose a category, from the menu or from the auto-selection.
----
---- One function so the two cannot drift: picking a category has side effects
---- beyond the field, and an auto-selection that set only the field would leave
---- a stale activity menu and a disabled Search button.
-function SelectCategory(panel, categoryID)
-	panel.selectedCategoryID = categoryID
-	-- Browse.lua:1096-1099 -- choosing a category clears the activity filter,
-	-- because the old activities belong to the old category.
-	ActivityReset(panel)
-	SetupCategoryMenu(panel)
-	panel:SetupActivityMenu()
-	panel:UpdateSearchState()
-end
-
---- Pick the first category for the player, if they have not picked one.
----
---- A panel that opens with no category cannot search: the Search button is
---- disabled, and C_LFGList.Search refuses a categoryID of 0. So the player's
---- first click would always be the same click, and it is made for them. On this
---- client the first selectable category is Dungeons (id 2,
---- Mainline/LFGVanilla_Constants.lua:10).
----
---- It chooses, it does not SEARCH. Picking a category for someone is a
---- convenience; running a query they did not ask for is not.
-local function SelectFirstCategory(panel)
-	if panel.selectedCategoryID > 0 then
-		return
-	end
-
-	local categories = SelectableCategories()
-	if #categories == 0 then
-		return
-	end
-
-	SelectCategory(panel, categories[1].id)
-end
-
---- "Show all level activities" changed (core/settings.lua): rebuild the dropdowns
---- for the new activity list.
----
---- Blizzard's finder does the same on its CVar's change
---- (LFGBrowseMixin:ActivityFiltersChanged, Browse.lua:140-143, :320-322): the
---- ticked activities are cleared, because the list they were ticked from has
---- changed. Theirs also drops the category; this keeps it while the menu still
---- offers it, and otherwise moves to the first one, so the Search button stays
---- usable. It does NOT search: a setting is not a request for results.
-local function LevelRangesChanged(panel)
-	local current = panel.selectedCategoryID
-	local offered = false
-	for _, category in ipairs(SelectableCategories()) do
-		if category.id == current then
-			offered = true
-		end
-	end
-
-	SelectCategory(panel, offered and current or 0)
-	SelectFirstCategory(panel)
-end
-
---- One activity row's text in the activity menu: the name Blizzard shows
---- (LFGUtil_GetActivityInfoName, ParentFrame.lua:282-285), then, while "Show
---- activity level ranges" is on, its suggested level range.
----
---- The range is the one Blizzard's camelot Listing tab shows beside each
---- activity -- minLevelSuggestion / maxLevelSuggestion (Listing.lua:1011-1012),
---- formatted by its rule (:1153-1161), copied exactly so the two finders never
---- disagree about the same dungeon:
----   * min == max, or max == 0: one number, LFD_LEVEL_FORMAT_SINGLE "(%d)",
----     or nothing at all when min is 0 too;
----   * otherwise LFD_LEVEL_FORMAT_RANGE "(%d - %d)" -- including "(0 - 20)",
----     which is how Blizzard's tab shows a range with no floor.
---- Both are GlobalStrings (enUS.lua:13496-13497), used whole so a translation
---- keeps its own wording. Neither field is secret: GetActivityInfoTable only
---- restricts its ARGUMENTS (AllowedWhenUntainted), and its activityID comes
---- from C_LFGList itself.
-function LFGF.ActivityMenuText(activityInfo)
-	if not activityInfo then
-		return ""
-	end
-	local name = LFGUtil_GetActivityInfoName(activityInfo)
-	if not LFGF.ShowActivityLevelRanges() then
-		return name
-	end
-
-	local minLevel = activityInfo.minLevelSuggestion
-	local maxLevel = activityInfo.maxLevelSuggestion
-	local range
-	if minLevel == maxLevel or maxLevel == 0 then
-		if minLevel ~= 0 then
-			range = string.format(L.LEVEL_SINGLE_FORMAT, minLevel)
-		end
-	else
-		range = string.format(L.LEVEL_RANGE_FORMAT, minLevel, maxLevel)
-	end
-	return range and (name .. " " .. range) or name
-end
-
---- The order of the activity menu's rows: Blizzard's camelot LISTING tab's,
---- not its Browse dropdown's. By the author's decision (2026-10-04,
---- .claude/rules/activity-menu-order.md), copied from ActivitySortComparator
---- (Blizzard_LFGVanilla_Listing.lua:965-981), whose fields are filled from
---- GetActivityInfoTable (:1006-1013):
----   1. orderIndex, HIGHEST first;
----   2. maxLevelSuggestion: 0 (no cap) first, then the highest cap first;
----   3. minLevelSuggestion, highest first;
----   4. the name the menu shows (LFGUtil_GetActivityInfoName), ignoring case.
---- Nothing after that, as in the Listing tab: two rows equal on all four may
---- come out either way, since table.sort is not stable.
----
---- Browse's own sorter, LFGUtil_SortActivityIDs (ParentFrame.lua:187-206), is
---- orderIndex LOWEST first, then name, and reads no level at all.
----
---- `infos` holds each activity's answer from OrganizeActivitiesForMenu, so the
---- sort asks the client nothing. None of these fields is secret, and none is
---- nilable (LFGListInfoDocumentation.lua:884-888).
-local function ActivityMenuOrder(infos)
-	return function(lhsID, rhsID)
-		local lhs, rhs = infos[lhsID], infos[rhsID]
-		if lhs.orderIndex ~= rhs.orderIndex then
-			return lhs.orderIndex > rhs.orderIndex
-		elseif lhs.maxLevelSuggestion ~= rhs.maxLevelSuggestion then
-			if lhs.maxLevelSuggestion == 0 or rhs.maxLevelSuggestion == 0 then
-				return lhs.maxLevelSuggestion == 0
-			end
-			return lhs.maxLevelSuggestion > rhs.maxLevelSuggestion
-		elseif lhs.minLevelSuggestion ~= rhs.minLevelSuggestion then
-			return lhs.minLevelSuggestion > rhs.minLevelSuggestion
-		end
-		return strcmputf8i(LFGUtil_GetActivityInfoName(lhs), LFGUtil_GetActivityInfoName(rhs)) < 0
-	end
-end
-
---- The activities bucketed by group, each bucket in ActivityMenuOrder, plus
---- each activity's info table.
----
---- Blizzard's LFGUtil_OrganizeActivitiesByActivityGroup (ParentFrame.lua
---- :239-257) does the bucketing, but sorts each bucket the Browse way and
---- keeps no info, so the rows would ask for it again. This asks once per
---- activity: GetActivityInfoTable builds a table on every call and
---- MayReturnNothing (LFGListInfoDocumentation.lua:186), so a second answer is
---- not even sure to be there. An activity with no answer is left out, as
---- Blizzard's organiser leaves it out (:243).
-local function OrganizeActivitiesForMenu(activities)
-	local organized, infos = {}, {}
-	for _, activityID in ipairs(activities) do
-		local activityInfo = C_LFGList.GetActivityInfoTable(activityID)
-		if activityInfo then
-			infos[activityID] = activityInfo
-			local groupID = activityInfo.groupFinderActivityGroupID
-			organized[groupID] = organized[groupID] or {}
-			table.insert(organized[groupID], activityID)
-		end
-	end
-
-	local order = ActivityMenuOrder(infos)
-	for _, activityIDs in pairs(organized) do
-		table.sort(activityIDs, order)
-	end
-	return organized, infos
-end
-
---- Activity checkboxes, from Browse.lua:1114-1181.
----
---- Two behaviours copied exactly:
----   * with NO category the dropdown is disabled and its selections cleared
----     (:1175-1179) -- this is the "disabled until you pick a category" rule;
----   * the menu SHAPE depends on how many activity groups there are (:1158-1162):
----     several groups become submenus, a single group stays flat on the root
----     with its activities indented by LFG_LIST_INDENT ("  %s").
----
---- Each activity row's text is LFGF.ActivityMenuText: the name, and its level
---- range while that setting is on. The indent wraps both. Group rows have no
---- level, and the dropdown's own text (UpdateActivityHeader) stays the bare
---- name, so the 167-wide button never has to hold a range.
----
---- ONE DIFFERENCE: the rows within a group, and the rows with no group, are
---- in the Listing tab's order (ActivityMenuOrder above), whatever the
---- level-range setting says. The groups keep Blizzard's own order
---- (LFGUtil_SortActivityGroupIDs).
-function LFGF.SetupActivityMenu(panel)
-	panel.ActivityDropdown:SetupMenu(function(dropdown, rootDescription)
-		rootDescription:SetTag("MENU_LFGF_ACTIVITY")
-
-		local function IsActivitySelected(value) return ActivityIsSelected(panel, value) end
-		local function SelectActivity(value) ActivityToggle(panel, value) end
-
-		if panel.selectedCategoryID <= 0 then
-			dropdown:SetEnabled(false)
-			ActivityReset(panel)
-			return
-		end
-
-		dropdown:SetEnabled(true)
-
-		local activities = LFGF.Activities(panel.selectedCategoryID)
-		if #activities == 0 then
-			return
-		end
-
-		local organized, infos = OrganizeActivitiesForMenu(activities)
-		local activityGroupIDs = GetKeysArray(organized)
-		LFGUtil_SortActivityGroupIDs(activityGroupIDs)
-
-		for _, activityGroupID in ipairs(activityGroupIDs) do
-			local activityIDs = organized[activityGroupID]
-
-			if activityGroupID == 0 then
-				-- Free-floating activities, with no group of their own.
-				for _, activityID in ipairs(activityIDs) do
-					rootDescription:CreateCheckbox(LFGF.ActivityMenuText(infos[activityID]),
-						IsActivitySelected, SelectActivity, activityID)
-				end
-			else
-				local groupText = C_LFGList.GetActivityGroupInfo(activityGroupID)
-				local groupCheckbox = rootDescription:CreateCheckbox(groupText,
-					function() return panel:IsAnyActivitySelectedInGroup(activityGroupID) end,
-					function()
-						panel:SetAllActivitiesInGroup(activityGroupID,
-							not panel:IsAnyActivitySelectedInGroup(activityGroupID))
-					end,
-					activityGroupID)
-
-				-- One group: keep everything on the root and indent it. More
-				-- than one: nest each group's activities under it.
-				local parentMenu, textIndent = rootDescription, LFG_LIST_INDENT
-				if #activityGroupIDs > 1 then
-					parentMenu, textIndent = groupCheckbox, "%s"
-				end
-
-				for _, activityID in ipairs(activityIDs) do
-					local text = string.format(textIndent, LFGF.ActivityMenuText(infos[activityID]))
-					parentMenu:CreateCheckbox(text, IsActivitySelected, SelectActivity, activityID)
-				end
-			end
-		end
-	end)
-end
 
 -------------------------------------------------------
 ---------- Sections
@@ -1005,186 +584,20 @@ local function ApplyFilters(panel, filters)
 	for _, section in ipairs(panel.FilterSections) do
 		UpdateSectionWarning(section)
 	end
-end
-
--------------------------------------------------------
----------- The Search button
--------------------------------------------------------
--- In the place of Blizzard's hand-rolled refresh button (Browse.xml:447-479):
--- a labelled UIPanelButtonTemplate, with Blizzard's "Search Again" as its
--- tooltip.
-
-local function BuildSearchButton(panel)
-	-- UIPanelButtonTemplate, which is what Blizzard uses for every labelled
-	-- button in this addon -- Send Message and Group Invite on the browse panel
-	-- (Browse.xml:525, :534), Back on the listing one (Listing.xml:308).
-	--
-	-- It replaced a hand-rolled UI-SquareButton carrying a refresh icon. That
-	-- one needed a tooltip to say what it did, a pair of OnMouseDown/OnMouseUp
-	-- handlers to nudge the icon a pixel while held, and four textures; a
-	-- labelled button needs none of that art, and gets the tooltip from its
-	-- template (below).
-	local button = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-	button:SetSize(SEARCH_BUTTON_WIDTH, SEARCH_BUTTON_HEIGHT)
-
-	-- SEARCH ("Search", GlobalStrings/enUS.lua:19010) rather than Blizzard's
-	-- LFG_LIST_SEARCH_AGAIN ("Search Again", Browse.xml:475). Theirs sits on a
-	-- panel that has already searched once by the time you can read it; this
-	-- window opens with nothing searched, so "Again" would be wrong on first
-	-- use. Still a Blizzard global, so it stays localised.
-	button:SetText(L.SEARCH)
-
-	-- BLIZZARD'S "SEARCH AGAIN" AS ITS TOOLTIP, the one their camelot Browse
-	-- tab's refresh button shows: LFG_LIST_SEARCH_AGAIN as a white title,
-	-- anchored right (Mainline/Blizzard_LFGVanilla_Browse.xml:538-540). Set
-	-- through the template's own tooltipText, which UIPanelButtonMixin:OnEnter
-	-- shows exactly so (Mainline/SharedUIPanelTemplates.lua:225-238). Added in
-	-- 0.19.0-dev.4 at the author's request; until then the button had none.
-	-- Like Blizzard's, it does not show while the button is disabled: the
-	-- client fires no OnEnter on a disabled button without motion scripts.
-	button.tooltipText = L.SEARCH_AGAIN
-
-	button:SetScript("OnClick", function()
-		LFGF.PlayClick()
-		panel:RequestSearch()
-	end)
-
-	return button
-end
-
--- HOW LONG A SEARCH MAY GO UNANSWERED before the panel gives up on it.
--- Blizzard's Browse tab has no timeout: it waits for the two answer events
--- alone (Browse.lua:147-153, :317), so if neither ever came its button would
--- stay off for the session, and so would ours. Nobody has seen that happen.
--- 15 seconds is far beyond a normal answer (.claude/rules/list-result-updates.md,
--- Search timeout). A late answer is still drawn: both panels handle it
--- exactly as an answer on time.
-local SEARCH_TIMEOUT_SECONDS = 15
-
---- Give up on the search in flight: Search works again, and the list hears it
---- as a failed search (LFGF.EVENT_SEARCH_TIMED_OUT).
-local function SearchTimedOut(panel)
-	panel.searchTimer = nil
-	panel.searching = false
-	panel:UpdateSearchState()
-	EventRegistry:TriggerEvent(LFGF.EVENT_SEARCH_TIMED_OUT)
-end
-
---- Run the search.
----
---- The call and its constants are Blizzard's (Browse.lua:331-352): filter 0,
---- preferredFilters 0, no cross-faction, no advanced filter. The advancedFilter
---- slot is where role filtering would go (AdvancedFilterOptions,
---- LFGListInfoDocumentation.lua:836-856 -- needsTank, needsHealer, needsDamage,
---- needsMyClass); Blizzard's own camelot UI passes nil, so it is unexercised on
---- this client and left nil here too.
----
---- THE LANGUAGE FILTER is ours: Blizzard's camelot UI passes nil, which the
---- server answers with the player's own language only. The Languages dropdown
---- (core/filterpanel_miscellaneous.lua, LFGF.LanguageSearchFilter) sends nil
---- for that default too, and a set of languages otherwise.
----
---- Three things this has to get right, each with a spec:
----
----   1. NO ACTIVITIES TICKED MEANS SEARCH THEM ALL (Browse.lua:335-338). An
----      empty selection is not an empty search -- passing an empty activityIDs
----      list returns nothing and looks broken.
----
----   2. C_LFGList.Search is HasRestrictions = true
----      (LFGListInfoDocumentation.lua:574), so it is gated by ADDON
----      RESTRICTIONS, not combat alone. Checking only InCombatLockdown() would
----      let it through during an encounter and fail there instead.
----
----   3. Results are ASYNCHRONOUS. The button disables until
----      LFG_LIST_SEARCH_RESULTS_RECEIVED or LFG_LIST_SEARCH_FAILED arrives
----      (Browse.lua:317), or a player can stack requests -- or until
----      SEARCH_TIMEOUT_SECONDS pass with neither (above).
----
---- Results are NOT handed to the list panel directly. Both panels listen to the
---- same game events, so neither knows the other exists -- see core/listpanel.lua.
-local function RequestSearch(panel)
-	if panel.searching then
-		return
-	end
-
-	local categoryID = panel.selectedCategoryID
-	if categoryID <= 0 then
-		return
-	end
-
-	-- NO RESTRICTION PRE-CHECK, and that is deliberate. This used to refuse the
-	-- search whenever any of the six Enum.AddOnRestrictionType members was
-	-- active, and then lock the button for two seconds to say so. Tested in the
-	-- client, the search works fine in combat and in a dungeon: the guard was
-	-- only ever refusing work the client would have allowed.
-	--
-	-- IsAddOnRestrictionActive answers "is the player in this SITUATION", not
-	-- "will this call be refused" -- every enum value documents a player state
-	-- (RestrictedActionsConstantsDocumentation.lua:26-31), and Chat is about
-	-- addon chat, not about searching. HasRestrictions = true says a function
-	-- participates in the restriction system; WHICH states gate it is
-	-- engine-side and is not in the sources.
-	--
-	-- Blizzard's whole UI references C_RestrictedActions exactly once, in its
-	-- own documentation file, and their camelot Browse calls Search with no
-	-- check at all (Browse.lua:345). The sanctioned shape is REACTIVE: call it,
-	-- and if the engine refuses it fires ADDON_ACTION_BLOCKED naming the
-	-- function (RestrictedActionsDocumentation.lua:74-84).
-	--
-	-- core/window.lua's InCombatLockdown check before Blizzard's side tabs
-	-- open Blizzard's Group Finder (ShowUIPanel underneath) STAYS, and
-	-- the difference is the point: that one is read off Blizzard's own Lua
-	-- ("We no longer allow addons to show or hide UI panels in combat",
-	-- UIParentPanelManager.lua:852), not inferred from a flag.
-
-	local activityIDs = panel.selectedActivityIDs
-	if #activityIDs == 0 then
-		activityIDs = LFGF.Activities(categoryID)
-	end
-
-	-- A MIN ABOVE THE MAX is lowered to the max first. Blizzard's level control
-	-- does that only when it is HIDDEN (LevelRangeFrameMixin:OnHide,
-	-- InputBoxTemplates.lua:395-397), so without this a player who typed 30 and
-	-- 20 would search with a range nothing can be in. Running Blizzard's own
-	-- FixLevelRange keeps the boxes showing exactly what was searched.
-	panel.LevelRange:FixLevelRange()
-	-- THE SNAPSHOT COMES FIRST, so the languages the server is sent are the
-	-- ones saved and handed to the list.
-	local filters = FilterSnapshot(panel)
-
-	C_LFGList.Search(categoryID, 0, 0, LFGF.LanguageSearchFilter(filters.languages), false, nil,
-		activityIDs)
-
-	-- No game event fires when a search STARTS, only when it ends, so the list
-	-- panel would have nothing to hang a loading state on. Announced over
-	-- EventRegistry rather than by calling the list directly, so the two panels
-	-- stay as unaware of each other as the result events already leave them.
-	-- The role selection rides along as this event's PAYLOAD rather than
-	-- through a seam of its own. Sent only from HERE, which is what makes
-	-- "the filter applies on Search" structural: the list panel has no other
-	-- way to learn a checkbox changed.
-	--
-	-- SAVED HERE, and only once the search is really going out -- after the two
-	-- early returns above -- so what is saved is exactly what the list is about
-	-- to be filtered by. The next session restores it (ApplyFilters).
-	LFGF.SaveFilters(filters)
-	EventRegistry:TriggerEvent(LFGF.EVENT_SEARCH_STARTED, filters)
-
-	panel.searching = true
-	panel:UpdateSearchState()
-	-- A new search can only start once `searching` is false: after an answer,
-	-- which cancels the timer, or after the timer itself has fired. So there is
-	-- never an older timer to stop here.
-	panel.searchTimer = C_Timer.NewTimer(SEARCH_TIMEOUT_SECONDS, function()
-		SearchTimedOut(panel)
-	end)
+	-- And Compact mode's warning (core/window.lua), for the same reason: with
+	-- the whole panel hidden, Blizzard's Defaults is the only way the boxes
+	-- change. An event AFTER the boxes are set, because a listener of the
+	-- Defaults event itself cannot know whether this panel's callback ran yet.
+	EventRegistry:TriggerEvent(LFGF.EVENT_FILTERS_APPLIED)
 end
 
 -------------------------------------------------------
 ---------- The tabs
 -------------------------------------------------------
--- TWO TABS over one column: FILTERS, holding all three filter sections, and
--- WHISPERS, holding the log core/whisperlog.lua builds.
+-- THREE TABS over one column: FILTERS, holding the filter sections; WHISPERS,
+-- holding the log core/whisperlog.lua builds; and PLAYER RATINGS, holding
+-- Blizzard's Recent Allies (core/playerratings.lua), shown only while its
+-- setting is on.
 --
 -- BLIZZARD'S TabSystem, not a pair of buttons of ours. Shared\TabSystem\ is
 -- gated only [ExcludeLoadGameType vanilla tbc] (Blizzard_SharedXML.toc:131-134),
@@ -1249,6 +662,8 @@ end
 --     open;
 --   * "Save new filter" adds to My filters only, with the level range as
 --     typed; the current filters are not saved;
+--   * a name already saved is OVERWRITTEN: the popup warns in red and Okay
+--     stays on, and saving deletes the old filter and saves the new one last;
 --   * 20 filters, 20 letters, names trimmed and case-sensitive.
 
 -- The whisper log's gap around its separators (core/whisperlog.lua,
@@ -1260,24 +675,20 @@ local HEADER_LINK_GAP = 4
 local MY_FILTER_PROMPT = L.MY_FILTER_PROMPT
 local MY_FILTERS_FULL = L.MY_FILTERS_FULL_FORMAT:format(LFGF.MY_FILTERS_MAX)
 
--- Each reason answers LFGF.MyFilterNameProblem, given the name as SHOWN. A
--- function each, so only the words that hold a %d or %s are ever formatted:
--- a % in the others reaches no string.format.
+-- Each reason answers LFGF.MyFilterNameProblem. A function each, so only the
+-- words that hold a %d are ever formatted: a % in the others reaches no
+-- string.format.
 local MY_FILTER_PROBLEMS = {
 	empty = function() return L.MY_FILTER_EMPTY end,
 	long = function() return L.MY_FILTER_TOO_LONG_FORMAT:format(LFGF.MY_FILTER_NAME_MAX_LETTERS) end,
-	taken = function(name) return L.MY_FILTER_TAKEN_FORMAT:format(name) end,
 	full = function() return MY_FILTERS_FULL end,
 }
 
---- A name as it is SHOWN: every | doubled, because a font string reads | as
---- the start of an escape sequence (patterns-ui.md, "| In A FontString Needs
---- Doubling"). The saved name stays as typed.
-local function ShownName(name)
-	return (string.gsub(name, "|", "||"))
-end
+--- A name as it is SHOWN, every | doubled (core/main.lua). The saved name stays
+--- as typed.
+local ShownName = LFGF.ShownName
 
---- One chat line about a filter: 'LFG Forever: filter "Tanks" saved.'
+--- One chat line about a filter: 'WildGroups: filter "Tanks" saved.'
 --- `sentence` is the whole line after the title, with a %s for the name, so a
 --- translation can put the name wherever its language wants it.
 local function PrintAboutFilter(name, sentence)
@@ -1290,7 +701,7 @@ local function MyFilterReason(text)
 	if problem == nil then
 		return nil
 	end
-	return MY_FILTER_PROBLEMS[problem](ShownName(LFGF.CleanMyFilterName(text)))
+	return MY_FILTER_PROBLEMS[problem]()
 end
 
 --- Okay follows the name: on only when nothing is wrong with it. Blizzard's
@@ -1300,74 +711,132 @@ local function UpdateMyFilterOkay(dialog)
 	dialog:GetButton1():SetEnabled(MyFilterReason(dialog:GetEditBox():GetText()) == nil)
 end
 
---- Save what the popup was opened for under the typed name. Checked again
---- here, because a filter may have been saved since the box was last typed in.
---- Returns true to keep the dialog open (StaticPopup_OnClick hides it
---- otherwise, StaticPopup.lua:728-752), so a refused name stays on screen with
---- Okay off and its reason one hover away.
+-- THE OVERWRITE WARNING. A name already saved turns Okay off no more: the
+-- popup says, in red, that saving will overwrite that filter (the author's
+-- decisions, 2026-11-16, .claude/rules/my-filters.md). It goes on Blizzard's
+-- own second line, the popup's SubText, small text ABOVE the box
+-- (GameDialog.xml, parentKey="SubText"). Blizzard shows and lays out that line
+-- only for a dialog that defines `subText` (GameDialogMixin:SetupText and
+-- SetupElementAnchoring, GameDialog.lua), so the dialog below sets one, a
+-- blank, and its text is ours from then on.
+--
+-- THE SPACE IS ALWAYS KEPT, so the popup never changes size while the player
+-- types: as many lines as the longest warning any saved name can make,
+-- counted when the popup opens, with every state padded to that many lines
+-- ("\n " per line). Counting needs the line's real width, which Blizzard's
+-- Resize gives it (SubText:SetDesiredWidth, GameDialog.lua), hence a Resize
+-- before counting. After a change, Resize again, as Blizzard does after
+-- changing a shown dialog's second line (StaticPopup_OnUpdate, StaticPopup.lua).
+--
+-- TAINT: nothing new. StaticPopup_Show runs from our click, so Blizzard's Init
+-- and Resize already run in our call for this popup; Blizzard's SetupText puts
+-- the line right for the next dialog in the frame (its own text, or hidden).
+-- Nothing is written onto Blizzard's frame: what we remember about it is kept
+-- in weak tables of ours.
+local warningLines = setmetatable({}, { __mode = "k" })   -- dialog -> lines kept
+local shownWarning = setmetatable({}, { __mode = "k" })   -- dialog -> the text last shown
+
+-- The popup from its OnShow to its OnHide, so a delete from the menu (or
+-- Blizzard's Defaults) can bring its Okay and its warning up to date. Cleared
+-- on hide: the frame is one of Blizzard's four, and the next dialog shown in
+-- it is not ours.
+local openMyFilterPopup
+
+--- Red, Blizzard's error colour, generated at load from the client's colour
+--- table; plain text if it is ever missing.
+local function Red(text)
+	if RED_FONT_COLOR then
+		return RED_FONT_COLOR:WrapTextInColorCode(text)
+	end
+	return text
+end
+
+--- The warning for overwriting the filter saved as `name` (trimmed already).
+local function WarningFor(name)
+	return Red(L.MY_FILTER_OVERWRITE_WARNING_FORMAT:format(ShownName(name)))
+end
+
+--- The warning for what the box holds, or nil when no filter has that name.
+local function OverwriteWarning(text)
+	if not LFGF.IsMyFilterSaved(text) then
+		return nil
+	end
+	return WarningFor(LFGF.CleanMyFilterName(text))
+end
+
+--- How many lines `text` takes on `line`. GetNumLines is
+--- SecretWhenAnchoringSecret (SimpleFontStringAPIDocumentation.lua); our own
+--- text never is, but an unreadable answer counts as one line.
+local function LinesOf(line, text)
+	line:SetText(text)
+	local lines = LFGF.ReadableNumbers(line:GetNumLines())
+	return math.max(lines or 1, 1)
+end
+
+--- Count the lines to keep: the longest warning any saved name can make.
+local function ReserveWarningLines(dialog)
+	local most = 1
+	for _, filter in ipairs(LFGF.MyFilters()) do
+		most = math.max(most, LinesOf(dialog.SubText, WarningFor(filter.name)))
+	end
+	warningLines[dialog] = most
+end
+
+--- The warning for what the box holds, or the kept space blank, padded to the
+--- kept lines. Resize only when the line changed.
+local function UpdateOverwriteWarning(dialog)
+	local line = dialog.SubText
+	local warning = OverwriteWarning(dialog:GetEditBox():GetText())
+	local text, used = " ", 1
+	if warning then
+		text, used = warning, LinesOf(line, warning)
+	end
+	text = text .. string.rep("\n ", (warningLines[dialog] or 1) - used)
+	line:SetText(text)
+	if shownWarning[dialog] ~= text then
+		shownWarning[dialog] = text
+		dialog:Resize()
+	end
+end
+
+--- Okay and the warning, both following what the box holds.
+local function UpdateMyFilterPopup(dialog)
+	UpdateMyFilterOkay(dialog)
+	UpdateOverwriteWarning(dialog)
+end
+
+--- After My filters changed under an open popup (a delete from the menu,
+--- Blizzard's Defaults): Okay and the warning again.
+local function RefreshMyFilterPopup()
+	if openMyFilterPopup then
+		UpdateMyFilterPopup(openMyFilterPopup)
+	end
+end
+
+--- Save what the popup was opened for under the typed name, overwriting a
+--- filter of that name. Checked again here, because My filters may have
+--- changed since the box was last typed in. Returns true to keep the dialog
+--- open (StaticPopup_OnClick hides it otherwise, StaticPopup.lua:728-752), so
+--- a refused name stays on screen with Okay off and its reason one hover away.
 local function SaveMyFilterFromPopup(dialog, data)
 	local name = dialog:GetEditBox():GetText()
-	if not LFGF.AddMyFilter(name, data.filters) then
-		UpdateMyFilterOkay(dialog)
+	local saved, overwritten = LFGF.SaveMyFilter(name, data.filters)
+	if not saved then
+		UpdateMyFilterPopup(dialog)
 		return true
 	end
-	PrintAboutFilter(LFGF.CleanMyFilterName(name), L.MY_FILTER_SAVED_FORMAT)
+	if overwritten then
+		PrintAboutFilter(LFGF.CleanMyFilterName(name), L.MY_FILTER_OVERWRITTEN_FORMAT)
+	else
+		PrintAboutFilter(LFGF.CleanMyFilterName(name), L.MY_FILTER_SAVED_FORMAT)
+	end
 	data.panel:UpdateMyFilterControls()
 	return false
 end
 
--- THE OKAY TOOLTIP, and why it is put back. Blizzard's popup has no tooltip for
--- its buttons, so ours goes on the button itself. But that button is
--- Blizzard's: the popups are four reused frames (GameDialog.xml:348-367), each
--- owning its buttons (:181-184), and per dialog Blizzard resets only their
--- text, enabled state and pulse (GameDialogMixin:SetupButtons,
--- GameDialog.lua:319-341). Left in place, our scripts would reach the next
--- dialog in that frame -- one of Blizzard's own, say. So OnShow keeps what was
--- there, and OnHide puts it back. Kept here, in a table of ours, not on
--- Blizzard's frame. OnClick is never touched.
-local okayRestore = setmetatable({}, { __mode = "k" })
-
-local function HookOkayTooltip(dialog)
-	local okay = dialog:GetButton1()
-	okayRestore[okay] = {
-		motion = okay:GetMotionScriptsWhileDisabled(),
-		onEnter = okay:GetScript("OnEnter"),
-		onLeave = okay:GetScript("OnLeave"),
-	}
-	-- A disabled button fires no OnEnter unless told to; Blizzard sets the
-	-- same flag on its own Role Check button for its reason tooltip
-	-- (Blizzard_LFGVanilla_Listing.xml:413).
-	okay:SetMotionScriptsWhileDisabled(true)
-	okay:SetScript("OnEnter", function(self)
-		local reason = MyFilterReason(dialog:GetEditBox():GetText())
-		if self:IsEnabled() or reason == nil then
-			return
-		end
-		-- Titled with what the popup is for, the same title as the Save new
-		-- filter link's own tooltip (the author's choice).
-		LFGF.ShowTooltip(self, LFGF.SAVE_NEW_FILTER_LABEL, reason)
-	end)
-	okay:SetScript("OnLeave", function(self)
-		if GameTooltip:GetOwner() == self then
-			GameTooltip:Hide()
-		end
-	end)
-end
-
-local function RestoreOkay(dialog)
-	local okay = dialog:GetButton1()
-	local saved = okayRestore[okay]
-	if not saved then
-		return
-	end
-	okayRestore[okay] = nil
-	if GameTooltip:GetOwner() == okay then
-		GameTooltip:Hide()
-	end
-	okay:SetMotionScriptsWhileDisabled(saved.motion)
-	okay:SetScript("OnEnter", saved.onEnter)
-	okay:SetScript("OnLeave", saved.onLeave)
-end
+-- THE OKAY TOOLTIP is the shared one (LFGF.HookPopupOkayTooltip, core/main.lua),
+-- titled with what the popup is for, the same title as the Save new filter
+-- link's own tooltip (the author's choice).
 
 -- Defined once, at file scope: StaticPopupDialogs is a shared registry. The
 -- data -- the panel and the snapshot taken when Save new filter was clicked --
@@ -1384,20 +853,33 @@ end
 -- second check would be the same question twice.
 StaticPopupDialogs[LFGF.MY_FILTER_POPUP] = {
 	text = MY_FILTER_PROMPT,
+	-- A blank: Blizzard then shows and lays out its second line, which holds
+	-- the overwrite warning (above).
+	subText = " ",
 	button1 = L.OKAY,
 	button2 = L.CANCEL,
 	hasEditBox = 1,
 	maxLetters = LFGF.MY_FILTER_NAME_MAX_LETTERS,
 	OnShow = function(dialog)
-		HookOkayTooltip(dialog)
+		openMyFilterPopup = dialog
+		LFGF.HookPopupOkayTooltip(dialog, LFGF.SAVE_NEW_FILTER_LABEL, MyFilterReason)
+		dialog:Resize()   -- gives the second line its width before counting
+		ReserveWarningLines(dialog)
+		shownWarning[dialog] = nil
 		dialog:GetEditBox():SetText("")
 		dialog:GetEditBox():SetFocus()
-		UpdateMyFilterOkay(dialog)
+		UpdateMyFilterPopup(dialog)
 	end,
-	OnHide = RestoreOkay,
+	OnHide = function(dialog)
+		LFGF.RestorePopupOkay(dialog)
+		warningLines[dialog], shownWarning[dialog] = nil, nil
+		if openMyFilterPopup == dialog then
+			openMyFilterPopup = nil
+		end
+	end,
 	OnAccept = SaveMyFilterFromPopup,
 	EditBoxOnTextChanged = function(editBox)
-		UpdateMyFilterOkay(editBox:GetParent())
+		UpdateMyFilterPopup(editBox:GetParent())
 	end,
 	EditBoxOnEnterPressed = function(editBox, data)
 		local dialog = editBox:GetParent()
@@ -1438,6 +920,7 @@ local function DeleteMyFilter(panel, name)
 		return
 	end
 	PrintAboutFilter(name, L.MY_FILTER_DELETED_FORMAT)
+	RefreshMyFilterPopup()
 	local dropdown = panel.MyFiltersDropdown
 	if #LFGF.MyFilters() == 0 then
 		dropdown:CloseMenu()
@@ -1516,18 +999,9 @@ local function BuildMyFilterControls(panel)
 		StaticPopup_Show(LFGF.MY_FILTER_POPUP, nil, nil,
 			{ panel = panel, filters = FilterSnapshot(panel) })
 	end)
-	-- The reason it is off, at 20 filters -- the Role Check button's shape: the
-	-- tooltip only when that is why, and motion scripts while disabled.
-	save:SetMotionScriptsWhileDisabled(true)
-	save:SetScript("OnEnter", function(self)
-		if self:IsEnabled() then
-			return
-		end
-		LFGF.ShowTooltip(self, LFGF.SAVE_NEW_FILTER_LABEL, MY_FILTERS_FULL)
-	end)
-	save:SetScript("OnLeave", function()
-		GameTooltip:Hide()
-	end)
+	-- Never off, not even at 20: a name already saved overwrites, which adds
+	-- none (the author's decision). A new name at 20 is refused by the
+	-- popup's Okay, which says why.
 	RaiseOverHeader(section, save)
 	panel.SaveNewFilterLink = save
 
@@ -1577,13 +1051,11 @@ local function BuildMyFilterControls(panel)
 
 	panel.MyFiltersSeparators = { leftSeparator, rightSeparator }
 
-	--- Show the dropdown and its separator only when something is saved, and
-	--- turn Save new filter off at 20.
+	--- Show the dropdown and its separator only when something is saved.
 	function panel:UpdateMyFilterControls()
 		local count = #LFGF.MyFilters()
 		self.MyFiltersDropdown:SetShown(count > 0)
 		leftSeparator:SetShown(count > 0)
-		self.SaveNewFilterLink:SetEnabled(count < LFGF.MY_FILTERS_MAX)
 	end
 
 	SetupMyFiltersMenu(panel)
@@ -1594,6 +1066,7 @@ local function BuildMyFilterControls(panel)
 	EventRegistry:RegisterCallback(LFGF.EVENT_MY_FILTERS_FORGOTTEN, function()
 		dropdown:CloseMenu()
 		panel:UpdateMyFilterControls()
+		RefreshMyFilterPopup()
 	end, panel)
 end
 
@@ -1656,7 +1129,46 @@ local function BuildTabGlow(panel)
 	end, panel)
 end
 
---- Build the strip and hand the two tabs their contents.
+--- Show or hide the Player ratings tab, by its setting.
+---
+--- SetTabShown HIDES ONLY THE BUTTON (TabSystemTemplates.lua:328-331), as
+--- Blizzard's camelot Friends frame uses it for its own Recent Allies tab
+--- (Camelot/FriendsFrame.lua:622). So a tab hidden while it is the current one
+--- would leave its content on screen: move to Filters first, which hides it
+--- (TabSystemOwner.lua:46-51). Blizzard's Friends frame does the same after
+--- hiding a tab (TryUpdateInvalidTabSelection, :634-640).
+local function ShowRatingsTab(panel, shown)
+	if not shown and panel:GetTab() == panel.ratingsTabID then
+		panel:SetTab(panel.filtersTabID)
+	end
+	panel.TabSystem:SetTabShown(panel.ratingsTabID, shown)
+end
+
+--- Widen any tab whose label has less than TAB_LABEL_MARGIN of tab on a side.
+---
+--- Blizzard sizes a tab once, when it is added: the two side pieces plus 20
+--- (92), or a label wider than that plus 10, which leaves it 5 px a side
+--- (UpdateTabWidth, TabSystemTemplates.lua:225-254). Its own knob,
+--- textPadding, is no way to promise a margin: it counts only once label and
+--- padding pass 92, so a label near that width (the English "Player ratings")
+--- gains nothing from it. So the width is set here, with the art mixin's own
+--- setter (:78-80), and only ever raised: a short label keeps Blizzard's 92.
+---
+--- The label stays centred: Text is anchored to the tab's CENTER (:70) and
+--- keeps the width Blizzard gave it. No relayout is asked for: adding a tab
+--- has already marked the strip dirty, and it lays out on the next frame
+--- (LayoutFrame.lua:78-100), with these widths.
+local function GiveTabLabelsRoom(panel)
+	for _, tabID in ipairs({ panel.filtersTabID, panel.whispersTabID, panel.ratingsTabID }) do
+		local button = panel:GetTabButton(tabID)
+		local needed = button.Text:GetStringWidth() + 2 * TAB_LABEL_MARGIN
+		if button:GetWidth() < needed then
+			button:SetTabWidth(needed)
+		end
+	end
+end
+
+--- Build the strip and hand the three tabs their contents.
 ---
 --- THE POOL IS REBUILT ON PURPOSE. TabSystemMixin:OnLoad reads self.tabTemplate
 --- when it creates the button pool (TabSystemTemplates.lua:281), and that field
@@ -1716,6 +1228,21 @@ local function BuildTabs(panel)
 	whispers:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -ROW_PADDING, ROW_PADDING)
 	panel.WhisperLog = whispers
 
+	-- THE PLAYER RATINGS TAB: one section, "Recent allies", built and placed
+	-- exactly as the Whispers one, with the list under its rule.
+	local ratingsSection = BuildSection(panel, L.RECENT_ALLIES_SECTION_TITLE)
+	ratingsSection:SetHeight(ratingsSection.Title:GetStringHeight()
+		+ SECTION_TITLE_TO_RULE_GAP + SECTION_RULE_HEIGHT)
+	ratingsSection:SetPoint("TOPLEFT", panel.CategoryDropdown, "BOTTOMLEFT", 0,
+		-(FILTER_ROW_OVERHANG + SECTION_TOP_GAP))
+	panel.RatingsSection = ratingsSection
+
+	local ratings = LFGF.CreatePlayerRatings(panel)
+	ratings:SetPoint("TOPLEFT", ratingsSection.Divider, "BOTTOMLEFT", 0,
+		-SECTION_RULE_TO_CONTENT_GAP)
+	ratings:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -ROW_PADDING, ROW_PADDING)
+	panel.PlayerRatings = ratings
+
 	-- Listed top to bottom, matching the stack. Membership is a REGISTRATION,
 	-- not an order -- the tracker shows all of a tab's elements whatever order
 	-- they arrive in -- so this is for the reader. Every section must be here:
@@ -1725,6 +1252,8 @@ local function BuildTabs(panel)
 		panel.MiscellaneousSection)
 	panel.whispersTabID = panel:AddNamedTab(LFGF.WHISPERS_TAB_TITLE,
 		whispersSection, whispers)
+	panel.ratingsTabID = panel:AddNamedTab(L.PLAYER_RATINGS, ratingsSection, ratings)
+	GiveTabLabelsRoom(panel)
 
 	-- One link per section header, in the same place on both tabs. Each is a
 	-- child of its section, so the tabs show and hide it with no callback.
@@ -1733,13 +1262,26 @@ local function BuildTabs(panel)
 	BuildMyFilterControls(panel)
 	panel.ClearChatLink = AddHeaderLink(whispersSection,
 		LFGF.CLEAR_CHAT_LABEL, function() whispers:Clear() end)
+	-- Always on, by the author's decision (2026-11-14): with nobody rated the
+	-- popup still opens, and its Okay says why it is off. Looked up when
+	-- clicked; core/playerratings.lua owns the popup.
+	panel.ClearPlayerRatingLink = AddHeaderLink(ratingsSection,
+		L.CLEAR_PLAYER_RATING, function() LFGF.ShowClearPlayerRating() end)
 
 	BuildTabGlow(panel)
 
 	-- Filters is where a Group Finder starts. SetTab rather than
 	-- SetTabVisuallySelected: the first one has to run the tracker too, or every
-	-- element of both tabs is left showing.
+	-- element of every tab is left showing.
 	panel:SetTab(panel.filtersTabID)
+
+	-- The Player ratings tab follows its setting, now and on every change
+	-- (core/settings.lua announces it). Owned by the panel, whose other
+	-- callbacks are on other events: one callback per owner per event.
+	ShowRatingsTab(panel, LFGF.ShowPlayerRatings())
+	EventRegistry:RegisterCallback(LFGF.EVENT_PLAYER_RATINGS_CHANGED, function(_, shown)
+		ShowRatingsTab(panel, shown == true)
+	end, panel)
 end
 
 -------------------------------------------------------
@@ -1996,7 +1538,8 @@ local function MeasureLayout(panel)
 	local separatorWidth = HEADER_LINK_GAP + Width(LFGF.SEPARATOR, separator) + HEADER_LINK_GAP
 	-- Every Filters-tab title starts after its +/- and the gap, and is followed
 	-- by room for the warning a collapsed section can show (BuildHeader,
-	-- core/filterpanel_shared.lua). The Whispers title has neither.
+	-- core/filterpanel_shared.lua). The Whispers and Recent allies titles have
+	-- neither.
 	local headerIcons = Shared.COLLAPSE_ICON_WIDTH + Shared.COLLAPSE_ICON_TO_TITLE_GAP
 		+ Shared.TITLE_TO_WARNING_GAP + Shared.WARNING_ICON_SIZE
 	local function TitleWidth(text) return headerIcons + Width(text, "GameFontNormalLarge") end
@@ -2006,6 +1549,8 @@ local function MeasureLayout(panel)
 		+ separatorWidth + Width(LFGF.RESET_FILTERS_LABEL, link)
 	local whispersTitleLine = Width(LFGF.WHISPERS_SECTION_TITLE, "GameFontNormalLarge")
 		+ MIN_ROW_GAP + Width(LFGF.CLEAR_CHAT_LABEL, link)
+	local ratingsTitleLine = Width(L.RECENT_ALLIES_SECTION_TITLE, "GameFontNormalLarge")
+		+ MIN_ROW_GAP + Width(L.CLEAR_PLAYER_RATING, link)
 	-- The Miscellaneous row (core/filterpanel_miscellaneous.lua): the Playstyle
 	-- label in the checkbox labels' font, the gap and its dropdown's fixed
 	-- width; then the least gap, and the Languages label, gap and dropdown,
@@ -2032,7 +1577,8 @@ local function MeasureLayout(panel)
 	local content = math.max(MostColumns(PLAYER_ROLE_ROWS) * playerColumn,
 		MostColumns(classRows) * playerColumn,
 		MostColumns(GROUP_FILTER_ROWS) * groupColumn,
-		searchRow, groupTitleLine, whispersTitleLine, playstyleRow, groupClassRow,
+		searchRow, groupTitleLine, whispersTitleLine, ratingsTitleLine, playstyleRow,
+		groupClassRow,
 		TitleWidth(LFGF.ROLE_SECTION_TITLE), TitleWidth(LFGF.CLASS_SECTION_TITLE),
 		TitleWidth(LFGF.MISCELLANEOUS_SECTION_TITLE))
 	local panelWidth = math.max(FILTER_PANEL_WIDTH, 2 * ROW_PADDING + content)
@@ -2060,116 +1606,49 @@ function LFGF.CreateFilterPanel(parent)
 	panel.Layout = MeasureLayout(panel)
 	panel:SetWidth(panel.Layout.panelWidth)
 
-	panel.selectedCategoryID = 0
-	panel.selectedActivityIDs = {}
-	panel.searching = false
+	--- What the Filters tab says right now, as a fresh snapshot: what Search
+	--- would send. core/window.lua hands it to the list when both are built,
+	--- so the list starts filtered the way the restored boxes say.
+	function panel:CurrentFilters() return FilterSnapshot(self) end
 
-	-- Both search-outcome events, because a failure has to release the button
-	-- just as a success does -- otherwise one bad search disables refresh for
-	-- the rest of the session.
-	panel:RegisterEvent("LFG_LIST_SEARCH_RESULTS_RECEIVED")
-	panel:RegisterEvent("LFG_LIST_SEARCH_FAILED")
-	-- The panel is built on the first /lfg, which can precede the LFG data
-	-- arriving -- in which case there is no category to pick yet. This is the
-	-- event Blizzard's own Browse panel watches for exactly that
-	-- (Browse.lua:55, :145).
-	panel:RegisterEvent("LFG_LIST_AVAILABILITY_UPDATE")
-	panel:SetScript("OnEvent", function(self, event)
-		if event == "LFG_LIST_AVAILABILITY_UPDATE" then
-			SelectFirstCategory(self)
-			return
-		end
-		self.searching = false
-		self:UpdateSearchState()
-		if self.searchTimer then
-			self.searchTimer:Cancel()
-			self.searchTimer = nil
-		end
-	end)
-
-	function panel:IsAnyActivitySelectedInGroup(activityGroupID)
-		for _, activityID in ipairs(LFGF.Activities(self.selectedCategoryID, activityGroupID)) do
-			if ActivityIsSelected(self, activityID) then
+	--- Whether any Filters-tab section is off its defaults: the test a
+	--- collapsed section's warning makes (UpdateSectionWarning,
+	--- core/filterpanel_shared.lua), asked of every section. Compact mode's
+	--- warning shows on it (core/window.lua). The boxes, not the last search:
+	--- what the next Search sends. Category and activity choices are not
+	--- filters here, by the author's decision.
+	function panel:AnyFilterSet()
+		for _, section in ipairs(self.FilterSections) do
+			if section.IsAtDefaults and not section:IsAtDefaults() then
 				return true
 			end
 		end
 		return false
 	end
 
-	function panel:SetAllActivitiesInGroup(activityGroupID, selected)
-		for _, activityID in ipairs(LFGF.Activities(self.selectedCategoryID, activityGroupID)) do
-			if ActivityIsSelected(self, activityID) ~= selected then
-				ActivityToggle(self, activityID)
-			end
+	--- Switch to the Player ratings tab, while its setting shows it. Called by
+	--- LFGF.OpenPlayerRatings (core/window.lua). SetTab, so the tab's list is
+	--- shown and the other tabs' content hidden (TabSystemOwner.lua:46-51).
+	function panel:ShowPlayerRatingsTab()
+		if LFGF.ShowPlayerRatings() then
+			self:SetTab(self.ratingsTabID)
 		end
 	end
 
-	--- Browse.lua:1242-1254: default text, the single activity's name, or a count.
-	--- One difference: GetActivityInfoTable is MayReturnNothing
-	--- (LFGListInfoDocumentation.lua:186) and LFGUtil_GetActivityInfoName
-	--- indexes what it is handed (ParentFrame.lua:284), so a single activity
-	--- the client no longer describes shows the count ("1 activity selected")
-	--- instead of raising an error.
-	function panel:UpdateActivityHeader()
-		local selected = self.selectedActivityIDs
-		local activityInfo = #selected == 1 and C_LFGList.GetActivityInfoTable(selected[1])
-		if #selected == 0 then
-			self.ActivityDropdown:OverrideText(L.ACTIVITY_HEADER_DEFAULT)
-		elseif activityInfo then
-			self.ActivityDropdown:OverrideText(LFGUtil_GetActivityInfoName(activityInfo))
-		else
-			self.ActivityDropdown:OverrideText(string.format(L.ACTIVITY_HEADER_FORMAT, #selected))
-		end
-	end
-
-	function panel:SetupActivityMenu() LFGF.SetupActivityMenu(self) end
-
-	--- Browse.lua:317 -- nothing to search without a category, and nothing to
-	--- ask for while an answer is still coming. Those are the only two reasons,
-	--- and there is no combat branch: see RequestSearch for why the restriction
-	--- guard and the two-second refusal lock that hung off it were removed.
-	function panel:UpdateSearchState()
-		self.SearchButton:SetEnabled(self.selectedCategoryID > 0 and not self.searching)
-	end
-
-	function panel:RequestSearch() RequestSearch(self) end
-
-	--- What the Filters tab says right now, as a fresh snapshot: what Search
-	--- would send. core/window.lua hands it to the list when both are built,
-	--- so the list starts filtered the way the restored boxes say.
-	function panel:CurrentFilters() return FilterSnapshot(self) end
-
-	--- The activities ticked in the activity dropdown RIGHT NOW, in the order
-	--- they were ticked, as a fresh copy: nothing outside can change the
-	--- selection through it. Not a search snapshot -- a tick counts before
-	--- Search is clicked. core/window.lua hands this to the invite whisper
-	--- (LFGF.SetInviteActivitySource, core/main.lua), which names them when the
-	--- player has no listing. Deliberately NOT part of FilterSnapshot: that
-	--- shape is what is saved and what My filters keep, and activities are
-	--- neither (.claude/rules/saved-filters.md).
-	function panel:SelectedActivityIDs() return CopyTable(self.selectedActivityIDs) end
-
-	local category = CreateFrame("DropdownButton", nil, panel, "WowStyle1DropdownTemplate")
-	category:SetWidth(CATEGORY_DROPDOWN_WIDTH)
-	category:SetDefaultText(L.CATEGORY)
-	category:SetPoint("TOPLEFT", panel, "TOPLEFT", ROW_PADDING, -ROW_PADDING)
-	panel.CategoryDropdown = category
-
-	local activity = CreateFrame("DropdownButton", nil, panel, "WowStyle1DropdownTemplate")
-	activity:SetWidth(ACTIVITY_DROPDOWN_WIDTH)
-	activity:SetDefaultText(L.ACTIVITY_HEADER_DEFAULT)
-	activity:SetPoint("LEFT", category, "RIGHT", CATEGORY_TO_ACTIVITY_GAP, 0)
-	panel.ActivityDropdown = activity
-
-	panel.SearchButton = BuildSearchButton(panel)
-	panel.SearchButton:SetPoint("LEFT", activity, "RIGHT", ACTIVITY_TO_SEARCH_GAP, 0)
+	-- The search row (core/filterpanel_search.lua): the category and activity
+	-- dropdowns, the Search button and searching. Built first: Role Check and
+	-- the gear hang off its Search button, and the sections off its category
+	-- dropdown. It also chooses the first category. Its frame is the panel's
+	-- sibling, so Compact mode (core/window.lua) can move it; this is where it
+	-- sits in the full window.
+	LFGF.BuildSearchRow(panel):SetPoint("TOPLEFT", panel, "TOPLEFT", ROW_PADDING, -ROW_PADDING)
 
 	panel.RoleCheckButton = BuildRoleCheckButton(panel)
 	panel.SettingsGear = BuildSettingsGear(panel)
 
 	-- NOTHING BETWEEN THE FILTER ROW AND THE SECTIONS. A one-line notice with a
 	-- link to the settings page ("You can configure the addon and report bugs
-	-- in LFG Forever settings") sat here from 0.3.0 until 0.10.0-dev.1, when the
+	-- in WildGroups settings") sat here from 0.3.0 until 0.10.0-dev.1, when the
 	-- author removed it to give the role section room for its Level row. The
 	-- settings page is still one click away: right-click the minimap button or
 	-- the addon compartment entry (core/minimap.lua), or Options > AddOns.
@@ -2266,18 +1745,6 @@ function LFGF.CreateFilterPanel(parent)
 	panel:LayOutSections()
 
 	BuildTabs(panel)
-
-	SetupCategoryMenu(panel)
-	panel:SetupActivityMenu()
-	panel:UpdateActivityHeader()
-	panel:UpdateSearchState()
-	SelectFirstCategory(panel)
-
-	-- The panel is the owner, so one panel registers once however often the
-	-- setting changes -- the whisper log's pattern (core/whisperlog.lua).
-	EventRegistry:RegisterCallback(LFGF.EVENT_LEVEL_RANGES_CHANGED, function()
-		LevelRangesChanged(panel)
-	end, panel)
 
 	-- THE SAVED FILTERS TAB, restored here and only here. The panel is built
 	-- once a session (core/window.lua builds the window lazily and never

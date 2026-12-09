@@ -1,6 +1,5 @@
 ## Interface: 11509, 16001
-## OptionalDeps: Questie
-## X-WildMaps-Version: 1.2.2
+## OptionalDeps: Questie, Blizzard_UnitFrame
 ## Title: WildSpark
 ## Author: Uncle Bone
 ## Notes: Makes ore veins, herbs, quest objects and chests glow as you approach them, with a choice of light effects, and shows herbs and veins on the minimap as their own icons (uses Blizzard's soft targeting).
@@ -9,16 +8,19 @@
 ## Notes-esES: Hace brillar los filones, las hierbas, los objetos de misión y los cofres cuando te acercas, con varios efectos de luz a elegir, y muestra hierbas y filones en el minimapa con su propio icono (usa el soft targeting de Blizzard).
 ## Notes-esMX: Hace brillar los filones, las hierbas, los objetos de misión y los cofres cuando te acercas, con varios efectos de luz a elegir, y muestra hierbas y filones en el minimapa con su propio icono (usa el soft targeting de Blizzard).
 ## Notes-ruRU: ???????????? ?????? ????, ?????, ????????? ??????? ? ??????? ??? ??????????? ? ???, ? ??????? ???????? ????????, ? ?????????? ????? ? ???? ?? ????????? ?? ???????????? ???????? (?????????? soft targeting ?? Blizzard).
-## Version: 2.2.40
-## X-WildMeter-Version: 0.1.0
-## X-WildLayer-Version: 1.9.14
-## X-WildLayer-Display-Name: WildLayer
+## Version: 2.2.79
+## X-WildFireKit-Version: 1.12.0
+## X-WildRolls-Version: 1.3.4
+## X-WildMaps-Version: 0.2.0
+## X-WildMaps-Display-Name: WildMaps
 ## IconTexture: Interface\AddOns\WildSpark\Media\icon.tga
-## X-WildGroups-Version: 1.4.0
+## X-WildGroups-Version: 2.7.0
+## X-AuxForever-Version: 0.10.0.1
+## X-WildAuctions-Version: forever-0.10.0.1
 ## AddonCompartmentFunc: Wildspark_WildGroups_OnAddonCompartmentClick
 ## AddonCompartmentFuncOnEnter: Wildspark_WildGroups_OnAddonCompartmentEnter
 ## AddonCompartmentFuncOnLeave: Wildspark_WildGroups_OnAddonCompartmentLeave
-## SavedVariables: WildsparkDB, LeashHelperDB, ForeverBuffs_DB, CampingKitDB, KitDockDB, WildAuctionsDB, aux, LFGForeverDB, AutoLayerDB, WildLootRollDB, WildDropsDB, HiddenMapsDB, WildMapsDB
+## SavedVariables: WildsparkDB, ForeverBuffs_DB, CampingKitDB, KitDockDB, WildAuctionsDB, aux, LFGForeverDB, WildLootRollDB, WildDropsDB, WildInfoRespawnDB, WildInfoDropRatesDB
 ## SavedVariablesPerCharacter: WildsparkCharDB, ForeverBuffs_CharDB, CampingKitCharDB, LFGForeverCharDB
 ## AllowLoadGameType: mainline
 
@@ -31,28 +33,24 @@ Locales\ruRU.lua
 Effects.lua
 MinimapPing.lua
 WildSpark.lua
-LeashHelper.lua
-LeashOptions.lua
 Buffs.lua
-CampingKitEmbedded\Data.lua
-CampingKitEmbedded\Libs\KitDock\KitDock.lua
-CampingKitEmbedded\Libs\KitCore\KitCore.lua
-CampingKitEmbedded\Camping.lua
-CampingKitEmbedded\Camp.lua
-CampingKitEmbedded\CampNet.lua
-CampingKitEmbedded\CampOthers.lua
-CampingKitEmbedded\CampMap.lua
-CampingKitEmbedded\CampMap.xml
-Nodes.lua
-NodeScan.lua
-Skin.lua
-Modules\WildMeterModule.lua
-Menu.lua
-Preview.lua
+Modules\WildBuffs\CasterInfo.lua
+WildFireKitEmbedded\Data.lua
+WildFireKitEmbedded\Libs\KitCore\Libs\Libs.xml
+WildFireKitEmbedded\Libs\KitDock\KitDock.lua
+WildFireKitEmbedded\Libs\KitCore\KitCore.lua
+WildFireKitEmbedded\Camping.lua
+WildFireKitEmbedded\Camp.lua
+WildFireKitEmbedded\CampNet.lua
+WildFireKitEmbedded\CampLookup.lua
+WildFireKitEmbedded\CampOthers.lua
+WildFireKitEmbedded\CampMap.lua
+WildFireKitEmbedded\CampMap.xml
+WildFireKitEmbedded\CampSearch.lua
 Modules\WildAuctions\libs\package.lua
 Modules\WildAuctions\compat.lua
-Modules\WildAuctions\aux-addon.lua
 Modules\WildAuctions\util.lua
+Modules\WildAuctions\aux-addon.lua
 Modules\WildAuctions\control.lua
 Modules\WildAuctions\color.lua
 Modules\WildAuctions\gui\core.lua
@@ -63,6 +61,7 @@ Modules\WildAuctions\util\money.lua
 Modules\WildAuctions\core\cache.lua
 Modules\WildAuctions\util\info.lua
 Modules\WildAuctions\core\history.lua
+Modules\WildAuctions\core\inventory.lua
 Modules\WildAuctions\core\api.lua
 Modules\WildAuctions\core\disenchant.lua
 Modules\WildAuctions\util\filter.lua
@@ -84,6 +83,7 @@ Modules\WildAuctions\tabs\search\frame.lua
 Modules\WildAuctions\tabs\search\quick.lua
 Modules\WildAuctions\tabs\search\builder.lua
 Modules\WildAuctions\tabs\search\recipe.lua
+Modules\WildAuctions\tabs\search\shopping.lua
 Modules\WildAuctions\tabs\search\crate.lua
 Modules\WildAuctions\tabs\sniper\core.lua
 Modules\WildAuctions\tabs\sniper\frame.lua
@@ -94,66 +94,60 @@ Modules\WildAuctions\tabs\auctions\frame.lua
 Modules\WildAuctions\tabs\bids\core.lua
 Modules\WildAuctions\tabs\bids\frame.lua
 Modules\WildAuctions\gamepad.lua
+Nodes.lua
+NodeScan.lua
+Skin.lua
+Modules\WildMaps\Core\Lens.lua
+Modules\WildMaps\Core\Engine.lua
+Modules\WildMaps\UI\Triggers.lua
+Modules\WildMaps\TargetTracking.lua
+Menu.lua
+Preview.lua
 Modules\WildAuctionsModule.lua
 
+Modules\WildGroupsInit.lua
 Modules\WildGroups\core\locale.lua
 Modules\WildGroups\core\db.lua
+Modules\WildGroups\core\activitynames.lua
 Modules\WildGroups\core\main.lua
 Modules\WildGroups\core\relations.lua
 Modules\WildGroups\core\talents.lua
 Modules\WildGroups\core\settings.lua
 Modules\WildGroups\core\settings.xml
 Modules\WildGroups\core\listpanel.lua
+Modules\WildGroups\core\playerrow.lua
+Modules\WildGroups\core\wholookup.lua
 Modules\WildGroups\core\whisperlog.lua
+Modules\WildGroups\core\recentparty.lua
+Modules\WildGroups\core\playerratings.lua
 Modules\WildGroups\core\filterpanel_shared.lua
 Modules\WildGroups\core\filterpanel_miscellaneous.lua
 Modules\WildGroups\core\filterpanel_groupclasses.lua
+Modules\WildGroups\core\filterpanel_search.lua
 Modules\WildGroups\core\filterpanel.lua
 Modules\WildGroups\core\window.lua
 Modules\WildGroups\core\blizzardtab.lua
+Modules\WildGroups\core\blizzardlisting.lua
+Modules\WildGroups\core\rateleavers.lua
 Modules\WildGroups\core\minimap.lua
 Modules\WildGroups\core\slash.lua
+Modules\WildGroupsNotifications.lua
 Modules\WildGroupsAdapter.lua
-
-Modules\WildLayer\Modules\Compat.lua
-Modules\WildLayer\embeds.xml
-Modules\WildLayer\Modules\Libs\AutoLayerUtil.lua
-Modules\WildLayer\AutoLayer.lua
-Modules\WildLayer\Modules\Options\AutoLayerOptions.lua
-Modules\WildLayer\Modules\Options\AutoLayerOptionsDefaults.lua
-Modules\WildLayer\Modules\Migration.lua
-Modules\WildLayer\Modules\Configuration.lua
-Modules\WildLayer\Modules\Layering.lua
-Modules\WildLayer\Modules\Detection.lua
-Modules\WildLayer\Modules\Hopping.lua
-Modules\WildLayerAdapter.lua
 LootRollMover.lua
 
 Modules\WildDrops\Data.lua
 Modules\WildDrops\ManualData.lua
+Modules\WildDrops\ForeverDropRates.lua
 Modules\WildDrops\QuestDropRatesData.lua
+Modules\WildDrops\CrowdDropRates.lua
+Modules\WildDrops\QuestDropData\LibStub.lua
+Modules\WildDrops\QuestDropData\Core.lua
+Modules\WildDrops\QuestDropData\Data.lua
 Modules\WildDrops\Core.lua
 Modules\WildDrops\RespawnData.lua
 Modules\WildDrops\Respawn.lua
 Modules\WildDrops\QuestIndex.lua
+Modules\WildDrops\DropRateEstimator.lua
 Modules\WildDrops\Tooltip.lua
 Modules\WildDrops\WildDropsModule.lua
-# WildMaps (adapted from HiddenMaps 1.2.2 by Lichdom)
-Modules\WildMapsModule.lua
-Modules\WildMaps\Core\Bootstrap.lua
-Modules\WildMaps\Core\Registry.lua
-Modules\WildMaps\Maps\Maps.xml
-Modules\WildMaps\Core\Detection.lua
-Modules\WildMaps\Core\Position.lua
-Modules\WildMaps\Core\MapCoordinates.lua
-Modules\WildMaps\Core\Renderer.lua
-Modules\WildMaps\Core\WorldMap.lua
-Modules\WildMaps\Overlays\MapMarkers.lua
-Modules\WildMaps\Overlays\MapCredits.lua
-Modules\WildMaps\Core\Dev.lua
-Modules\WildMaps\Core\Engine.lua
-Modules\WildMaps\Diagnostics\MapOverride.lua
-Modules\WildMaps\Diagnostics\CropCalibration.lua
-Modules\WildMaps\Diagnostics\EntranceCalibration.lua
-Modules\WildMaps\Experiments\Experiments.xml
-Modules\WildMaps\Core\Compatibility.lua
+

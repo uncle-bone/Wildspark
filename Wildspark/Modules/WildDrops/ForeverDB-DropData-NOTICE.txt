@@ -1,0 +1,5 @@
+ForeverDB.net quest-drop data, adapted from QuestDropRates v1.4.10 (database build 1.60.1.71139, released 2026-12-02)
+
+Attribution: Data from ForeverDB.net (https://foreverdb.net), redistributed under GNU GPL-3.0 with the attribution requirement in GPL-3.0 section 7(b). The source addon identifies the database data as ForeverDB.net data. WildInfo adapts the data into English item-name to creature-name rates, keeps numeric creature records only, excludes object records, and does not include QuestDropRates UI or tracking code. The source database lists 1,612 quest items; this adaptation retains 764 quest items with numeric creature rates and 1,469 creature/item rate entries.
+
+The full GPL-3.0 text is included at QuestDropData/LICENSE.txt.

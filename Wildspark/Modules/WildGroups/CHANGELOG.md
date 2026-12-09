@@ -1,5 +1,59 @@
 # Changelog
 
+## 2.7.0
+
+- New: with Blizzard's Gamepad UI (Beta) on, LFG Forever's window works with the controller like Blizzard's own windows: the D-pad moves the highlight over its buttons, A presses, B closes it. In combat the controller stays on the game. Known issue in Blizzard's Gamepad UI: after you use one of LFG Forever's dropdowns or right-click menus, closing the window, or entering combat with it open, can show an error saying LFG Forever was blocked from an action. A /reload clears it until the next time.
+- Fixed: "Tank role available", "Healer role available" and "Damage role available" now count what a group of its size still needs, not a 5-player party: 2 tanks, 2 healers and 6 dps in a 10-player dungeon such as Upper Blackrock Spire, 2 / 4 / 14 in a 20-player raid, and 3 / 6 / 31 in a 40-player raid. A group with 1 of its 2 tanks now shows under both "Tank role available" and "Has tank".
+
+## 2.6.0
+
+- New: Compact mode. Click the arrow left of the Filters tab to hide the filters, whispers and player ratings and make the window narrower; Category, Activity and Search move above the list. Your filters still apply, and a warning triangle beside the arrow says so while any filter is set. Click the arrow again to bring everything back. Each mode keeps its own size, and the window opens in full again after a /reload.
+- New: every listing's details text now shows on a line of its own in the LFG list, after a note icon, in dungeons, raids and battlegrounds too, not only in Quests & Zones. To keep the list shorter, turn off "Show listing notes" under Search in LFG Forever's settings. The change shows on your next search.
+- Changed: Location on the Whispers tab now shows where the player is, right in its place: click it, and after a moment it shows their zone, or "Not found" if they are offline. Click the zone to look again. No chat box opens any more, it works in combat, and it no longer pauses the Invite and Ask to Join buttons.
+
+## 2.5.0
+
+- New: when you click List Self, List Group or Update on Blizzard's Create Listing tab, LFG Forever opens on your listing and shows the groups and players for it, and Blizzard's window closes. In combat Blizzard's window cannot be closed by an addon, so both stay open.
+- Fixed: the red x on your own listing in LFG Forever's list could show an "action blocked" error after you listed in combat. The x now only delists, with no error, and your listing then leaves the list.
+
+## 2.4.0
+
+- New: favorite dungeons and raids. Hover a row in the activity dropdown and click the star at its end. Your favorites are listed first the next time you open it, even when they are outside your level, and each character keeps its own.
+- Changed: at level 60 the activity dropdown lists activities by name, like Blizzard's Group Finder. Below 60 it still lists the highest level first, and your favorites still come first.
+- Changed: the sentence about language packs is now the last line of the settings page.
+- Changed: your filters are now saved per character. Each character keeps its own filter boxes, level range and collapsed sections. The first time a character logs in after this update, it starts with the filters you had before. My filters is still shared by all your characters.
+
+## 2.3.0
+
+- New: `%dungeon%` and `%dungeon_en%` in the Ask to Join message name the group's dungeon: the ones you ticked in the activity filter, or all of the group's, at most 3. The default message now ends "Inv please to %dungeon_en%", so if you never changed your message, Ask to Join names the dungeon in English.
+- Fixed: listed in Quests & Zones, Invite no longer whispers a list of every zone. It only invites.
+
+## 2.2.0
+
+- New: Quests & Zones listings in the LFG list show the group's details on a line of their own, after a note icon.
+- New: `%dungeon_en%` in the Invite message names the dungeon or raid in English, whatever your game's language. The default message now uses it, so if you never changed your message, Invite whispers dungeon names in English. `%dungeon%` still uses your game's language.
+
+## 2.1.0
+
+- New: a Search key. Bind it under LFG Forever in Options > Keybindings; if LFG Forever is closed, it opens first.
+- Changed: saving a filter under a name you already use now overwrites it, after a red warning, instead of greying out Okay.
+- Changed: sharper Player ratings stars, and more room around the Player ratings tab's name.
+- Changed: the Languages filter can always be opened, and locked languages say Blizzard locks them.
+- Fixed: a dungeon ticked in the activity filter stayed in your searches after you outlevelled it. It is now unticked, with a line in chat.
+
+## 1.5.0
+
+- New: Player ratings, a new tab that lists the players you recently played with. Rate each one 1 to 3 stars.
+  - Rated players are marked red, silver or green in the LFG list and the Whispers tab, and players you rated 1 star go to the bottom of the list.
+  - A line in chat warns you when a player you rated 1 star joins your party.
+  - On by default. You can turn it off under Miscellaneous in the settings.
+- New: Add WoW Friend in the right-click menu of a whisper or an ally.
+- Changed: your friends now come before your guild members in the LFG list.
+
+## 1.4.0
+
+- New: once you click Ask to Join on a group, its button gets a small green check and says "Ask to join again", so you can see which groups you've already asked. The mark stays until you reload or log out. Translated in every language pack.
+
 ## 1.3.0
 
 - New: a "Report a bug" button at the top right of the LFG Forever window, under the title. Click it to get the Discord link, the same one the Discord button in the settings opens. Translated in every language pack.

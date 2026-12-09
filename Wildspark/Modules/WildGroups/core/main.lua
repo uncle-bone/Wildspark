@@ -22,7 +22,7 @@ local L = LFGF.L
 -- player reads.
 LFGF.TITLE = "WildGroups"
 
---- One chat line from the addon, prefixed with its name: "LFG Forever: text".
+--- One chat line from the addon, prefixed with its name: "WildGroups: text".
 --- print() is the FrameXML global from Blizzard_PrintHandler.lua:93.
 function LFGF.Print(text)
 	print(LFGF.TITLE .. ": " .. text)
@@ -71,6 +71,11 @@ LFGF.EVENT_WHISPER_RECEIVED = "LFGForever.WhisperReceived"
 -- so the log never has to know the Settings API exists.
 LFGF.EVENT_WHISPER_LOG_SIZE_CHANGED = "LFGForever.WhisperLogSizeChanged"
 
+-- Raised by core/wholookup.lua, with the player's key, when a Location lookup
+-- is asked, answered, or over; core/whisperlog.lua listens and redraws its
+-- Location links. .claude/rules/whisper-location-lookup.md
+LFGF.EVENT_LOCATION_LOOKUP_CHANGED = "LFGForever.LocationLookupChanged"
+
 -- THE SAVED TABLES (LFGForeverDB account-wide, LFGForeverCharDB per
 -- character), every key in them and every default live in core/db.lua. The
 -- readers below are named wrappers over its LFGF.SavedSetting.
@@ -94,7 +99,8 @@ end
 -------------------------------------------------------
 ---------- The saved Filters tab
 -------------------------------------------------------
--- LFGForeverDB.filters: the Filters tab as last searched or reset, account-wide,
+-- LFGForeverCharDB.filters: the Filters tab as last searched, reset or applied
+-- from My filters, per character (core/db.lua),
 -- in the shape core/filterpanel.lua's FilterSnapshot hands the list --
 --   { groupFilters = { field = bool }, playerRoles = { ... },
 --     playerClasses = { CLASSFILE = bool }, playerLevels = { min = n, max = n },
@@ -112,6 +118,12 @@ end
 -- its boxes back to their defaults. Over EventRegistry, like the other events
 -- here, so core/settings.lua never has to reach into the window.
 LFGF.EVENT_FILTERS_FORGOTTEN = "LFGForever.FiltersForgotten"
+
+-- Raised by the filter panel (core/filterpanel.lua) at the end of every
+-- ApplyFilters -- the restore at build, Reset filters, one of My filters,
+-- Blizzard's Defaults -- once the boxes say what they were given. Heard by
+-- Compact mode's warning (core/window.lua), which asks the boxes afterwards.
+LFGF.EVENT_FILTERS_APPLIED = "LFGForever.FiltersApplied"
 
 -- The sections of on/off values: the three sections of boxes, and the
 -- Playstyle, Languages and group class dropdowns' ticks. Levels are handled on
@@ -248,7 +260,7 @@ end
 --- DEFENSIVE, like LFGF.SavedFilters: an entry that is not a table, has no
 --- usable name, or has no filters table is skipped, and each filter is cleaned
 --- by CleanFilters. Names are unique by construction; should a hand edit repeat
---- one, only the first counts, so what the menu lists, what "taken" means and
+--- one, only the first counts, so what the menu lists, what "saved" means and
 --- what a click applies all agree.
 function LFGF.MyFilters()
 	local saved = LFGF.SavedValue("myFilters")
@@ -270,13 +282,29 @@ function LFGF.MyFilters()
 	return list
 end
 
---- What is wrong with saving a new filter under `name`, or nil if nothing is:
+--- Whether a filter is saved under `name`, trimmed and matched exactly (case
+--- counts, as everywhere in My filters). Saving under such a name overwrites it.
+function LFGF.IsMyFilterSaved(name)
+	name = LFGF.CleanMyFilterName(name)
+	if name == "" then
+		return false
+	end
+	for _, filter in ipairs(LFGF.MyFilters()) do
+		if filter.name == name then
+			return true
+		end
+	end
+	return false
+end
+
+--- What is wrong with saving a filter under `name`, or nil if nothing is:
 ---   "empty" -- nothing left once trimmed
 ---   "long"  -- more than 20 letters; strlenutf8 counts letters, not bytes
----   "taken" -- a saved filter already has this name, exactly
----   "full"  -- 20 are saved
---- One answer, the first that applies, so the popup can say why its Okay is
---- off and AddMyFilter can refuse with the same word.
+---   "full"  -- 20 are saved and the name is new
+--- A name already saved is fine: saving overwrites it, which adds none, so it
+--- is never "full" (the author's decision). One answer, the first that
+--- applies, so the popup can say why its Okay is off and SaveMyFilter can
+--- refuse with the same word.
 function LFGF.MyFilterNameProblem(name)
 	name = LFGF.CleanMyFilterName(name)
 	if name == "" then
@@ -285,13 +313,7 @@ function LFGF.MyFilterNameProblem(name)
 	if strlenutf8(name) > LFGF.MY_FILTER_NAME_MAX_LETTERS then
 		return "long"
 	end
-	local filters = LFGF.MyFilters()
-	for _, filter in ipairs(filters) do
-		if filter.name == name then
-			return "taken"
-		end
-	end
-	if #filters >= LFGF.MY_FILTERS_MAX then
+	if not LFGF.IsMyFilterSaved(name) and #LFGF.MyFilters() >= LFGF.MY_FILTERS_MAX then
 		return "full"
 	end
 	return nil
@@ -303,21 +325,33 @@ local function WriteMyFilters(list)
 	LFGF.SaveValue("myFilters", list)
 end
 
---- Add a filter at the end of My filters, under the trimmed name. Returns true,
---- or false and the problem (see MyFilterNameProblem), saving nothing.
+--- Save a filter at the end of My filters, under the trimmed name. A filter
+--- already saved under that name is deleted first, so an overwrite moves the
+--- name to the end, as a new save would (the author's decision). Returns true
+--- and whether it overwrote one, or false and the problem (see
+--- MyFilterNameProblem), saving nothing.
 ---
 --- The snapshot is stored as given (a deep copy, CopyTable, TableUtil.lua:218-
 --- 228), levels included: a min above the max is saved as typed, by the
 --- author's decision, and put right by FixLevelRange when it is applied.
-function LFGF.AddMyFilter(name, snapshot)
+function LFGF.SaveMyFilter(name, snapshot)
 	local problem = LFGF.MyFilterNameProblem(name)
 	if problem then
 		return false, problem
 	end
+	name = LFGF.CleanMyFilterName(name)
 	local list = LFGF.MyFilters()
-	table.insert(list, { name = LFGF.CleanMyFilterName(name), filters = CopyTable(snapshot) })
+	local overwritten = false
+	for index, filter in ipairs(list) do
+		if filter.name == name then
+			table.remove(list, index)
+			overwritten = true
+			break
+		end
+	end
+	table.insert(list, { name = name, filters = CopyTable(snapshot) })
 	WriteMyFilters(list)
-	return true
+	return true, overwritten
 end
 
 --- Delete the filter with exactly this name. Returns true if one was deleted.
@@ -346,8 +380,8 @@ end
 -------------------------------------------------------
 ---------- Collapsed filter sections
 -------------------------------------------------------
--- WHICH FILTERS-TAB SECTIONS THE PLAYER COLLAPSED, account-wide, as a set of
--- section keys ({ classes = true }): LFGForeverDB.collapsedFilterSections.
+-- WHICH FILTERS-TAB SECTIONS THE PLAYER COLLAPSED, per character, as a set of
+-- section keys ({ classes = true }): LFGForeverCharDB.collapsedFilterSections.
 -- The keys are the sections' collapseKey (core/filterpanel.lua,
 -- core/filterpanel_miscellaneous.lua). A view choice, kept apart from the
 -- filters themselves: a collapsed section's boxes still apply, and Reset
@@ -417,6 +451,16 @@ end
 -- whisper log size, so the button never has to know the Settings API exists.
 LFGF.EVENT_MINIMAP_BUTTON_CHANGED = "LFGForever.MinimapButtonChanged"
 
+--- Is "Player ratings" on? (core/filterpanel.lua shows the third tab by it)
+function LFGF.ShowPlayerRatings()
+	return LFGF.SavedSetting("showPlayerRatings")
+end
+
+-- Raised by core/settings.lua when "Player ratings" changes, with the new
+-- value; the filter panel shows or hides the Player ratings tab, and the list
+-- of the last party members (core/recentparty.lua) starts or stops recording.
+LFGF.EVENT_PLAYER_RATINGS_CHANGED = "LFGForever.PlayerRatingsChanged"
+
 --- Is "Show all level activities" on? Our own setting, never Blizzard's CVar
 --- (why: core/db.lua).
 function LFGF.ShowAllLevelRanges()
@@ -432,6 +476,13 @@ LFGF.EVENT_LEVEL_RANGES_CHANGED = "LFGForever.LevelRangesChanged"
 --- this afresh.
 function LFGF.ShowActivityLevelRanges()
 	return LFGF.SavedSetting("showActivityLevelRanges")
+end
+
+--- Is "Show listing notes" on? No change event: the players list reads it
+--- when it builds its tree (core/listpanel.lua), so a change shows on the
+--- next search.
+function LFGF.ShowListingNotes()
+	return LFGF.SavedSetting("showListingNotes")
 end
 
 --- The orders "Sort players by" offers, in its dropdown's order
@@ -477,7 +528,7 @@ local function OpenSettingsCategory(categoryID, scrollToElementName)
 	end
 end
 
---- Open Options -> AddOns -> LFG Forever, the page core/settings.lua builds.
+--- Open Options -> AddOns -> WildGroups, the page core/settings.lua builds.
 --- Every way in -- the settings gear, the minimap button's and the
 --- compartment's right click -- comes through here. Does nothing until
 --- core/settings.lua has registered the category on ADDON_LOADED.
@@ -486,11 +537,11 @@ function LFGF.OpenSettings()
 	OpenSettingsCategory(category and category:GetID())
 end
 
---- Open Blizzard's own Keybindings page at the LFG Forever section, where
+--- Open Blizzard's own Keybindings page at the WildGroups section, where
 --- Blizzard's code sets the key: the settings page's key binding button.
 --- Blizzard links its Ping keybindings this way (PingSystem.lua:74-91), with
 --- the page's ID from Keybindings.lua:282. The section is titled with the
---- binding's category, BINDING_HEADER_WILDGROUPS = LFGF.TITLE (core/slash.lua,
+--- binding's category, BINDING_HEADER_LFGFOREVER = LFGF.TITLE (core/slash.lua,
 --- read as _G[category] at Keybindings.lua:220-226), and the panel scrolls to
 --- the element of that name (Blizzard_SettingsList.lua:152-158).
 ---
@@ -512,7 +563,7 @@ local DISCORD_URL = "https://discord.com/invite/z6BU5Rkdsy"
 -- already been refused from this addon in the client. So the popup holds the
 -- link in a text box, selected, for the player's own Ctrl+C -- what every
 -- example addon that shows a link does.
-local REPORT_BUG_POPUP = "WILDSPARK_WILDGROUPS_REPORT_BUG"
+local REPORT_BUG_POPUP = "LFGFOREVER_REPORT_BUG"
 local REPORT_BUG_POPUP_TEXT = L.REPORT_BUG_POPUP_TEXT
 
 -- Wide enough to show the whole link; GameDialogMixin:SetupEditBox reads it
@@ -577,6 +628,67 @@ function LFGF.ShowReportBug()
 	StaticPopup_Show(REPORT_BUG_POPUP, nil, nil, DISCORD_URL)
 end
 
+-------------------------------------------------------
+---------- A popup's Okay, and why it is off
+-------------------------------------------------------
+-- A popup with a box keeps its Okay off until what is typed will do, and says
+-- why on hover: Save new filter (core/filterpanel.lua) and Clear player rating
+-- (core/playerratings.lua). Blizzard's popup has no tooltip for its buttons, so
+-- it goes on the button itself. But that button is Blizzard's: the popups are
+-- four reused frames (GameDialog.xml:348-367), each owning its buttons
+-- (:181-184), and per dialog Blizzard resets only their text, enabled state
+-- and pulse (GameDialogMixin:SetupButtons, GameDialog.lua:319-341). Left in
+-- place, our scripts would reach the next dialog in that frame, one of
+-- Blizzard's own, say. So OnShow keeps what was there, and OnHide puts it
+-- back. Kept here, in a table of ours, not on Blizzard's frame. OnClick is
+-- never touched.
+local okayRestore = setmetatable({}, { __mode = "k" })
+
+--- From a popup's OnShow: while `dialog`'s Okay is off, hovering it shows
+--- `title` over `Reason(text)`, the reason for what the box holds (nil when
+--- there is none). Undo it with LFGF.RestorePopupOkay from the popup's OnHide.
+function LFGF.HookPopupOkayTooltip(dialog, title, Reason)
+	local okay = dialog:GetButton1()
+	okayRestore[okay] = {
+		motion = okay:GetMotionScriptsWhileDisabled(),
+		onEnter = okay:GetScript("OnEnter"),
+		onLeave = okay:GetScript("OnLeave"),
+	}
+	-- A disabled button fires no OnEnter unless told to; Blizzard sets the
+	-- same flag on its own Role Check button for its reason tooltip
+	-- (Blizzard_LFGVanilla_Listing.xml:413).
+	okay:SetMotionScriptsWhileDisabled(true)
+	okay:SetScript("OnEnter", function(self)
+		local reason = Reason(dialog:GetEditBox():GetText())
+		if self:IsEnabled() or reason == nil then
+			return
+		end
+		LFGF.ShowTooltip(self, title, reason)
+	end)
+	okay:SetScript("OnLeave", function(self)
+		if GameTooltip:GetOwner() == self then
+			GameTooltip:Hide()
+		end
+	end)
+end
+
+--- From a popup's OnHide: put back what LFGF.HookPopupOkayTooltip found on the
+--- Okay button. Nothing for a button it never borrowed.
+function LFGF.RestorePopupOkay(dialog)
+	local okay = dialog:GetButton1()
+	local saved = okayRestore[okay]
+	if not saved then
+		return
+	end
+	okayRestore[okay] = nil
+	if GameTooltip:GetOwner() == okay then
+		GameTooltip:Hide()
+	end
+	okay:SetMotionScriptsWhileDisabled(saved.motion)
+	okay:SetScript("OnEnter", saved.onEnter)
+	okay:SetScript("OnLeave", saved.onLeave)
+end
+
 -- THE ASK TO JOIN WHISPER. Its text is a setting (core/settings.lua), saved
 -- per character as askToJoinMessage; its default and the placeholder rules
 -- are with the key in core/db.lua.
@@ -601,9 +713,13 @@ LFGF.ASK_TO_JOIN_CLASS_NAMES = {
 	DRUID = "druid",
 }
 
---- "A", "A or B", "A, B or C". Fixed English, never translated, like the
---- words %class% and %talents% become.
+--- "A", "A or B", "A, B or C"; "" for no names at all (nil or an empty list).
+--- Fixed English, never translated, like the words %class% and %talents%
+--- become.
 local function JoinNames(names)
+	if names == nil or #names == 0 then
+		return ""
+	end
 	if #names == 1 then
 		return names[1]
 	end
@@ -633,10 +749,176 @@ local function RoleWords()
 	if roles.tank then table.insert(words, "tank") end
 	if roles.healer then table.insert(words, "heal") end
 	if roles.dps then table.insert(words, "dps") end
-	if #words == 0 then
-		return ""
-	end
 	return JoinNames(words)
+end
+
+-------------------------------------------------------
+---------- The names %dungeon% and %dungeon_en% become
+-------------------------------------------------------
+-- Shared by both whispers: Ask to Join names the group's activities, Invite
+-- the player's own listing or the activity dropdown. One set of rules, so the
+-- two name an activity the same way and in the same order
+-- (.claude/rules/ask-to-join-dungeon.md, invite-whisper.md,
+-- dungeon-en-placeholder.md).
+
+-- Where the activity dropdown's selection comes from: a function answering
+-- the ticked activity IDs, or nil. core/window.lua hands it over when it
+-- builds the two columns (BuildContentPanels), the filter panel's
+-- SelectedActivityIDs, so neither panel learns of the other -- the list
+-- panel's buttons only ever ask LFGF.AskToJoinMessage and
+-- LFGF.InviteWhisperMessage. Before the window is built there is no source,
+-- and nothing counts as ticked.
+local activityFilterSource
+
+--- Hand over the activity dropdown's selection for both whispers. `source` is
+--- a function answering a list of activity IDs (or nil).
+function LFGF.SetActivityFilterSource(source)
+	activityFilterSource = source
+end
+
+--- The activity IDs ticked in the activity dropdown right now, or nil when
+--- there is no source or it answers no list. The source hands out a copy
+--- (the filter panel's SelectedActivityIDs), and nothing here changes it.
+local function TickedActivityIDs()
+	local activityIDs = activityFilterSource and activityFilterSource()
+	if type(activityIDs) ~= "table" then
+		return nil
+	end
+	return activityIDs
+end
+
+-- Quests & Zones: a local of Blizzard's (Mainline/LFGVanilla_Constants.lua:12),
+-- so copied. Its listings are the one kind with no activity to pick:
+-- Blizzard's Create Listing ticks every zone it offers for the category
+-- (Blizzard_LFGVanilla_Listing.lua:373-374, :453-457), so their activities do
+-- not say what the group is doing.
+LFGF.QUESTS_CATEGORY_ID = 116
+
+--- Is the game in English? GetLocale names the client's language, one string
+--- that is never nil or secret (LocaleDocumentation.lua). Blizzard's own
+--- localization tables list "enGB" beside "enUS" (Blizzard_SharedXMLGame/
+--- Shared/Localization.lua), so both count.
+local function ClientIsEnglish()
+	local locale = GetLocale()
+	return locale == "enUS" or locale == "enGB"
+end
+
+--- The names of these activities, in Blizzard's order, or nil; and second,
+--- the same names for %dungeon_en%, one for one.
+---
+--- THE ORDER IS BLIZZARD'S, the one its Listing tab draws a listing in
+--- (Blizzard_LFGVanilla_Listing.lua:1219-1222): groups by their orderIndex,
+--- then name; activities within a group the same way
+--- (Blizzard_LFGVanilla_ParentFrame.lua:175-244). Those helpers live in the
+--- LoadOnDemand Group Finder; a players-list row cannot exist without it, so
+--- their absence is a belt, answered with nil.
+---
+--- THE NAME IS THE ONE THE LIST SHOWS: LFGUtil_GetActivityInfoName, the short
+--- name when there is one (:270-273), as core/listpanel.lua's rows do. Left
+--- out of both lists: an activity the client has no info for
+--- (GetActivityInfoTable MayReturnNothing, LFGListInfoDocumentation.lua:184-198;
+--- Blizzard's organiser skips it too, ParentFrame.lua:231), and every Quests &
+--- Zones zone (LFGF.QUESTS_CATEGORY_ID), by the author's decision.
+---
+--- THE ENGLISH NAME, by the author's rules: on an English client, the client's
+--- own name, so a dungeon Blizzard renames is sent as it is now; on any other,
+--- the name LFGF.ENGLISH_ACTIVITY_NAMES (core/activitynames.lua) holds for that
+--- activity, and the client's name for one it has none for. The ORDER stays the
+--- client's: both lists name the same activities in the same order.
+local function ActivityNames(activityIDs)
+	if type(LFGUtil_OrganizeActivitiesByActivityGroup) ~= "function"
+		or type(LFGUtil_SortActivityGroupIDs) ~= "function" then
+		return nil
+	end
+
+	local organized = LFGUtil_OrganizeActivitiesByActivityGroup(activityIDs)
+	local groupIDs = {}
+	for groupID in pairs(organized) do
+		table.insert(groupIDs, groupID)
+	end
+	LFGUtil_SortActivityGroupIDs(groupIDs)
+
+	local english = not ClientIsEnglish() and LFGF.ENGLISH_ACTIVITY_NAMES or {}
+	local names, englishNames = {}, {}
+	for _, groupID in ipairs(groupIDs) do
+		for _, activityID in ipairs(organized[groupID]) do
+			local activityInfo = C_LFGList.GetActivityInfoTable(activityID)
+			if activityInfo and activityInfo.categoryID ~= LFGF.QUESTS_CATEGORY_ID then
+				local name = LFGUtil_GetActivityInfoName(activityInfo)
+				if type(name) == "string" and name ~= "" then
+					table.insert(names, name)
+					table.insert(englishNames, english[activityID] or name)
+				end
+			end
+		end
+	end
+	if #names == 0 then
+		return nil
+	end
+	return names, englishNames
+end
+
+--- `message` with %dungeon% and %dungeon_en% filled in: the names joined
+--- (JoinNames), "" when there are none. Replaced as plain text: the patterns
+--- are the literal tokens, and the replacement goes through a function so
+--- nothing in a name is read as a capture reference. %dungeon% first, then
+--- %dungeon_en% in what is left; activity names hold no "%dungeon_en%" for
+--- the second pass to find.
+local function FillDungeons(message, names, englishNames)
+	local dungeon = JoinNames(names)
+	local dungeonEnglish = JoinNames(englishNames)
+	message = message:gsub("%%dungeon%%", function() return dungeon end)
+	return (message:gsub("%%dungeon_en%%", function() return dungeonEnglish end))
+end
+
+-- How many names Ask to Join's %dungeon% takes at most, by the author's
+-- decision: the first ones in Blizzard's order.
+local ASK_TO_JOIN_MAX_DUNGEONS = 3
+
+--- The names Ask to Join's %dungeon% becomes for a group listed for these
+--- activities, and their English names for %dungeon_en%; nil when there is
+--- nothing to name. The author's rules:
+---   * the group's activities that are also ticked in the activity dropdown,
+---     read now; with nothing ticked, or none of the group's ticked, all of
+---     the group's;
+---   * named as ActivityNames names them: Blizzard's order, the name the list
+---     shows, an activity with no info and every Quests & Zones zone left out;
+---   * then the first ASK_TO_JOIN_MAX_DUNGEONS of those NAMES, so an activity
+---     left out does not take a place.
+--- `groupActivityIDs` is the readable list the players list drew the row with
+--- (core/listpanel.lua reads it through LFGF.Readable), or nil. Neither it nor
+--- the ticks are changed.
+local function GroupActivityNames(groupActivityIDs)
+	if groupActivityIDs == nil then
+		return nil
+	end
+
+	local chosen = {}
+	local ticked = TickedActivityIDs()
+	if ticked ~= nil then
+		local isTicked = {}
+		for _, activityID in ipairs(ticked) do
+			isTicked[activityID] = true
+		end
+		for _, activityID in ipairs(groupActivityIDs) do
+			if isTicked[activityID] then
+				table.insert(chosen, activityID)
+			end
+		end
+	end
+	if #chosen == 0 then
+		chosen = groupActivityIDs
+	end
+
+	local names, englishNames = ActivityNames(chosen)
+	if names == nil then
+		return nil
+	end
+	for index = #names, ASK_TO_JOIN_MAX_DUNGEONS + 1, -1 do
+		names[index] = nil
+		englishNames[index] = nil
+	end
+	return names, englishNames
 end
 
 --- The whisper Ask to Join sends, or nil when it should open a whisper box
@@ -669,10 +951,19 @@ end
 --- read now, not when the window opened. "" in the same way, leaving the same
 --- double space where the player typed it.
 ---
+--- %dungeon% AND %dungeon_en% ARE THE GROUP'S ACTIVITIES (GroupActivityNames
+--- above): `groupActivityIDs`, the readable list the players list drew the
+--- group's row with, or nil. With nothing to name -- a Quests & Zones group,
+--- an activity the game does not describe, no list -- both become "" and the
+--- rest is sent, as for %talents% and %role%, by the author's decision. No
+--- leadership is asked: anyone may ask to join a group.
+---
 --- REPLACED AS PLAIN TEXT: the patterns are the literal tokens, and the
 --- replacement goes through a function so nothing in it is read as a capture
---- reference -- any other % the player typed is left exactly as it is.
-function LFGF.AskToJoinMessage()
+--- reference -- any other % the player typed is left exactly as it is. The
+--- dungeons go in LAST, so a dungeon's name is never searched for another
+--- placeholder.
+function LFGF.AskToJoinMessage(groupActivityIDs)
 	if not LFGF.SavedSetting("askToJoinAutoWhisper") then
 		return nil
 	end
@@ -695,30 +986,18 @@ function LFGF.AskToJoinMessage()
 	message = message:gsub("%%talents%%", function() return talents end)
 	local roles = RoleWords()
 	message = message:gsub("%%role%%", function() return roles end)
-	return message
+	local names, englishNames = GroupActivityNames(groupActivityIDs)
+	return FillDungeons(message, names, englishNames)
 end
 
--- THE INVITE WHISPER, since 0.12.0-dev.1 (.claude/rules/invite-whisper.md).
--- The players list's invite button invites a solo player and then whispers
--- them this, with %dungeon% filled in from the player's OWN listing -- or,
--- since 0.15.0-dev.1, with no listing, from the activities ticked in the
--- filter panel's activity dropdown (all of them, as for a listing). Saved per
--- character as inviteMessage, the checkbox account-wide as inviteAutoWhisper;
--- the default is with the key in core/db.lua.
-
--- Where the activity dropdown's selection comes from: a function answering
--- the ticked activity IDs, or nil. core/window.lua hands it over when it
--- builds the two columns (BuildContentPanels), the filter panel's
--- SelectedActivityIDs, so neither panel learns of the other -- the list
--- panel's invite button only ever asks LFGF.InviteWhisperMessage(). Before
--- the window is built there is no source, and nothing counts as ticked.
-local inviteActivitySource
-
---- Hand over the activity dropdown's selection for the invite whisper.
---- `source` is a function answering a list of activity IDs (or nil).
-function LFGF.SetInviteActivitySource(source)
-	inviteActivitySource = source
-end
+-- THE INVITE WHISPER (.claude/rules/invite-whisper.md). The players list's
+-- invite button invites a solo player and then whispers them this, with
+-- %dungeon% filled in from the player's OWN listing -- or, with no listing,
+-- from the activities ticked in the filter panel's activity dropdown (all of
+-- them, as for a listing). %dungeon_en% is the same with English dungeon and
+-- raid names (.claude/rules/dungeon-en-placeholder.md). Saved per character as
+-- inviteMessage, the checkbox account-wide as inviteAutoWhisper; the default
+-- is with the key in core/db.lua.
 
 --- Does the player's listing count for %dungeon%? Only a listing the player
 --- LEADS: their own, while in no group, or their group's, as its leader. Not
@@ -732,6 +1011,11 @@ end
 --- a secret boolean from addon code errors. Role Check fails the other way
 --- (core/filterpanel.lua, CanStartRoleCheck), because there the worst case is
 --- the server's own refusal; here it is a whisper to a stranger.
+---
+--- PUBLISHED for the players list's Delist x (core/listpanel.lua), which
+--- Blizzard shows by the same rule (Browse.lua:916). Failing closed costs that
+--- x little: a leader the client will not answer about delists on Blizzard's
+--- own tab.
 local function LeadsOwnListing()
 	local inGroup = IsInGroup()
 	if not canaccessvalue(inGroup) then
@@ -743,49 +1027,10 @@ local function LeadsOwnListing()
 	local leader = UnitIsGroupLeader("player")
 	return canaccessvalue(leader) and leader == true
 end
+LFGF.LeadsOwnListing = LeadsOwnListing
 
---- The names of these activities, in Blizzard's order, or nil. Shared by the
---- listing and the activity dropdown, so the two name a dungeon the same way
---- and in the same order.
----
---- THE ORDER IS BLIZZARD'S, the one its Listing tab draws a listing in
---- (Blizzard_LFGVanilla_Listing.lua:1219-1222): groups by their orderIndex,
---- then name; activities within a group the same way
---- (Blizzard_LFGVanilla_ParentFrame.lua:187-256). Those helpers live in the
---- LoadOnDemand Group Finder; a players-list row cannot exist without it, so
---- their absence is a belt, answered with nil.
----
---- THE NAME IS THE ONE THE LIST SHOWS: LFGUtil_GetActivityInfoName, the short
---- name when there is one (:282-285), as core/listpanel.lua's rows do. An
---- activity the client has no info for is left out (GetActivityInfoTable
---- MayReturnNothing, :184-198; Blizzard's organiser skips it too, :243).
-local function ActivityNames(activityIDs)
-	if type(LFGUtil_OrganizeActivitiesByActivityGroup) ~= "function"
-		or type(LFGUtil_SortActivityGroupIDs) ~= "function" then
-		return nil
-	end
-
-	local organized = LFGUtil_OrganizeActivitiesByActivityGroup(activityIDs)
-	local groupIDs = {}
-	for groupID in pairs(organized) do
-		table.insert(groupIDs, groupID)
-	end
-	LFGUtil_SortActivityGroupIDs(groupIDs)
-
-	local names = {}
-	for _, groupID in ipairs(groupIDs) do
-		for _, activityID in ipairs(organized[groupID]) do
-			local activityInfo = C_LFGList.GetActivityInfoTable(activityID)
-			local name = activityInfo and LFGUtil_GetActivityInfoName(activityInfo)
-			if type(name) == "string" and name ~= "" then
-				table.insert(names, name)
-			end
-		end
-	end
-	return #names > 0 and names or nil
-end
-
---- The names of the listing's activities, or nil.
+--- The names of the listing's activities, or nil; and their English names
+--- (ActivityNames).
 ---
 --- GetActiveEntryInfo is SecretInChatMessagingLockdown and MayReturnNothing
 --- (LFGListInfoDocumentation.lua:139-148), but its activityIDs field is
@@ -800,7 +1045,8 @@ local function ListingActivityNames(entry)
 end
 
 --- The names of the activities ticked in the activity dropdown, or nil when
---- none is ticked or none of them has a name.
+--- none is ticked or none of them has a name; and their English names
+--- (ActivityNames).
 ---
 --- EVERY TICKED ACTIVITY IS NAMED, the same as a listing's: no limit of its
 --- own (0.15.0-dev.1 ignored more than 3; removed in 0.15.0-dev.2 by the
@@ -813,10 +1059,10 @@ end
 --- Nothing read is secret: the IDs are the addon's own, and
 --- GetActivityInfoTable's returns carry no secret flag.
 local function DropdownActivityNames()
-	local activityIDs = inviteActivitySource and inviteActivitySource()
+	local activityIDs = TickedActivityIDs()
 	-- Nothing ticked needs no check of its own: ActivityNames answers nil for
 	-- an empty list.
-	if type(activityIDs) ~= "table" then
+	if activityIDs == nil then
 		return nil
 	end
 	return ActivityNames(activityIDs)
@@ -837,9 +1083,12 @@ end
 ---     the activities ticked in the activity dropdown, every one of them
 ---     (DropdownActivityNames); nil when nothing is ticked;
 ---   * nil, whatever the message says, %dungeon% or not, when neither names
----     a dungeon;
----   * %dungeon% becomes the names, all of them, joined; it is the only
----     placeholder. Replaced as plain text, like AskToJoinMessage's;
+---     a dungeon. A Quests & Zones zone is never named (ActivityNames), so a
+---     Quests & Zones listing, or ticked zones alone, only invites;
+---   * %dungeon% becomes the names, all of them, joined, and %dungeon_en% the
+---     same names in English (ActivityNames; the author's rules, 2026-11-16).
+---     The only two placeholders, filled in by FillDungeons, as Ask to Join's
+---     are;
 ---   * NO LENGTH CAP, by the author's decision (2026-10-12), like Ask to Join.
 ---     Until 0.21.0-dev.6 a result over 255 bytes (Blizzard's chat box,
 ---     visibleBytes="255", Blizzard_ChatFrameBase/Mainline/ChatFrameEditBox
@@ -863,19 +1112,16 @@ function LFGF.InviteWhisperMessage()
 		return nil
 	end
 	local entry = C_LFGList.GetActiveEntryInfo()
-	local names
+	local names, englishNames
 	if entry then
-		names = ListingActivityNames(entry)
+		names, englishNames = ListingActivityNames(entry)
 	else
-		names = DropdownActivityNames()
+		names, englishNames = DropdownActivityNames()
 	end
 	if names == nil then
 		return nil
 	end
-
-	local dungeon = JoinNames(names)
-	local message = template:gsub("%%dungeon%%", function() return dungeon end)
-	return message
+	return FillDungeons(template, names, englishNames)
 end
 
 -- The slash command, in ONE place. core/slash.lua registers with it and the
@@ -883,7 +1129,7 @@ end
 -- something nobody can type is not a state this addon can reach. Published
 -- here rather than in slash.lua because main.lua loads first (LFGForever.toc)
 -- and this file is where the shared constants live.
-LFGF.SLASH_COMMAND = "/wildgroups"
+LFGF.SLASH_COMMAND = "/lfg"
 
 
 -------------------------------------------------------
@@ -939,6 +1185,212 @@ function LFGF.ReadableNumbers(...)
 		end
 	end
 	return ...
+end
+
+-------------------------------------------------------
+---------- Player ratings
+-------------------------------------------------------
+-- ONE KEY PER PLAYER, whatever list the name came from: the Player ratings tab
+-- saves by it (core/playerratings.lua), and the player listings are to look it
+-- up. The rules are the forever_notes skill's (assets/notes/NoteKey.lua,
+-- FromName): a Forever character is "Firstname Surname", the parts joined by a
+-- space, with no realms (LuaEnum.lua:9530-9534), and the same player also
+-- arrives in the link form "Firstname-Surname" (ChatFrameEditBox.lua:84-85).
+-- .claude/rules/player-ratings.md
+
+--- The key for a player's name: its ends trimmed, every run of spaces made
+--- one, and the link form "Firstname-Surname" folded into "Firstname Surname".
+--- Nil for no name, an empty one, or one that cannot be read: a hidden name is
+--- never a table key.
+---
+--- NO TYPE TEST AFTER THE READ. A name an API answers is a string, and the
+--- harness's secret is a table, so string.gsub errors on it if the guard ever
+--- goes (patterns-taint.md, A Type Check Can Hide A Missing Secret Guard).
+function LFGF.PlayerKey(name)
+	name = LFGF.Readable(name, nil)
+	if name == nil then
+		return nil
+	end
+	name = (string.gsub(name, "%s+", " "))
+	name = (string.gsub(name, "^ ", ""))
+	name = (string.gsub(name, " $", ""))
+	if name == "" then
+		return nil
+	end
+	if not string.find(name, " ", 1, true) then
+		local first, surname = string.match(name, "^([^%-]+)%-([^%-]+)$")
+		if first then
+			return first .. " " .. surname
+		end
+	end
+	return name
+end
+
+local function IsRating(rating)
+	return rating == 1 or rating == 2 or rating == 3
+end
+
+--- A player's rating, 1, 2 or 3 stars, or nil when nobody rated them. `key` is
+--- LFGF.PlayerKey's. Anything else on disk (a hand edit, another addon) reads
+--- as not rated.
+function LFGF.PlayerRating(key)
+	if key == nil then
+		return nil
+	end
+	local ratings = LFGF.SavedValue("playerRatings")
+	if type(ratings) ~= "table" then
+		return nil
+	end
+	local record = ratings[key]
+	if type(record) ~= "table" or not IsRating(record.rating) then
+		return nil
+	end
+	return record.rating
+end
+
+--- Save `rating`, 1, 2 or 3 stars, for the player `key` (LFGF.PlayerKey's),
+--- with their GUID beside it when it can be read, and the server time.
+--- Answers whether it saved: false, saving nothing, for no key or any other
+--- rating. The stars only change a rating; Clear player rating clears one, by
+--- name (LFGF.ClearPlayerRating).
+---
+--- THE GUID IS KEPT, NEVER THE KEY: the player listings carry no GUID
+--- (LfgSearchResultPlayerInfo, LFGListInfoDocumentation.lua:1013-1027), so a
+--- name is what every list can look up.
+function LFGF.SetPlayerRating(key, rating, guid)
+	if key == nil or not IsRating(rating) then
+		return false
+	end
+	local ratings = LFGF.SavedValue("playerRatings")
+	if type(ratings) ~= "table" then
+		ratings = {}
+	end
+	ratings[key] = { rating = rating, guid = LFGF.Readable(guid, nil), time = GetServerTime() }
+	LFGF.SaveValue("playerRatings", ratings)
+	EventRegistry:TriggerEvent(LFGF.EVENT_PLAYER_RATING_CHANGED, key, rating)
+	return true
+end
+
+--- Clear the saved rating of the player `key` (LFGF.PlayerKey's), exactly that
+--- key: case is kept, so "water boi" is not "Water Boi". Answers whether a
+--- rating was cleared: false, changing nothing, for no key, a player nobody
+--- rated, or a record on disk that is not a rating (LFGF.PlayerRating's rule).
+--- The record goes entirely; rating the player again starts afresh.
+function LFGF.ClearPlayerRating(key)
+	if LFGF.PlayerRating(key) == nil then
+		return false
+	end
+	local ratings = LFGF.SavedValue("playerRatings")
+	ratings[key] = nil
+	LFGF.SaveValue("playerRatings", ratings)
+	EventRegistry:TriggerEvent(LFGF.EVENT_PLAYER_RATING_CHANGED, key, nil)
+	return true
+end
+
+--- Raised after a rating is saved (LFGF.SetPlayerRating) or cleared
+--- (LFGF.ClearPlayerRating), with (key, rating), the rating nil for a clear.
+--- The players list, the whisper log and the Player ratings tab listen, each
+--- with itself as the owner, and redraw their marks and stars in place.
+LFGF.EVENT_PLAYER_RATING_CHANGED = "LFGForever.PlayerRatingChanged"
+
+--- Raised by core/recentparty.lua each time its list of the last five party
+--- members changes. The Player ratings tab listens, with itself as the owner,
+--- and draws its list again while it is shown.
+LFGF.EVENT_RECENT_PARTY_MEMBERS_CHANGED = "LFGForever.RecentPartyMembersChanged"
+
+-------------------------------------------------------
+---------- The rating marks in the lists (Phase 3)
+-------------------------------------------------------
+-- THE AUTHOR'S DECISIONS (2026-11-13): a rated player's row in the players
+-- list (a solo player, a group by its leader) and in the whisper log gets a
+-- 2 px strip in the rating's colour over the left edge of its band; the whisper
+-- log's tooltip gets the rating's line too. .claude/rules/player-ratings.md
+--
+-- 2 PX IS BLIZZARD'S OWN WIDTH: its Event Scheduler draws a 2 px solid line down
+-- the left edge of its rows (Mainline/EventScheduler.xml:96-106), the nearest
+-- thing to a strip on a row in Blizzard's UI. Nothing of Blizzard's marks a
+-- row's status with one.
+local RATING_STRIP_WIDTH = 2
+-- Where both lists' rows start their band: the players list's template
+-- (Blizzard_LFGVanilla_Browse.xml:214-219, TOPLEFT 3, -2 / BOTTOMRIGHT -3, 0) and
+-- the shared player row, which copies it (core/playerrow.lua).
+local BAND_INSET_X, BAND_INSET_TOP = 3, -2
+-- Blizzard's own silver, the |cffc0c0c0 its Group Finder writes its "Silver
+-- Tank" rank in (LFG_LIST_PROVING_TANK_SILVER, GlobalStrings/enUS.lua).
+local SILVER = 192 / 255
+-- Blizzard's own dim green, the |cff40c040 its Wardrobe writes a set in progress
+-- in (Blizzard_Collections/Shared/Blizzard_Wardrobe_Sets.lua) and its Group
+-- Finder the dash of "Pending" (LFG_LIST_PENDING, GlobalStrings/enUS.lua):
+-- DIM_GREEN_FONT_COLOR's value (vscode-wow-api GlobalColors.lua). As a number,
+-- because no Lua file of this client reads that global. Its green is the
+-- silver's brightness, so the three marks look alike in strength.
+local DIM_GREEN_RED_BLUE, DIM_GREEN_GREEN = 64 / 255, 192 / 255
+
+--- The colour a rating is marked in, as r, g, b: 1 star RED_FONT_COLOR, 2
+--- Blizzard's silver, 3 Blizzard's dim green (player-ratings.md). Nothing for
+--- anything else. RED_FONT_COLOR is generated at load from the client's colour
+--- database, so it is read here, at call time.
+function LFGF.PlayerRatingRGB(rating)
+	if rating == 1 then
+		return RED_FONT_COLOR:GetRGB()
+	elseif rating == 2 then
+		return SILVER, SILVER, SILVER
+	elseif rating == 3 then
+		return DIM_GREEN_RED_BLUE, DIM_GREEN_GREEN, DIM_GREEN_RED_BLUE
+	end
+end
+
+--- The rating to MARK a player with: their saved rating while the Player
+--- ratings setting is on, by LFGF.PlayerKey (so the link form and a hidden name
+--- are handled there), and nothing otherwise. The setting off hides every mark
+--- and keeps the ratings (decision 7).
+function LFGF.PlayerRatingFor(name)
+	if not LFGF.ShowPlayerRatings() then
+		return nil
+	end
+	return LFGF.PlayerRating(LFGF.PlayerKey(name))
+end
+
+--- A row's rating strip: a white colour texture tinted per rating, in the
+--- BORDER layer, so over the band (BACKGROUND) and under the text and the hover
+--- bar. The band's own height, its first 2 px. Starts hidden.
+function LFGF.CreateRatingStrip(row)
+	local strip = row:CreateTexture(nil, "BORDER")
+	strip:SetColorTexture(1, 1, 1)
+	strip:SetWidth(RATING_STRIP_WIDTH)
+	strip:SetPoint("TOPLEFT", row, "TOPLEFT", BAND_INSET_X, BAND_INSET_TOP)
+	strip:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", BAND_INSET_X, 0)
+	strip:Hide()
+	return strip
+end
+
+--- Show the strip in `rating`'s colour (1, 2 or 3 stars), or hide it for nil.
+--- Written both ways on every call: rows are pooled.
+function LFGF.PaintRatingStrip(strip, rating)
+	if rating == nil then
+		strip:Hide()
+		return
+	end
+	strip:SetVertexColor(LFGF.PlayerRatingRGB(rating))
+	strip:Show()
+end
+
+--- Show the strip for `name`'s rating (LFGF.PlayerRatingFor), or hide it.
+function LFGF.ShowRatingStrip(strip, name)
+	LFGF.PaintRatingStrip(strip, LFGF.PlayerRatingFor(name))
+end
+
+--- The tooltip line for `name`'s rating, and its colour: the stars tooltip's own
+--- line for that rating ("2 stars - I'm fine grouping with this player"), as
+--- text, r, g, b. Nothing for someone not marked.
+function LFGF.PlayerRatingLine(name)
+	local rating = LFGF.PlayerRatingFor(name)
+	if rating == nil then
+		return nil
+	end
+	local lines = { L.PLAYER_RATING_ONE_STAR_LINE, L.PLAYER_RATING_TWO_STARS_LINE,
+		L.PLAYER_RATING_THREE_STARS_LINE }
+	return lines[rating], LFGF.PlayerRatingRGB(rating)
 end
 
 -- Blizzard's own table is a FILE-LOCAL in Browse.lua:12-25 -- not a global, so
@@ -1029,9 +1481,20 @@ end
 ---------- Lists and text
 -------------------------------------------------------
 
+--- A name, or any text a player typed, as a font string should be given it:
+--- every | doubled, because a font string reads | as the start of an escape
+--- sequence (patterns-ui.md, "| In A FontString Needs Doubling"). What is saved
+--- stays as typed.
+function LFGF.ShownName(name)
+	return (string.gsub(name, "|", "||"))
+end
+
 -- The list's place in its parent: 4 in on every side, with a 22 gutter on the
 -- right for the scroll bar, which sits 4 beside the list.
 local SCROLL_LIST_INSET = 4
+-- Published for the players list's room above it in Compact mode
+-- (panel:ReserveTop, core/listpanel.lua), counted from this same inset.
+LFGF.SCROLL_LIST_INSET = SCROLL_LIST_INSET
 local SCROLL_LIST_GUTTER = 22
 local SCROLL_BAR_GAP = 4
 -- The empty notice keeps this far in from each side of the list.
@@ -1118,8 +1581,8 @@ end
 ---------- Row action buttons
 -------------------------------------------------------
 -- ONE LOCK, TWO LISTS. core/listpanel.lua puts an invite and an ask-to-join on
--- a search result as icon buttons; core/whisperlog.lua puts Invite and Location
--- under an incoming whisper as text links (CreateRowActionLink, below). Sharing
+-- a search result as icon buttons; core/whisperlog.lua puts Invite under an
+-- incoming whisper as a text link (CreateRowActionLink, below). Sharing
 -- the SHAPE is tidiness. Sharing the COOLDOWN is correctness: two copies would
 -- be two independent locks, and the property worth having is that one action
 -- paces every control the player can see, wherever it sits and however it is
@@ -1184,12 +1647,20 @@ local actionsLocked = false
 --- lock applied only at click time would be undone by the next refresh.
 ---
 --- A LINK needs only the first line: its disabled font object IS its greying
---- (see CreateRowActionLink). Only the icon buttons carry an Icon to dim.
+--- (see CreateRowActionLink). Only the icon buttons carry an Icon to dim, and
+--- Ask to Join also a Check (core/listpanel.lua), dimmed with it.
+local function DimIcon(texture)
+	texture:SetDesaturated(actionsLocked)
+	texture:SetAlpha(actionsLocked and DISABLED_ICON_ALPHA or 1)
+end
+
 function LFGF.ApplyActionLockTo(button)
 	button:SetEnabled(not actionsLocked)
 	if button.Icon then
-		button.Icon:SetDesaturated(actionsLocked)
-		button.Icon:SetAlpha(actionsLocked and DISABLED_ICON_ALPHA or 1)
+		DimIcon(button.Icon)
+	end
+	if button.Check then
+		DimIcon(button.Check)
 	end
 end
 
@@ -1298,8 +1769,8 @@ end
 --- 128, :142); gold, not red, which Blizzard keeps for errors and lockouts.
 --- GameTooltip_SetTitle clears the lines first, so each call starts afresh.
 ---
---- Used by every "why is this off" tooltip (Role Check, Save new filter, the
---- save popup's Okay) and by a collapsed filter section's warning.
+--- Used by every "why is this off" tooltip (Role Check, Save new filter, a
+--- popup's Okay) and by a collapsed filter section's warning.
 function LFGF.ShowTooltip(owner, title, text)
 	GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
 	GameTooltip_SetTitle(GameTooltip, title)
@@ -1370,8 +1841,8 @@ function LFGF.CreateRowActionLink(parent, label)
 end
 
 -- REMOVED 2026-09-22: the restriction guard (LFGF.ProtectedActionsAllowed /
--- ProtectedActionBlocker). Why, at the one call it guarded: RequestSearch in
--- core/filterpanel.lua; history in .claude/rules/groupfinder-window.md.
+-- ProtectedActionBlocker). Why, at the one call it guarded: RequestSearch, now in
+-- core/filterpanel_search.lua; history in .claude/rules/groupfinder-window.md.
 
 -------------------------------------------------------
 ---------- The load greeting
@@ -1384,7 +1855,7 @@ end
 -- listing can answer -- which is exactly how two silent non-updates were
 -- diagnosed during development.
 --
--- An earlier greeting said "Hello from LFG Forever!" and was removed for being
+-- An earlier greeting said "Hello from WildGroups!" and was removed for being
 -- noise once the addon had a window of its own. The difference is that this
 -- one carries what a tester and a bug report both need: which build, and how
 -- to open it.
@@ -1410,7 +1881,8 @@ end
 -- isLoaded = false (we are still *loading*), so this takes the register branch
 -- and fires on our own ADDON_LOADED.
 EventUtil.ContinueOnAddOnLoaded(addonName, function()
-	local version = LFGF.MODULE_VERSION or C_AddOns.GetAddOnMetadata(addonName, "Version")
+	local version = C_AddOns.GetAddOnMetadata(addonName, "X-WildGroups-Version")
+		or C_AddOns.GetAddOnMetadata(addonName, "Version")
 
 	-- print() is the FrameXML global from Blizzard_PrintHandler.lua:93; it
 	-- routes through securecall to the default chat frame.

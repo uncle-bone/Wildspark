@@ -1,1 +1,412 @@
+WildSpark 2.2.79 (stable)
+- Update WildInfo to QuestDropRates 1.4.15 data (833 items / 1,619 creature rates) and QuestieDB Forever 1.1.11.
+- Update WildGroups to 2.7.0 role-availability filtering while retaining WildSpark branding and no automatic panel opening after LFG listings.
+- Update embedded auxForever to 0.10.0.1, including inventory and shopping search features, with WildSpark's custom auction-house loading and UI suppression.
+- Preserve the current Everloot crowd snapshot (2026-12-03); its API rate-limited this refresh attempt.
+- Fix WildAuctions orphaned Shopping List empty-state UI from appearing over the game screen when the tab has no parent. Package checks passed; live in-game behavior was not tested.
 
+WildSpark 2.2.78 (stable)
+- Update WildInfo's bundled QuestDB to 0.2.1 and QuestieDB Forever to 1.1.10, including newer Forever quest rewards/objectives and quest, NPC, item, and spawn corrections.
+- Refresh ForeverDB drop data from QuestDropRates 1.4.10: 764 quest items / 1,469 numeric creature rates, including 16 newly measured drops and 284 rate updates.
+- Refresh the Everloot crowd snapshot to 2,241 public NPC/item rates (2026-12-03), used only when WildInfo has no numeric sourced rate.
+- Packaging checks passed. QuestDB/QuestieDB spawn locations are data locations, not verified Forever respawn timers; live-client behavior was not tested.
+
+WildSpark 2.2.77 (stable)
+- Update WildFire Kit to Camping Kit 1.12.0 with cross-layer camp search, temporary lookup responders, Happy Camper camp relaying over existing zone sharing, and the redesigned reminder controls.
+- Keep the WildFire Settings title, WildSpark icons, and optional external camp reports off by default.
+- Packaging checks passed; live-client behavior was not tested.
+
+WildSpark 2.2.76 (stable)
+- Fix the auction-house UI loader lookup to use WildSpark's private WildAuctions compatibility table instead of a nonexistent global.
+- Preserve the first-open hook ordering that prevents Blizzard's AH window from appearing alongside WildAuctions.
+- Packaging checks passed in GitHub Actions; live game behavior was not tested.
+
+WildSpark 2.2.75 (stable)
+- Refresh WildInfo ForeverDB rates to 751 quest items / 1,438 creature-item rates; refresh Everloot crowd data to 1,948 public NPC/item rates (snapshot 2026-12-01).
+- Package QuestieDB Forever 1.1.7 with updated quest, NPC, item, and spawn data.
+- Load Blizzard Auction House before WildAuctions installs its suppression hook, preventing both windows opening on first use.
+- Packaging checks passed; live in-game behavior was not tested.
+
+WildSpark 2.2.74 (stable)
+- Integrate ForeverLootRollMover 1.3.4 as WildRolls with author permission. Add the full Edit Mode previews and positioning controls, received-item alert positioning, vote counts, stack direction, scale/spacing, preview count, gamepad roll support, and safe Alt-drag behavior while keeping Blizzard's real roll buttons and alerts.
+- Translate the Wild Rolls module labels and expose its feature settings in the WildSpark menu.
+- Stop WildGroups from automatically opening its panel and closing Blizzard's group finder after the player creates or updates an LFG listing.
+- Package/workflow checks passed; live in-game behavior was not tested.
+
+WildSpark 2.2.73 (stable)
+- Fix WildGroups startup by initializing its namespace before locale/core files load; keep its adapter after core initialization.
+- Add release checks for the namespace initializer and its TOC ordering. Live-client behavior was not tested.
+
+WildSpark 2.2.72 (stable)
+- Update WildFire Kit to 1.11.2 with paced, combat-safe channel maintenance and filtered join/leave notices. Keep WildSpark's own artwork, WildFire Settings title, and optional Happy Camper defaults.
+- Update WildGroups to upstream 2.6.0, including compact mode, listing notes, and in-place whisper locations; retain WildSpark branding and module controls.
+- Package QuestDB 0.2.0 and QuestieDB Forever 1.1.6; update WildInfo's database provenance notice.
+- Packaging workflow checks pass; live-client behavior was not tested.
+
+WildSpark 2.2.71 (stable)
+- Change the embedded camping settings-window title to "WildFire Settings"; other kit naming and stored settings are unchanged.
+
+WildSpark 2.2.70 (stable)
+- Update the embedded WildFire Kit to 1.11.1, including stale zone-channel cleanup, direct weapon-stone actions, and the updated settings window. Preserve WildSpark's artwork, Happy Camper opt-out defaults, built-in channel ordering protections, and retired WildLayer-channel cleanup.
+- Update WildGroups to upstream 2.5.0. Add dungeon/raid favorites, preserve account filters through the per-character settings migration, open on the player's own LFG listing, and include upstream protected-action fixes.
+- Update the embedded-module version metadata and load order. Package and workflow checks passed; live in-game behavior was not tested.
+
+WildSpark 2.2.69 (stable)
+- Remove WildLayer and its layer-hop tools from the active addon; preserve the complete licensed module source in archive/WildLayer.
+- Remove the Leash Timer from the active addon and preserve its code and license in archive/WildLeashTimer. WildInfo respawn tracking now listens through WildSpark's existing core-owned nameplate and world-entry events.
+- Turn off the optional Happy Camper channel listener by default and migrate existing saves once; WildSpark's per-zone Camping Kit channel remains for its own sharing.
+- Wait for built-in game channels before joining WildSpark camping channels so they cannot take earlier channel slots. Defer leaving managed channels while combat lockdown is active.
+- Remove leftover WildLayer `layer…` channel joins once, after the game's own channels appear.
+- Package and release workflow checks passed. Live in-game behavior was not verified.
+
+WildSpark 2.2.68 (preview)
+- Add fallback hooks for the six GameTooltip aura methods, so caster details can also appear when the Forever tooltip processor does not report a UnitAura callback.
+- Restrict method-based caster lookup to the player's own aura and expose installed-method, method-call, and callback counts in `/wildbuffs caster status`.
+- Package checks passed locally; the client's new method/callback counters need in-game confirmation.
+
+WildSpark 2.2.67 (preview)
+- Retry installing WildBuffs caster tooltip details at login, world entry, and addon load, so it can hook after the Forever tooltip APIs are available.
+- Add hook and callback counters to `/wildbuffs caster status` to distinguish a missing hook from unsupported tooltip data.
+- Package checks passed locally. The client previously showed cached caster data but no tooltip callbacks; behavior needs another live-client check.
+
+WildSpark 2.2.66 (preview)
+- Integrate NewBuffWhoDis v1.0.0 as WildBuffs caster details. Hovering over an active buff shows its caster when the Forever client exposes or the module has cached the identity; commands now live under `/wildbuffs caster`.
+- Preserve DairyManilow's MIT copyright and license notice in the integrated module. No standalone NewBuffWhoDis addon folder or slash-command namespace is loaded.
+- Package checks passed locally; tooltip behavior still needs live-client verification.
+
+WildSpark 2.2.65 (preview)
+- Fix a fallback that could attach WildSpark to an unrelated visible game object such as a chair or mailbox. The fallback now requires a confirmed match with the current soft-interaction target and otherwise fails closed.
+- Keep the 2.2.64 soft-target pause for living units to reduce targetless spells selecting nearby NPCs.
+- Package checks passed locally. The client screenshot confirms the symptom can recur; this correction needs another live-client check.
+
+WildSpark 2.2.64 (preview)
+- Pause Blizzard soft-interaction targeting when WildSpark detects a living unit as the candidate, reducing the chance that targetless spells are redirected to nearby NPCs. Resume after moving four yards; the interact key may be unavailable on living units while paused.
+- Restore the original GameObject interaction-icon CVar when WildSpark closes its interaction display gate, instead of leaving the object icon enabled.
+- Bindings.xml is unchanged. Source and ZIP checks passed locally; behavior and combat CVar handling still need live-client verification.
+
+WildSpark 2.2.63 — Stable release
+- Add Forever Minimap Target's Target and Focus tracking options to WildMaps and the Blizzard minimap tracking menu.
+- Save tracking choices per character and restore them after loading screens. Target tracking defaults on; Focus follows the current game setting until changed.
+- Adapted from Forever Minimap Target v1.0.1 by Ashtar Senior under GPL-3.0-or-later; source attribution and full license are included.
+- Live in-game minimap tracking was not validated.
+
+WildSpark 2.2.62 (preview)
+- Keep WildBuffs from rejecting flagged friendly targets inside battlegrounds and arenas when the player PvP flag is delayed or unavailable. Preserve its open-world PvE flag safety check.
+- Package contents checked locally; in-game PvP targeting was not verified.
+
+WildSpark 2.2.61 (preview)
+- Restore and load WildMaps Core/Engine.lua, the live minimap-lens runtime; the atlas remains removed.
+- Fix the nil WildMapsUI error when initializing the magnifier button.
+- Package contents checked locally; live-client behavior was not tested.
+
+WildSpark 2.2.60 (preview)
+- Remove WildGear from the active addon, menu and package; preserve its complete source on the GitHub archive branch.
+- Keep the integrated WildMaps minimap lens and its settings tab; remove the dungeon atlas, its data and tiles from the active addon. The full WildMaps snapshot remains archived on GitHub.
+- Package structure checked locally; live in-game behavior was not tested.
+
+WildSpark 2.2.59
+- Fix WildGear settings opening: remove the stale update call for the removed standalone minimap-button switch and correct the switch panel height.
+- Keep WildGear's settings controls usable in the integrated WildSpark module without a separate minimap button.
+
+WildSpark 2.2.58
+- Add a searchable WildGear enhancement guide with all 178 researched Forever permanent enchant recipes, showing slot, materials, formula and Enchanting skill thresholds.
+- Add level-filtered reference lists for all 22 Forever stones and oils and 21 catalogued item modifications, plus scoped ranged-weapon upgrades.
+- Add the guide button to WildSpark's WildGear module page; no separate addon or command is required.
+- Reference data comes from current Forever catalogs and was not validated in the live game client.
+
+WildSpark 2.2.57
+- Integrate ForeverLevelingBiS 1.3.5 as WildGear in WildSpark's module tab and private module namespace.
+- Include gear scoring, item/quest/dungeon/crafting lists, comparisons, wishlists, bag marks, and character-panel features.
+- Migrate the existing ForeverLevelingBiS saved data to WildGearDB when available; do not load a second addon folder.
+- Live client loading and gameplay behavior have not been validated.
+
+WildSpark 2.2.55
+- Add a separate movable, resizable WildMaps dungeon atlas with full dungeon floor maps, wheel zoom, map panning, floor selection, approximate boss markers, live player coordinates when supplied by the client, and personal map markers.
+- Keep the existing minimap lens independent from the dungeon atlas; neither feature opens the Blizzard World Map.
+- Bundle attributed map tiles, dungeon/floor data, boss point data, and the upstream map license and credits.
+- Add a WildMaps settings-page button to open the dungeon atlas.
+- Pause WildBuffs scanning in sanctuary zones as well as rested areas, add a defensive scan-loop guard, and refresh the pause state on zone and indoor transitions.
+
+WildSpark 2.2.54
+- Lower the WildSpark leash/proc timer frame from HIGH to MEDIUM strata so it stays beneath standard dialogs, including the Auction House and WoW Settings.
+- Package workflow verification passed; live-client overlay ordering was not available for verification.
+
+WildSpark 2.2.53
+- Load WildInfo's missing Respawn.lua module so local and shared spawn estimates can appear in creature tooltips.
+- Add release-package checks that require the respawn observer in both the TOC and ZIP.
+- Package workflow verification passed; live in-game timer display was not available for verification.
+
+WildSpark 2.2.52
+- Play a numeric battleground queue-pop sound kit for incoming WildGroups invites, with Blizzard's standard group-invite cue as a fallback.
+- Fix the silent invite sound caused by passing a text name to PlaySound instead of a numeric sound-kit ID.
+- Package workflow verification does not confirm live-client audio playback.
+
+WildSpark 2.2.51
+- Always show the WildMaps settings tab in the WildSpark menu, even if the module has not initialized yet.
+- Hold Ctrl and drag the WildMaps magnifier to reposition it around the minimap; its location is saved and reset from the WildMaps page.
+- Use a built-in Classic-era spyglass icon for the WildMaps tab and button.
+- GitHub Actions package validation passed; no live-client validation was available.
+
+WildSpark 2.2.50
+- Add WildMaps as an integrated module tab using the authorized Quantum Dungeon Tools Minimap Lens source, adapted to WildSpark settings and lifecycle.
+- Enlarge the live zone minimap in place with size and opacity controls, movable positioning, a lock option, and safe restoration when closed or leaving the world.
+- Keep the prior dungeon catalog WildMaps source and WildPvP source archived for possible future work.
+- Live in-game behavior was not validated.
+
+WildSpark 2.2.49
+- Remove WildMaps and WildPvP from the active addon package, TOC load list, and settings UI.
+- Archive their source trees, artwork, build scripts, licenses, and notices in the repository for future restoration.
+- Intended to reduce memory use; no live-client memory measurement is available.
+
+WildSpark 2.2.48
+- Update WildLayer to AutoLayer 1.9.16 with its zone-aware Forever layer requests and wrong-zone invitation handling.
+- Update WildFire Kit to 1.10 and rename the embedded folder to WildFireKitEmbedded while retaining WildSpark camp sharing.
+- Update WildGroups to 2.1.0, include player ratings/recent party/rate leavers, and make its tab and launchers follow the module switch.
+- Update WildAuctions to auxForever 0.8.2.1, including the corrected full-scan progress callback, crate tooltip control, and current sniper fee calculation.
+- Keep WildPvP bundled as a WildSpark module; Spy, battleground timers, intel, and enemy frames are limited to battlegrounds and arenas.
+- Keep WildMaps on its custom movable zone map, clip zoom to the viewport, and prevent zooming below the fitted full-map size.
+- Add local drop-rate estimates from observed looted corpses when no published rate is available; label the sample and estimate clearly.
+- Restore WildGroups chat notices for incoming/outgoing party and raid invites and guild invites; play the LFG ReadyCheck sound on incoming group invites.
+- Avoid registering the restricted combat-log event for WildInfo's local estimator.
+
+WildSpark 2.2.47-dev
+- Update WildLayer's Forever zone-aware request and wrong-zone group handling to match AutoLayer 1.9.16 while retaining WildSpark-specific fixes.
+- Update the included Spy Forever component to 1.3.8-forever20. The other supplied PvP components already match their current Forever releases.
+- Apply module switches immediately: disabling WildMaps closes and blocks its Zone Map, WildGroups alerts honor its switch, and WildLayer stops its chat filters and closes its request window.
+- Make disabling WildAuctions immediately restore Blizzard's auction-house window, stop its item tooltip additions and click shortcuts, and block its slash commands.
+
+WildSpark 2.2.46
+- Keep the module tab rail and WildMaps catalog inside clipped scroll areas so tab buttons no longer collide or escape their panel.
+- Combine the four supplied PvP sources into WildSpark as a WildPvP module with its own tab. Preserve author credits and license notices in the module.
+- Keep WildMaps inside its compact Zone Map; open it from WildSpark or with Shift+M, without opening or changing Blizzard's World Map.
+- Announce incoming and outgoing party/raid invitations from WildGroups and play the Blizzard group-invite sound.
+
+WildSpark 2.2.45
+- Add the missing WildMaps settings tab with an enable switch, selectable dungeon catalog, compact Zone Map toggle, and size control.
+- Fix compact Zone Map dragging so the drag handler receives its frame correctly.
+- Add a WildPvP settings tab and master switch. The four authorized feature integrations are bundled in WildSpark.
+
+WildSpark 2.2.44
+- Restored the integrated WildMaps dungeon catalog to the stable addon package.
+- Added a movable compact dungeon map with three size presets, zoom controls, map browsing, and floor selection.
+- PvP module remains planned for a later build.
+
+WildSpark 2.2.43
+- Fix WildGroups crashing when opening the group finder: the whisper-log source existed in the repository but was missing from the main TOC load list.
+- Add release packaging checks for the whisper-log manifest entry and packaged file.
+
+WildSpark 2.2.39
+- Remove the WildFishing loot alert module and its settings tab. It could only alert after the bobber was clicked and could not detect the fish-bite splash.
+
+WildSpark 2.2.38
+- Add a WildFishing module with a large visual reminder and optional sound when fishing loot opens after a recent Fishing cast.
+- State the client limitation clearly: addons cannot observe the bobber bite itself, so the alert appears after the bobber is clicked.
+
+WildSpark 2.2.37
+- Show quest-only drops only for active quests or eligible quest starters; hide unrelated faction and inactive-quest links.
+- Keep ordinary drops separately controlled and remove irrelevant quest names from their rows.
+
+WildSpark 2.2.36
+- Repair the packaged Menu.lua file encoding so the settings panel loads normally.
+
+WildSpark 2.2.35
+- Combine repeated drops by item so common loot such as Wool Cloth appears once, with related quests summarized.
+- Add separate default-on settings for quest drops and ordinary drops.
+- Limit the tooltip to eight unique drops and summarize any remaining items.
+- Embed QuestDB and QuestieDB files under WildSpark; the install ZIP now contains only the `WildSpark` addon folder.
+
+WildSpark 2.2.34
+- Fix embedded database TOC loading by skipping blank lines and stripping Windows carriage returns.
+
+WildSpark 2.2.32
+- Bundle QuestDB v0.1.0 for WoW Forever, automatically loaded with WildSpark.
+
+WildSpark 2.2.31
+- Add QuestDB integration for quest-objective item drop rates on creature tooltips. When QuestDB is installed, WildDrops checks active quest item objectives and shows the matching creature-specific chance; existing bundled rows remain available without QuestDB.
+
+WildSpark 2.2.30
+- Add the 10% quest-only Treshala's Pendant drop (item 5825) to Razorfen Handler (NPC 4530) while Mortality Wanes (quest 1142) is available, so WildDrops shows its chance on the tooltip.
+
+WildSpark 2.2.29
+- Replace the rare-only reference timers with Classic minimum/maximum respawn references for more than 7,000 ordinary NPC and rare creature IDs. Each reference is labeled Classic and unverified for WoW Forever; local and peer observations remain separate and take precedence.
+- Add a monthly GitHub refresh workflow for the generated NPC timer table.
+- Fix duplicate profession rows on minimap node tooltips, color the node name by the player's gather skill, and add a safe deferred SetWorldCursor fallback for UI skins such as EllesmereUI.
+
+WildSpark 2.2.28
+- Restore profession requirements on WildSpark's own minimap node icons. The tooltip reads the requirement from the marker, independent of Blizzard's native minimap hover callback.
+
+WildSpark 2.2.27
+- Remove the undefined tooltip rescan hook that caused repeated nil-call errors during Blizzard tooltip line construction. Keep native TooltipDataProcessor callbacks as the gathering tooltip path.
+
+WildSpark 2.2.26
+- Remove HookScript calls from tooltip setup for UI combinations that reject them on GameTooltip. Retain the native data callbacks, secure method hooks, and per-tooltip duplicate checks.
+
+WildSpark 2.2.25
+- Prevent duplicate gathering requirements with an immediate per-tooltip cache and visible-line checks. Watch AddLine-built updates while ignoring WildSpark's own inserted rows; hook GameTooltip, WorldMapTooltip, and MinimapTooltip.
+
+WildSpark 2.2.24
+- Deduplicate rank/profession lines against the visible tooltip. Handle MinimapMouseover, Unit, and Object post-calls, plus delayed rescans after SetText/SetOwner/SetWorldCursor for minimap skins that bypass post-calls.
+
+WildSpark 2.2.23
+- Register native tooltip post-calls for MinimapMouseover, Unit, and Object, covering Forever's SetWorldCursor path. Remove the detached custom marker tooltip so the native tooltip receives the required rank and profession lines.
+
+WildSpark 2.2.22
+- Hook Forever's GameTooltip:SetWorldCursor path used by native minimap node hovers. Deferred scans add required profession/rank only when those lines are missing, preventing duplicates across refreshes.
+
+WildSpark 2.2.21
+- Use Blizzard's native MinimapMouseover post-call data to append gathering requirements once, and remove the AddLine hook that caused repeated text. Keep a visible-tooltip fallback for clients without tooltip data callbacks.
+
+WildSpark 2.2.20
+- Prevent gathering tooltip duplication by ignoring WildSpark's own inserted lines in the AddLine hook. Native minimap node hovers show one rank and profession requirement, refreshed per hover.
+
+WildSpark 2.2.19
+- Wait until Blizzard finishes assembling or opening a tooltip, then scan visible lines and refresh profession requirements for each hover. This fixes intermittent skill info on native minimap nodes.
+- Show the required profession and rank on WildSpark's custom map marker tooltip.
+
+WildSpark 2.2.18
+- Defer gathering tooltip additions until Blizzard finishes building its tooltip and refresh added skill lines for each hover, fixing intermittent profession requirements on native minimap nodes.
+- Show the required profession and rank on WildSpark's custom map marker tooltip.
+
+WildSpark 2.2.17
+- Prevent gathering tooltip errors when Mining or Herbalism skill-line data is unavailable; keep the known profession requirement and rank visible using fallback text.
+- Preserve localized gathering-node name matching.
+
+WildSpark 2.2.16
+- Show rare-spawn reference respawn ranges and event-spawn notes in WildInfo creature tooltips; local and shared observations stay primary, and reference data is labeled unverified for WoW Forever.
+- Register tooltip hooks as the addon loads and rescan visible GameTooltip text on show, so gathering requirements do not depend on minimap tooltip ownership or callback timing.
+- Mark WildGroups listings with a green check after asking to join, matching the newer upstream behavior.
+
+WildSpark 2.2.9
+- Keep WildLayer's public coordination channels after all existing channels, restoring built-in and custom channel ordering when channels join or change.
+
+WildSpark 2.2.8
+- Add a default-on WildBuffs pause for cities and inns. It hides the button and stops target scanning while the player is in a rested area.
+
+WildSpark 2.2.7
+- Share confirmed WildInfo respawn samples over Camping Kit's hidden addon channel; merge peer samples into estimates and refresh open tooltips.
+
+WildSpark 2.2.6
+- Wrap WildInfo respawn lines inside the tooltip and shorten the initial learning message.
+
+WildSpark 2.2.5
+- Rename WildAuctions' slash command from /aux to /wa and update help text, settings hints, and documentation.
+
+WildSpark 2.2.4
+- Fix local WildInfo respawn learning for repeated identical NPCs by keeping multiple pending deaths and pairing later appearances instead of discarding ambiguous kills.
+- Observe confirmed deaths from existing unit-health/flag events where available and show a collection status before the first timer is learned.
+- Temporarily remove the rare-only reference table; local observations continue for NPCs encountered in game.
+
+WildSpark 2.2.3
+- Bundle the 75-entry RareScanner NPC respawn reference table and show matching fixed, ranged, or event-triggered entries in WildInfo tooltips.
+- Label imported timers as reference data not verified for WoW Forever; keep local observation estimates as fallback.
+
+WildSpark 2.2.2
+- Fix WildInfo ADDON_ACTION_FORBIDDEN: route NPC death, nameplate, and zone events through WildSpark's existing LeashHelper event feed instead of registering additional events.
+
+WildSpark 2.2.1
+- Register WildInfo respawn events during addon load, before PLAYER_LOGIN lockdown, preventing ADDON_ACTION_FORBIDDEN on Frame:RegisterEvent.
+
+WildSpark 2.2.0
+- Rename the WildDrops settings module to WildInfo while retaining existing saved settings.
+- Add optional local NPC respawn estimates to creature tooltips; estimates are learned from observed deaths and later nameplate appearances and are labeled approximate.
+
+WildSpark 2.1.10
+- Keep the auction-house session open when switching from WildAuctions to Blizzard UI, so Blizzard's auction-house window remains visible.
+
+WildSpark 2.1.9
+- Normalize WildBuffs' bundled icon path to the WildSpark folder's casing for consistent loading across platforms.
+
+WildSpark 2.1.8
+- Fix missing WildFire world-map pin artwork by pointing the camp tent, area ring, and glow to the bundled WildFire textures.
+
+WildSpark 2.1.7
+- Retry WildFire's world map provider when Blizzard's map UI loads after login, and refresh camp pins whenever the world map opens.
+
+WildSpark 2.1.6
+- Repair the saved master enable state once after upgrading so WildSpark starts enabled again; module-specific enable choices are preserved.
+
+WildSpark 2.1.5
+- Fix the WildAuctions auction-house open error by routing its event and window buttons through a local opener.
+- Keep the WildAuctions enable switch and Blizzard UI window toggle fixes from 2.1.4.
+
+WildSpark 2.1.4
+- Make WildAuctions' Enable switch suppress its automatic auction-house window and prevent its Open button from silently re-enabling the module.
+- Make the WildAuctions Blizzard UI control switch cleanly between windows, and add a WildAuctions button to Blizzard's auction-house window.
+- Restore Blizzard's auction-house window immediately when WildAuctions is disabled while the auction house is open.
+- Close the WildGroups window when its Enable switch is turned off.
+- Include the WildDrops capitalization fix from 2.1.3.
+
+WildSpark 2.1.3
+- Fix WildDrops saved-settings initialization when addon folder capitalization differs, which could suppress all drop-rate tooltips on affected installs.
+
+WildSpark 2.1.2
+- Fix WildFire's shared circular icon mask by moving its grayscale circle into the alpha channel. The old mask was fully opaque, so WoW drew square item and spell icons inside the circular slots.
+
+WildSpark 2.1.1
+- Fix WildDrops and WildLayer sharing a private addon namespace: WildDrops now keeps its database helpers and defaults in its own subtable, preventing AceDB initialization errors and follow-on nil database errors.
+
+WildSpark 2.1.0
+- Add WildDrops, a tooltip-only quest-starter drop helper with item names, recorded percent drop rates, approximate kills, and quest names.
+- Include the mob, quest, item, and drop-rate database required by the tooltip; show rare recorded drops by default.
+- Add WildDrops settings tab and controls; use WildSpark's own module icon.
+- Omit Questionable Drops' browser, nameplate markers, reminders, report tools, and minimap button.
+
+WildSpark 2.0.2
+- Bake circular transparency into every open and closed WildFire tent icon size so square image corners cannot show around the circular kit button.
+
+WildSpark 2.0.1
+- Fix the WildFire tent button so its artwork is circularly masked and framed by the matching kit ring, consistent with the surrounding circular slots.
+
+WildSpark 2.0.0
+- Add Lueur 1.7 ignore behavior for unnamed objects, with confirmation before removing an existing ignore.
+- Update WildLayer's AutoLayer behavior to 1.9.14 and filter failed-invite messages only for recent layer requesters.
+- Guard WildAuctions saved faction history, search favorites, and account settings against missing or malformed data.
+- Reposition Blizzard group-loot frames after native layout updates and provide a draggable preview, scale control, and spacing control.
+
+WildSpark 1.5.9
+- WildLayer observes the zoneUID in nearby creature/vehicle GUIDs on Forever and displays the last observed raw ID below the minimap.
+- The label distinguishes NovaWorldBuffs' numbered layer value from an unverified local GUID identifier.
+- Removes the restricted IsAddOnLoaded NovaWorldBuffs check and keeps hop requests available when NWB has no layer list.
+
+WildSpark 1.5.8
+- Add a dedicated WildLayer minimap icon that opens the hopper on left-click; show it by default and add a visibility control.
+- Keep all WildSpark tabs inside the settings window and reserve room for the tab rail.
+
+WildSpark 1.5.7
+- Integrate AutoLayer 1.9.13 as WildLayer within the single WildSpark addon folder.
+- Add the WildLayer module tab, enable control, automatic-invite toggle, layer hopper, and advanced settings button.
+- Default automatic invites off while leaving manual layer-hop requests available.
+- Delay layer-channel joins and wait for the game world channels, matching WildSpark Camping Kit safeguards.
+- Preserve AutoLayerDB and existing WildSpark SavedVariables.
+
+WildSpark 1.5.6
+- Add separate on/off options for the minimap pulse and ping sound.
+- Add a visual strength slider and adjustable ping sound volume.
+- Make the pulse larger and brighter with two staggered expanding rings.
+- Bundle short local ping sounds at adjustable 10% volume steps; game sound settings are not changed.
+
+WildSpark 1.5.5
+- Move the minimap pulse implementation into a dedicated Lua file to avoid the main chunk's 200-local limit.
+- Register /ws as a second slash command for opening the WildSpark settings window.
+
+WildSpark 1.5.4
+- Add a configurable brief minimap pulse when the soft-target tracker recognizes a new chest, herb, ore, quest object, fishing bobber, or other enabled category.
+- Draw the pulse locally without calling the protected Minimap:PingLocation API or sending a group ping.
+
+WildSpark 1.5.3
+- Show required Herbalism and Mining skill lines on recognized native minimap node tooltips at any current skill level; keep those tooltips active even when Forever blocks WildSpark's custom pin scan.
+
+WildSpark 1.5.1
+- Replace the incorrect WildGroups row-enhancer placeholder with the actual LFGForever 1.3.0 source from Artefius.
+- Load WildGroups inside the single WildSpark addon and add a functional module enable switch, open button, minimap visibility gating, /wildgroups command, and launcher tab on Blizzard's Looking For Group pane.
+- Add the matching group-finder icon to WildSpark's WildGroups settings tab and preserve LFGForever saved-variable names.
+- Preserve the upstream GPLv3 license and source attribution.
+
+WildSpark 1.5.0
+- Previous WildGroups attempt used the wrong addon source and did not provide its own Looking For Group pane tab; replaced in 1.5.1.
+WildSpark 2.2.56
+- Use QuestDropRates 1.5.3's Forever per-mob quest drop rates in WildInfo, keep the 1.3.3 name table as a fallback, and embed QuestieDB Forever 1.1.3 in packaged builds.
+- Update the embedded WildFire Kit to 1.11's zone/layer/faction camp channels and quieter sharing, while keeping WildSpark's respawn sharing, Happy Camper bridge, and replacement artwork.
+- Keep WildBuffs paused in rested/sanctuary zones and instances; confirm its scan loop returns before scanning nearby players in those areas.
+- Upstream review: WildLayer 1.9.16 remains current; WildGroups 2.2.0 and auxForever 0.8.2.1 have newer code, but their changes need merges into WildSpark-specific forks before they can be safely shipped.
+- No new ordinary-mob Forever respawn timer dataset was available; the bundled CMaNGOS table remains a clearly labeled Classic reference.

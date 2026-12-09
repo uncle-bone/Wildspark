@@ -85,12 +85,17 @@ local function AddQuestObjectiveDrops(rows, order, npcID)
         if id and showRecord then
             local row = rows[id]
             if not row then
-                row = { itemID = id, percent = record.percent, questOnly = record.questOnly, quests = {}, questSet = {} }
+                row = { itemID = id, percent = record.percent, rateSource = record.rateSource, questOnly = record.questOnly, quests = {}, questSet = {} }
                 rows[id] = row
                 order[#order + 1] = id
+            elseif record.rateSource and record.rateSource ~= "Classic reference" then
+                row.percent = record.percent
+                row.rateSource = record.rateSource
             elseif not row.percent and record.percent then
                 row.percent = record.percent
+                row.rateSource = record.rateSource or row.rateSource
             end
+            if record.rateSource and record.rateSource ~= "Classic reference" then row.rateSource = record.rateSource end
             if record.questOnly then row.questOnly = true end
             local name = questRelevant and record.questName
             if type(name) == "string" and name ~= "" and not row.questSet[name] then
@@ -114,7 +119,7 @@ local function AddTooltipLines(tooltip, guid)
             if id then
                 local row = rows[id]
                 if not row then
-                    row = { itemID = id, percent = drop[3], quests = {}, questSet = {} }
+                row = { itemID = id, percent = drop[3], quests = {}, questSet = {} }
                     rows[id] = row
                     order[#order + 1] = id
                 elseif not row.percent and drop[3] then
@@ -133,17 +138,62 @@ local function AddTooltipLines(tooltip, guid)
     local added = false
     local maxRows = 8
     local shown = math.min(#order, maxRows)
+    local crowdData = addonNS.WildInfoCrowdDropRates
+    local showCrowdCredit = false
+    local showForeverDBCredit = false
     for i = 1, shown do
         local row = rows[order[i]]
         local chance = ns.FormatChance(row.percent)
+        local usedCrowdRate = false
+        local usedLocalEstimate = false
+        if not row.percent then
+            local crowdNPC = crowdData and crowdData.data and crowdData.data[npcID]
+            local community = crowdNPC and crowdNPC[row.itemID]
+            if community and type(community.rate) == "number" and community.windows and community.reporters then
+                chance = string.format(
+                    "|cff80d8ff~%.1f%% community (%d/%d loot windows; %d reporters, %s)|r",
+                    community.rate, community.drops or 0, community.windows, community.reporters, community.tier or "reported"
+                )
+                usedCrowdRate = true
+                showCrowdCredit = true
+            elseif ns.GetLocalDropRateEstimate then
+                local estimate = ns.GetLocalDropRateEstimate(npcID, row.itemID)
+                if estimate and estimate.percent then
+                    chance = string.format("|cffffd100~%.1f%% local estimate (%d/%d looted corpses)|r", estimate.percent, estimate.drops, estimate.samples)
+                    usedLocalEstimate = true
+                elseif estimate and estimate.samples then
+                    chance = string.format("|cff808080rate unknown; local sample %d/%d looted corpses|r", estimate.samples, estimate.needed or 10)
+                    usedLocalEstimate = true
+                end
+            end
+        end
+        if not usedCrowdRate and not usedLocalEstimate and row.rateSource and row.rateSource ~= "Classic reference" then
+            local label = row.percent and (row.rateSource .. " data") or ("no " .. row.rateSource .. " rate")
+            if row.rateSource == "ForeverDB" then
+                showForeverDBCredit = true
+                if row.rateSamples then label = string.format("ForeverDB data (%d kills)", row.rateSamples) end
+            end
+            chance = chance .. " |cff808080(" .. label .. ")|r"
+        elseif not usedCrowdRate and not usedLocalEstimate and row.rateSource == "Classic reference" then
+            chance = chance .. " |cffffc857(Classic reference)|r"
+        end
         if row.questOnly then chance = chance .. " |cff808080(quest-only)|r" end
-        tooltip:AddDoubleLine(ns.GetItemName(row.itemID), chance)
+        -- A double-line row puts the whole chance string in a right column and
+        -- widens unit tooltips. Keep it in one wrapped left-column line instead.
+        tooltip:AddLine(ns.GetItemName(row.itemID) .. "    " .. chance, nil, nil, nil, true)
         if #row.quests > 0 then
             local questText = row.quests[1]
             if #row.quests > 1 then questText = questText .. " |cffaaaaaa(+" .. (#row.quests - 1) .. " more quests)|r" end
-            tooltip:AddLine("    |cffffd100For: " .. questText .. "|r")
+            tooltip:AddLine("    |cffffd100For: " .. questText .. "|r", nil, nil, nil, true)
         end
         added = true
+    end
+    if showCrowdCredit then
+        local snapshot = crowdData and crowdData.dataAsOf and crowdData.dataAsOf:sub(1, 10) or "unknown date"
+        tooltip:AddLine("|cffaaaaaaData from Everloot (https://everloot.app), CC BY-SA 4.0. Snapshot: " .. snapshot .. "|r", nil, nil, nil, true)
+    end
+    if showForeverDBCredit then
+        tooltip:AddLine("|cffaaaaaaDrop data from ForeverDB.net via QuestDropRates v1.4.15 (GPL-3.0).|r", nil, nil, nil, true)
     end
     if #order > shown then
         tooltip:AddLine("|cffaaaaaa…and " .. (#order - shown) .. " more unique drops|r")

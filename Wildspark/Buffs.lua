@@ -247,11 +247,20 @@ local function ChooseSpecificBuff(unit, guid, wanted, present, mineName, mineRem
   return PickRank(unit, wanted.ranks)
 end
 
-local function BasicOK(unit)
+-- Battleground and arena allies are valid WildBuffs targets even if the client's PvP flag
+-- has not updated yet on a PvE realm. Outside PvP instances, keep the safety rule that avoids
+-- flagging an unflagged character by buffing a flagged player.
+local function InPvPInstance()
+  if type(IsInInstance) ~= "function" then return false end
+  local ok, inInstance, instanceType = pcall(IsInInstance)
+  return ok and inInstance == true and (instanceType == "pvp" or instanceType == "arena")
+end
+
+local function BasicOK(unit, inPvPInstance)
   if not UnitExists(unit) or not UnitIsPlayer(unit) then return false end
   if not UnitIsFriend("player", unit) then return false end
   if UnitIsDeadOrGhost(unit) or not UnitIsConnected(unit) or not UnitIsVisible(unit) then return false end
-  if SKIP_PVP and UnitIsPVP(unit) and not UnitIsPVP("player") then return false end
+  if SKIP_PVP and not inPvPInstance and UnitIsPVP(unit) and not UnitIsPVP("player") then return false end
   return true
 end
 
@@ -266,8 +275,9 @@ local function FindTarget()
   local fUnit, fBuff, fID, count = nil, nil, nil, 0
   local byBuff = {}
   local seen, now = {}, GetTime()
+  local inPvPInstance = InPvPInstance()
   for _, unit in ipairs(UNITS) do
-    if BasicOK(unit) then
+    if BasicOK(unit, inPvPInstance) then
       local guid = UnitGUID(unit)
       if guid and not seen[guid] and not (skipUntil[guid] and skipUntil[guid] > now) then
         seen[guid] = true
@@ -335,7 +345,16 @@ holder:SetClampedToScreen(true)
 -- off inside dungeons/raids and rested city/inn areas unless each option is turned off
 local function PausedHere()
   if not ForeverBuffs_DB then return false end
-  if ForeverBuffs_DB.cityOff ~= false and IsResting and IsResting() then return true end
+  if ForeverBuffs_DB.cityOff ~= false then
+    if IsResting and IsResting() then return true end
+    -- A city/sanctuary is not always reported as a rested area by every client zone.
+    -- Use the Forever 1.60.1 PvP-zone API as a second city signal.
+    local getZoneInfo = C_PvP and C_PvP.GetZonePVPInfo or GetZonePVPInfo
+    if type(getZoneInfo) == "function" then
+      local ok, pvpType = pcall(getZoneInfo)
+      if ok and pvpType == "sanctuary" then return true end
+    end
+  end
   if ForeverBuffs_DB.instanceOff ~= false then
     local inInst, kind = IsInInstance()
     if inInst and (kind == "party" or kind == "raid") then return true end
@@ -614,6 +633,19 @@ holder:SetScript("OnUpdate", function(_, dt)
   if t < 0.25 then return end
   t = 0
 
+  -- The visibility frame should already be hidden in paused areas. Keep the scan itself
+  -- guarded as well, so a missed zone/resting event can never keep polling nearby players.
+  if PausedHere() then
+    SetGlow(false)
+    if not InCombatLockdown() then
+      cur.guid, cur.buff, cur.spellID, cur.saying = nil, nil, nil, nil
+      btn:SetAttribute("type", nil)
+      btn:SetAttribute("macrotext", nil)
+      UpdateVisibility()
+    end
+    return
+  end
+
   if InCombatLockdown() then
     SetGlow(false)
     moreText:SetText("")
@@ -844,7 +876,7 @@ local function OpenOptions()
       ForeverBuffs_DB.instanceOff = v
       UpdateVisibility()
     end)
-  Check("Pause in cities and inns (rested areas)",
+  Check("Pause in cities, inns, and sanctuaries",
     function() return ForeverBuffs_DB.cityOff ~= false end,
     function(v)
       if InCombatLockdown() then print("WildBuffs: not in combat.") return end
@@ -1058,6 +1090,8 @@ ev:RegisterEvent("UI_ERROR_MESSAGE")
 ev:RegisterEvent("PLAYER_REGEN_ENABLED")
 ev:RegisterEvent("PLAYER_ENTERING_WORLD")
 ev:RegisterEvent("ZONE_CHANGED_NEW_AREA")
+ev:RegisterEvent("ZONE_CHANGED")
+ev:RegisterEvent("ZONE_CHANGED_INDOORS")
 ev:RegisterEvent("PLAYER_UPDATE_RESTING")
 ev:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
 ev:SetScript("OnEvent", function(_, event, a1, a2, a3)
@@ -1091,7 +1125,8 @@ ev:SetScript("OnEvent", function(_, event, a1, a2, a3)
     UpdateVisibility()
     ApplyBinding()
 
-  elseif event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" or event == "PLAYER_UPDATE_RESTING" then
+  elseif event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA"
+      or event == "ZONE_CHANGED" or event == "ZONE_CHANGED_INDOORS" or event == "PLAYER_UPDATE_RESTING" then
     if ForeverBuffs_DB then UpdateVisibility() end
 
   elseif event == "PLAYER_REGEN_ENABLED" then
@@ -1146,6 +1181,10 @@ SlashCmdList.WILDBUFFS = function(msg)
     end
     if not any then print("  Nothing yet. Go make some strangers' day.") end
     return
+  elseif cmd == "caster" then
+    if _G.WildBuffsCasterInfo then _G.WildBuffsCasterInfo.Command(arg)
+    else print("WildBuffs: caster details are unavailable on this client.") end
+    return
   elseif cmd == "" or cmd == "setup" or cmd == "options" then
     OpenOptions()
     return
@@ -1176,7 +1215,7 @@ SlashCmdList.WILDBUFFS = function(msg)
     if UnitIsDeadOrGhost(u) then say(nm .. " is dead") return end
     if not UnitIsConnected(u) then say(nm .. " is offline") return end
     if not UnitIsVisible(u) then say(nm .. " is not visible") return end
-    if SKIP_PVP and UnitIsPVP(u) and not UnitIsPVP("player") then say(nm .. " is PvP flagged and you are not") return end
+    if SKIP_PVP and not InPvPInstance() and UnitIsPVP(u) and not UnitIsPVP("player") then say(nm .. " is PvP flagged and you are not") return end
     local g = UnitGUID(u)
     if skipUntil[g] and skipUntil[g] > GetTime() then
       say(("%s is skipped for %ds (line of sight / range / low level error)"):format(nm, skipUntil[g] - GetTime())) return
@@ -1227,6 +1266,6 @@ SlashCmdList.WILDBUFFS = function(msg)
     ForeverBuffs_DB.pos = nil
     holder:ClearAllPoints(); holder:SetPoint("CENTER")
   else
-    print("WildBuffs: /wildbuffs (options) | /wildbuffs why (explain target) | /wildbuffs minimap | /wildbuffs stats | /wildbuffs say on|off | /wildbuffs bind <KEY> | /wildbuffs unbind | /wildbuffs show | /wildbuffs hide | /wildbuffs reset | /wildbuffs debug")
+    print("WildBuffs: /wildbuffs (options) | /wildbuffs why (explain target) | /wildbuffs minimap | /wildbuffs stats | /wildbuffs caster status|debug|scan|last | /wildbuffs say on|off | /wildbuffs bind <KEY> | /wildbuffs unbind | /wildbuffs show | /wildbuffs hide | /wildbuffs reset | /wildbuffs debug")
   end
 end

@@ -48,6 +48,12 @@ local DIVIDER_TEMPLATE = "LFGBrowseSearchEntryGroupingTemplate"
 -- Browse.lua:210-213 -- the two buckets results are split into.
 local DIVIDER_SOLO, DIVIDER_GROUP = "solo", "group"
 
+-- A row with an inline note is Blizzard's three-line row: 72 against the
+-- template's 52 (Mainline/Blizzard_LFGVanilla_Browse.xml:140, :241). The
+-- buttons and roles stay centred on the whole row: their RIGHT anchor
+-- follows its height.
+local NOTE_LINE_EXTENT = 20
+
 -------------------------------------------------------
 ---------- Reading a result safely
 -------------------------------------------------------
@@ -85,10 +91,30 @@ local ASK_TO_JOIN_ICON_ATLAS = "transmog-icon-chat"
 -- as its filter-section titles.
 local ASK_TO_JOIN_LABEL = L.ASK_TO_JOIN
 
+-- A GROUP ALREADY ASKED keeps its bubble and gains a small check on the
+-- bubble's lower right, and its tooltip says "Ask to join again". No atlas in
+-- the running client's dump is a bubble with a check, so the check is a second
+-- texture. It is Blizzard's own Group Finder check, which their retail finder
+-- puts on this same button template (Blizzard_GroupFinder/Mainline/
+-- LFGList.xml:384); 11x13 in the dump, drawn at 9x11, the author's choice, so
+-- the bubble still reads. The offset is by eye. .claude/rules/asked-to-join-mark.md.
+local ASKED_CHECK_ATLAS = "groupfinder-icon-greencheckmark"
+local ASKED_CHECK_WIDTH, ASKED_CHECK_HEIGHT = 9, 11
+
+-- The groups asked this session, partyGUID -> true. Only a click on the Ask to
+-- Join button adds one, by the author's decision: nothing listens to whispers.
+-- Keyed by the GROUP'S ID, not the leader's name and not the searchResultID:
+-- partyGUID is NeverSecret (LFGListInfoDocumentation.lua:1013), and Blizzard's
+-- retail finder remembers declined groups across searches by it (Blizzard_
+-- GroupFinder/Mainline/LFGList.lua:321, :2842), while nothing says a
+-- searchResultID survives the next search. In memory only: a /reload forgets.
+local askedParties = {}
+
 -- THE WHISPER IS A SETTING NOW: "Auto-whisper on Ask to Join" and its message,
 -- under Options -> AddOns -> LFG Forever (core/settings.lua). The text, with
--- its placeholders (%class%, %level%, %talents%, %role%) filled in, comes from
--- LFGF.AskToJoinMessage in core/main.lua at CLICK time.
+-- its placeholders (%class%, %level%, %talents%, %role%, and the group's
+-- %dungeon% and %dungeon_en%) filled in, comes from LFGF.AskToJoinMessage in
+-- core/main.lua at CLICK time.
 
 -- THE BUTTON SHAPE AND THE ACTION COOLDOWN NOW LIVE IN core/main.lua, because
 -- core/whisperlog.lua puts the same plus on an incoming whisper. Sharing the
@@ -99,12 +125,21 @@ local CreateRowButton = LFGF.CreateRowActionButton
 local ApplyLockTo = LFGF.ApplyActionLockTo
 local INVITE_ICON_ATLAS = LFGF.INVITE_ICON_ATLAS
 
---- Build the row's two buttons, once per row frame.
+-- YOUR OWN LISTING'S DELIST X: Blizzard's red x, drawn at its atlas size,
+-- 12x12 (AtlasInfo.lua), on the shared row button, as Blizzard's own x sits in
+-- this row (Browse.xml:114-126). It takes that x's place, which stays hidden on
+-- our rows (UpdateRow): built by our code, its click ran Blizzard's
+-- RemoveListing and then Blizzard's search as LFG Forever, and the client
+-- refused the search. .claude/rules/delist-own-listing.md
+local DELIST_ICON_ATLAS = "groupfinder-icon-redx"
+local DELIST_ICON_SIZE = 12
+
+--- Build the row's three buttons, once per row frame.
 ---
 --- THE DATA DISPLAY IS RE-ANCHORED to make room. The template hangs it off the
 --- row's own RIGHT (Browse.xml:192), so without this a button would sit on top
---- of the role icons. It is anchored to the invite button because both buttons
---- share that rect; the space is reserved whether or not either is showing.
+--- of the role icons. It is anchored to the invite button because all three
+--- buttons share that rect; the space is reserved whether or not any is showing.
 local function EnsureRowButtons(row)
 	if row.LFGFInvite then
 		return
@@ -112,14 +147,30 @@ local function EnsureRowButtons(row)
 
 	row.LFGFInvite = CreateRowButton(row, INVITE_ICON_ATLAS, L.GROUP_INVITE)
 	row.LFGFAskToJoin = CreateRowButton(row, ASK_TO_JOIN_ICON_ATLAS, ASK_TO_JOIN_LABEL)
-	local requested = row.LFGFAskToJoin:CreateTexture(nil, "OVERLAY")
-	requested:SetTexture("Interface\\RaidFrame\\ReadyCheck-Ready")
-	requested:SetSize(10, 10)
-	requested:SetPoint("TOPRIGHT", row.LFGFAskToJoin, "TOPRIGHT", 3, 3)
-	requested:SetVertexColor(0.35, 1, 0.35)
-	requested:Hide()
-	row.LFGFAskToJoin.LFGFRequestedCheck = requested
+	-- The same slot again: Invite and Ask to Join never show on your own row
+	-- (CanActOnRow), and the Delist x shows only there.
+	row.LFGFDelist = CreateRowButton(row, DELIST_ICON_ATLAS, L.DELIST)
+	row.LFGFDelist.Icon:SetSize(DELIST_ICON_SIZE, DELIST_ICON_SIZE)
 	row.DataDisplay:SetPoint("RIGHT", row.LFGFInvite, "LEFT", -2, -1)
+
+	-- Anchored to the bubble, so the template's press nudge, which moves only
+	-- self.Icon (SharedUIPanelTemplates.lua:929-945), moves the check too.
+	-- ApplyActionLockTo (core/main.lua) dims it with the bubble.
+	local button = row.LFGFAskToJoin
+	local check = button:CreateTexture(nil, "OVERLAY")
+	check:SetAtlas(ASKED_CHECK_ATLAS)
+	check:SetSize(ASKED_CHECK_WIDTH, ASKED_CHECK_HEIGHT)
+	check:SetPoint("CENTER", button.Icon, "BOTTOMRIGHT", -1, 3)
+	check:Hide()
+	button.Check = check
+end
+
+--- Show whether the group on this row was asked: the check and the tooltip,
+--- both ways, because rows are pooled. The template reads tooltipText when it
+--- is hovered (SharedUIPanelTemplates.lua:956-962).
+local function ShowAsked(button, asked)
+	button.Check:SetShown(asked)
+	button.tooltipText = asked and L.ASK_TO_JOIN_AGAIN or ASK_TO_JOIN_LABEL
 end
 
 --- Whether a row's actions (Invite, Ask to Join) may show at all: a live
@@ -207,7 +258,12 @@ end
 ---
 --- WHAT THE CLICK DOES follows the setting, read when the button is CLICKED so
 --- a change in the settings takes effect on rows already drawn:
----   * LFGF.AskToJoinMessage() returns text -> whisper it to the leader;
+---   * LFGF.AskToJoinMessage(activityIDs) returns text -> whisper it to the
+---     leader. activityIDs are the group's, read with its leader's name when
+---     the row was drawn (a result update redraws the row), so %dungeon%
+---     names what the row shows; through Readable, because the field carries
+---     no NeverSecret (LFGListInfoDocumentation.lua:983) -- an unreadable list
+---     is nil, which main.lua fills in as "";
 ---   * it returns nil (checkbox off, or an empty message) -> open a whisper to
 ---     the leader for the player to type in, ChatFrameUtil.SendTell
 ---     (ChatFrameUtil.lua:383-386), the call Blizzard's own "Send Message"
@@ -225,13 +281,15 @@ end
 --- when the player walks into a dungeon. If that reading is wrong the branch is
 --- dead and costs nothing; if it is right, the alternative is a refused call
 --- the player sees as an error from this addon.
+---
+--- A CLICK MARKS THE GROUP as asked (askedParties, above), whichever way it
+--- goes, the whisper box included, by the author's decision. After the guard,
+--- so a click that does nothing marks nothing; a click the cooldown refuses
+--- never reaches the action (RunAction, core/main.lua). A tooltip showing
+--- under the mouse is shown again, so it says the new text at once.
 local function UpdateAskToJoinButton(row, info, isDelisted, isSolo)
 	local button = row.LFGFAskToJoin
-	local resultID = row.resultID
 	button.action = nil
-	if button.LFGFRequestedCheck then
-		button.LFGFRequestedCheck:SetShown(button.requestedResultID == resultID)
-	end
 	ApplyLockTo(button)
 
 	if isSolo or not CanActOnRow(row, info, isDelisted) then
@@ -239,24 +297,29 @@ local function UpdateAskToJoinButton(row, info, isDelisted, isSolo)
 		return
 	end
 
+	local partyGUID = Readable(info.partyGUID, nil)
+	ShowAsked(button, partyGUID ~= nil and askedParties[partyGUID] == true)
+
 	local leaderName = info.leaderName
+	local activityIDs = Readable(info.activityIDs, nil)
 	button.action = function()
 		if not canaccessvalue(leaderName) then
 			return
 		end
-		local message = LFGF.AskToJoinMessage()
+		if partyGUID ~= nil then
+			askedParties[partyGUID] = true
+			ShowAsked(button, true)
+			if GameTooltip:IsOwned(button) then
+				button:GetScript("OnEnter")(button)
+			end
+		end
+		local message = LFGF.AskToJoinMessage(activityIDs)
 		if message == nil then
 			ChatFrameUtil.SendTell(leaderName)
-			-- The player has started contacting this group, even though the
-			-- message is being composed rather than sent automatically.
-			button.requestedResultID = resultID
-			if button.LFGFRequestedCheck then button.LFGFRequestedCheck:Show() end
 			-- Nothing was sent, so no cooldown (see RunAction, core/main.lua).
 			return false
 		end
 		LFGF.Whisper(leaderName, message)
-		button.requestedResultID = resultID
-		if button.LFGFRequestedCheck then button.LFGFRequestedCheck:Show() end
 	end
 	button:Show()
 end
@@ -456,6 +519,50 @@ local function UpdatePlaystyle(row, info)
 	label:Show()
 end
 
+--- The INLINE NOTE: a listing's details text (its comment,
+--- LFGListInfoDocumentation.lua:986), in every category, while "Show listing
+--- notes" is on. Nil while it is off, for blank text, and when the comment
+--- cannot be read: it is secret in chat-messaging lockdown (:397). The text
+--- comes back on one line, trimmed, every run of spaces and line breaks one
+--- space. .claude/rules/inline-note.md.
+local function InlineNote(info)
+	if not LFGF.ShowListingNotes() then
+		return nil
+	end
+	local comment = Readable(info.comment, nil)
+	if comment == nil or not comment:find("%S") then
+		return nil
+	end
+	return (comment:match("^%s*(.-)%s*$"):gsub("%s+", " "))
+end
+
+--- Show the note under the activity line, after Blizzard's friends-list note
+--- icon (Camelot/FriendsFrame.xml:863-868), or nothing. `note` is the one the
+--- tree was built with (ListingNode), so the line and the row's height (the
+--- extent calculator in LFGF.CreateListPanel) always agree.
+---
+--- Two corner anchors give the text its width, so the client cuts a long note
+--- with "..." at the row's end; LEFT / RIGHT would pin the vertical centre
+--- too (patterns-ui.md). Built once per pooled row, set on every update.
+local function UpdateNote(row, note)
+	if not row.LFGFNote then
+		local icon = row:CreateTexture(nil, "ARTWORK")
+		icon:SetTexture("Interface\\FriendsFrame\\UI-FriendsFrame-Note")
+		icon:SetSize(14, 12)
+		icon:SetPoint("TOPLEFT", row.ActivityName, "BOTTOMLEFT", 0, -3)
+		row.LFGFNoteIcon = icon
+
+		local text = row:CreateFontString(nil, "ARTWORK", "GameFontDisableLeft")
+		text:SetPoint("TOPLEFT", row.ActivityName, "BOTTOMLEFT", 16, -2)
+		text:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", -8, 10)
+		text:SetWordWrap(false)
+		row.LFGFNote = text
+	end
+	row.LFGFNote:SetText(note or "")
+	row.LFGFNote:SetShown(note ~= nil)
+	row.LFGFNoteIcon:SetShown(note ~= nil)
+end
+
 --- Colour the row, and grey it when the listing has been withdrawn.
 ---
 --- A listing can be delisted while it is on screen. Blizzard greys the row in
@@ -509,6 +616,8 @@ local function ColourRow(row, info, leaderInfo, isDelisted)
 	row.ActivityName:SetTextColor(activityColor.r, activityColor.g, activityColor.b)
 	row.LFGFZone:SetTextColor(activityColor.r, activityColor.g, activityColor.b)
 	row.LFGFPlaystyle:SetTextColor(activityColor.r, activityColor.g, activityColor.b)
+	row.LFGFNote:SetTextColor(activityColor.r, activityColor.g, activityColor.b)
+	row.LFGFNoteIcon:SetVertexColor(activityColor.r, activityColor.g, activityColor.b)
 
 	-- Set on EVERY update, not only when delisted: rows are recycled, so a
 	-- one-way rule would leave a row grey for good once any withdrawn listing
@@ -517,7 +626,89 @@ local function ColourRow(row, info, leaderInfo, isDelisted)
 	row.NewPlayerFriendlyIcon:SetDesaturated(isDelisted)
 end
 
-local function UpdateRow(row, resultID, relation)
+--- The rating a listing is marked and ordered by: the WORST (fewest stars) of
+--- its leader and every member, the author's decision (2026-11-14,
+--- .claude/rules/player-ratings.md): any 1-star member makes it 1, else any
+--- 2-star 2, else any 3-star 3; members nobody rated do not count. Nil while
+--- Player ratings is off or nobody in it is rated. A solo listing's one member
+--- is its player.
+---
+--- The members come from GetSearchResultPlayerInfo(resultID, 1..numMembers),
+--- as Blizzard's group tooltip reads them (Browse.lua:640-645), the leader
+--- among them. The leader's name is read as well, for a listing whose member
+--- data has not arrived (the fields are Nilable). Their names are
+--- "Firstname Surname", the rating key's form
+--- (probed in the client, 2026-11-14). Every member counts, a big raid
+--- listing's too. All of it is secret in chat-messaging lockdown
+--- (LFGListInfoDocumentation.lua:431): numMembers through Readable (unreadable,
+--- the leader alone counts), and each name through LFGF.PlayerRatingFor, whose
+--- key reads it through LFGF.Readable, so a hidden or missing name counts as
+--- not rated.
+local function ListingRating(resultID, info)
+	if not LFGF.ShowPlayerRatings() then
+		return nil
+	end
+	local worst = LFGF.PlayerRatingFor(info.leaderName)
+	local count = Readable(info.numMembers, nil) or 0
+	for index = 1, count do
+		local member = C_LFGList.GetSearchResultPlayerInfo(resultID, index)
+		local rating = member and LFGF.PlayerRatingFor(member.name)
+		if rating ~= nil and (worst == nil or rating < worst) then
+			worst = rating
+		end
+	end
+	return worst
+end
+
+--- PLAYER RATINGS, PHASE 3: a 2 px strip in the rating's colour over the left
+--- edge of the row's band, by ListingRating: a solo player by that player, a
+--- group by its worst-rated member. Your own listing is never marked, by the
+--- author's decision. Kept on a delisted row too: the rating is still true.
+--- Built once per pooled frame, written on every update.
+local function UpdateRatingStrip(row, resultID, info)
+	if not row.LFGFRatingStrip then
+		row.LFGFRatingStrip = LFGF.CreateRatingStrip(row)
+	end
+	local rating = nil
+	if not row.hasSelf then
+		rating = ListingRating(resultID, info)
+	end
+	LFGF.PaintRatingStrip(row.LFGFRatingStrip, rating)
+end
+
+--- The Delist x's click: remove the player's listing, and nothing else. No
+--- search after it and no tab switch, unlike Blizzard's own x
+--- (Browse.lua:1295-1301): that search, made from this click, is the call the
+--- client refused. RemoveListing has no documentation entry (it is in the
+--- client dump, GlobalAPI.lua:2752); a client probe from /run, a tainted path
+--- like addon code, delisted in and out of combat and left Blizzard's Create
+--- Listing state clean (2026-11-21). Answers false, so the shared lock is not
+--- taken, when no listing is left to remove (HasActiveEntryInfo carries no
+--- secret or restriction, LFGListInfoDocumentation.lua:456-463).
+local function DelistOwnListing()
+	if not C_LFGList.HasActiveEntryInfo() then
+		return false
+	end
+	C_LFGList.RemoveListing()
+end
+
+--- Show the Delist x on the player's own listing, by Blizzard's rule: solo,
+--- or leading the group (Browse.lua:916, LFGF.LeadsOwnListing). Set both ways
+--- on every update, because rows are pooled. No check for a withdrawn listing:
+--- a withdrawn listing of yours is never drawn (BuildDataProvider).
+local function UpdateDelistButton(row)
+	local button = row.LFGFDelist
+	ApplyLockTo(button)
+	if row.hasSelf and LFGF.LeadsOwnListing() then
+		button.action = DelistOwnListing
+		button:Show()
+	else
+		button.action = nil
+		button:Hide()
+	end
+end
+
+local function UpdateRow(row, resultID, relation, note)
 	local info = C_LFGList.GetSearchResultInfo(resultID)
 	if not info then
 		row:Hide()
@@ -548,9 +739,11 @@ local function UpdateRow(row, resultID, relation)
 	-- The zone first: the playstyle hangs off it when it is shown.
 	UpdateZone(row, isSolo, memberInfo)
 	UpdatePlaystyle(row, info)
+	UpdateNote(row, note)
 	-- Before ColourRow too, whose name clamp makes room for it.
 	row.NewPlayerFriendlyIcon:SetShown(Readable(info.newPlayerFriendly, false) == true)
 	ColourRow(row, info, C_LFGList.GetSearchResultLeaderInfo(resultID), isDelisted)
+	UpdateRatingStrip(row, resultID, info)
 
 	-- activityIDs carries no NeverSecret either, but it is a TABLE of numbers
 	-- rather than a secret scalar; guard it the same way and fall back to an
@@ -566,16 +759,22 @@ local function UpdateRow(row, resultID, relation)
 	EnsureRowButtons(row)
 	UpdateInviteButton(row, info, isDelisted)
 	UpdateAskToJoinButton(row, info, isDelisted, isSolo)
+	UpdateDelistButton(row)
 
 	-- Blizzard's own display updater. It is argument-driven and touches only
-	-- the frame it is handed (Browse.lua:874), so reusing it couples nothing.
-	-- The comment goes in as-is: it ends at a SetText (:916).
+	-- the frame it is handed (Browse.lua:880), so reusing it couples nothing.
+	-- The comment goes in as-is: it ends at a SetText (:921-922).
+	--
+	-- hasSelf GOES IN AS false. The updater uses it for one thing, showing
+	-- Blizzard's Delist x (:916-917), and that x on our row runs Blizzard's
+	-- click as LFG Forever: its search was refused. UpdateDelistButton's x
+	-- takes its place.
 	local displayType, maxNumPlayers = LFGBrowseUtil_GetBestDisplayTypeForActivityIDs(activityIDs)
 	LFGBrowseGroupDataDisplay_Update(row.DataDisplay, displayType, maxNumPlayers,
 		C_LFGList.GetSearchResultMemberCounts(resultID),
 		isDelisted, isSolo,
 		memberInfo and Readable(memberInfo.lfgRoles, nil) or nil,
-		info.comment, Readable(info.hasSelf, false))
+		info.comment, false)
 end
 
 -------------------------------------------------------
@@ -906,7 +1105,7 @@ end
 --
 -- NO ROLE CHECKED MEANS NO CONSTRAINT, matching the activity dropdown in the
 -- filter panel, where an empty selection means "all activities"
--- (core/filterpanel.lua RequestSearch). An empty filter never hides anything.
+-- (core/filterpanel_search.lua RequestSearch). An empty filter never hides anything.
 --
 -- IT FAILS OPEN: a listing whose roles cannot be read is SHOWN. lfgRoles
 -- carries no NeverSecret, so it is unreadable in a dungeon or raid, and hiding
@@ -919,34 +1118,93 @@ end
 --- GetSearchResultMemberCounts returns -- note it is DAMAGER where the player
 --- filter's LFGRoles field is `dps`.
 ---
---- `enough` is Blizzard's own idea of a full dungeon party:
---- LFGBROWSE_DUNGEON_NUM_TANKS_EXPECTED = 1, _HEALERS_EXPECTED = 1,
---- _DPS_EXPECTED = 3 (Browse.lua:27-29). Those are file-locals, restated here
---- rather than read.
----
---- `covered` is which way the test runs, and it is the whole difference
+--- `available` is which way the test runs, and it is the whole difference
 --- between the two rows:
----   false -- "<role> role available": the group is SHORT of that role
----   true  -- "Has <role>":            it already has enough
+---   true  -- "<role> role available": the group has FEWER of that role than
+---            a group of its size needs (RoleSlotsFor)
+---   false -- "Has <role>":            it has at least one, whatever its size
 local GROUP_CRITERIA = {
-	{ field = "tankAvailable",   counts = "TANK",    enough = 1, covered = false },
-	{ field = "healerAvailable", counts = "HEALER",  enough = 1, covered = false },
-	{ field = "damageAvailable", counts = "DAMAGER", enough = 3, covered = false },
-	{ field = "hasTank",         counts = "TANK",    enough = 1, covered = true },
-	{ field = "hasHealer",       counts = "HEALER",  enough = 1, covered = true },
+	{ field = "tankAvailable",   counts = "TANK",    available = true },
+	{ field = "healerAvailable", counts = "HEALER",  available = true },
+	{ field = "damageAvailable", counts = "DAMAGER", available = true },
+	{ field = "hasTank",         counts = "TANK",    available = false },
+	{ field = "hasHealer",       counts = "HEALER",  available = false },
 }
+
+--- How many of each role a group needs, by the size of its activity
+--- (GroupFinderActivityInfo.maxNumPlayers): the author's table. The 5-player
+--- row is Blizzard's own dungeon party, LFGBROWSE_DUNGEON_NUM_TANKS_EXPECTED
+--- = 1, _HEALERS_EXPECTED = 1, _DPS_EXPECTED = 3 (Browse.lua:27-29),
+--- file-locals restated here rather than read.
+---
+--- NOT THE SERVER'S *_REMAINING COUNTS. GetSearchResultMemberCounts also
+--- answers TANK_REMAINING / HEALER_REMAINING / DAMAGER_REMAINING, and
+--- Blizzard's own sort reads them (HasRemainingSlotsForLocalPlayerRole,
+--- Browse.lua). In the client they are a role's open slots only for an
+--- activity with useDungeonRoleExpectations (1 / 1 / 3); for any other they
+--- are the activity's size less that role's count, so an Upper Blackrock Spire
+--- group with its 2 tanks still answers TANK_REMAINING=8.
+local ROLE_SLOTS_BY_SIZE = {
+	[5]  = { TANK = 1, HEALER = 1, DAMAGER = 3 },
+	[10] = { TANK = 2, HEALER = 2, DAMAGER = 6 },
+	[20] = { TANK = 2, HEALER = 4, DAMAGER = 14 },
+	[40] = { TANK = 3, HEALER = 6, DAMAGER = 31 },
+}
+
+--- A size the table does not name, or an activity outside Dungeons and Raids,
+--- keeps the 5-player party, the one rule every listing was judged by before
+--- the table, so nothing is judged worse than it was.
+local DEFAULT_ROLE_SLOTS = ROLE_SLOTS_BY_SIZE[5]
+
+--- The categories whose size decides: Dungeons (2) and Raids (114). Blizzard's
+--- camelot IDs, locals of its own (Mainline/LFGVanilla_Constants.lua:10-11).
+local SIZED_CATEGORIES = { [2] = true, [114] = true }
+
+--- The role slots for a listing's activities, or nil when its size cannot be
+--- read.
+---
+--- A listing for several activities takes the LARGEST size, as Blizzard's own
+--- display does (LFGBrowseUtil_GetBestDisplayTypeForActivityIDs, Browse.lua).
+--- 0 is Blizzard's "no limit" (Listing.lua, `maxPlayers ~= 0`), not a size, so
+--- it falls to the default.
+---
+--- nil -- FAIL OPEN -- when the list cannot be read (activityIDs carries no
+--- NeverSecret on a search result) or the client describes none of its
+--- activities: then no "role available" box can drop the group.
+local function RoleSlotsFor(activityIDs)
+	activityIDs = Readable(activityIDs, nil)
+	if activityIDs == nil then
+		return nil
+	end
+	local described, size = false, 0
+	for _, activityID in ipairs(activityIDs) do
+		local activityInfo = C_LFGList.GetActivityInfoTable(activityID)
+		if activityInfo then
+			described = true
+			if SIZED_CATEGORIES[activityInfo.categoryID] and activityInfo.maxNumPlayers > size then
+				size = activityInfo.maxNumPlayers
+			end
+		end
+	end
+	if not described then
+		return nil
+	end
+	return ROLE_SLOTS_BY_SIZE[size] or DEFAULT_ROLE_SLOTS
+end
 
 --- Does this GROUP satisfy every criterion the player checked?
 ---
 --- THEY AND TOGETHER. Each checked rule narrows what the one before it left,
---- and the first that fails drops the listing. That makes some combinations
---- deliberately empty -- "Tank role available" with "Has tank" cannot both
---- hold -- which is left possible rather than prevented: a control that
+--- and the first that fails drops the listing. For a group that needs one
+--- tank, "Tank role available" with "Has tank" cannot both hold, and that
+--- empty combination is left possible rather than prevented: a control that
 --- silently refused a click would be harder to explain than an empty list.
+--- Where a group needs two tanks or more, both hold for one with some but not
+--- all of them.
 ---
 --- Nothing checked means no constraint, which is also the default. Unlike the
 --- player filter, this section starts with every box OFF, because "all on"
---- here would be that same contradiction.
+--- here would be that same contradiction for most groups.
 ---
 --- THE SOURCE IS GetSearchResultMemberCounts, the tally Blizzard's own
 --- RoleCount display reads (Browse.lua:941-943). It is PRESENT in the client
@@ -954,7 +1212,10 @@ local GROUP_CRITERIA = {
 --- whether it can return a secret is genuinely unknown. Guarded on that basis
 --- and failing open -- per criterion, so one unreadable count does not decide
 --- the rest.
-local function GroupMatchesFilters(resultID, criteria)
+---
+--- The listing's size is read only once a "role available" box is ticked, and
+--- at most once per listing; "Has <role>" needs none.
+local function GroupMatchesFilters(resultID, criteria, activityIDs)
 	if not criteria then
 		return true
 	end
@@ -976,12 +1237,19 @@ local function GroupMatchesFilters(resultID, criteria)
 		return true
 	end
 
+	local slots, slotsRead = nil, false
 	for _, rule in ipairs(GROUP_CRITERIA) do
 		if criteria[rule.field] then
 			local have = Readable(counts[rule.counts], nil)
 			if have ~= nil then
-				local isCovered = have >= rule.enough
-				if isCovered ~= rule.covered then
+				if rule.available then
+					if not slotsRead then
+						slots, slotsRead = RoleSlotsFor(activityIDs), true
+					end
+					if slots and have >= slots[rule.counts] then
+						return false
+					end
+				elseif have < 1 then
 					return false
 				end
 			end
@@ -1000,9 +1268,10 @@ end
 --- Each member's class, read the way Blizzard's camelot group tooltip reads
 --- it: GetSearchResultPlayerInfo(resultID, i) for every member
 --- (Blizzard_LFGVanilla_Browse.lua:640-645). GetSearchResultMemberCounts
---- carries class counts only in Blizzard's retail code (LFGList.lua:3211),
---- which camelot's never reads, so it is not relied on. Nothing is read
---- while the filter narrows nothing.
+--- also answers a count per class in the client, but only Blizzard's retail
+--- code reads it (LFGList.lua:3211), camelot's never does, and nothing
+--- documents it, so it is not relied on. Nothing is read while the filter
+--- narrows nothing.
 ---
 --- FAILS OPEN, member by member, by the author's decision: a member whose
 --- data has not arrived, or whose class cannot be read, never hides a group;
@@ -1257,6 +1526,8 @@ local function ListingNode(resultID, info, index, relation)
 	return {
 		resultID = resultID,
 		relation = relation,
+		-- Read once a search, so a row's line and its height never disagree.
+		note = InlineNote(info),
 		age = Readable(info.age, nil),
 		guid = type(guid) == "string" and guid or "",
 		index = index,
@@ -1267,11 +1538,11 @@ end
 ---------- Sort players by: the Players box's order
 -------------------------------------------------------
 -- The setting (core/settings.lua) orders the PLAYERS box only, inside each of
--- its parts: your own listing, the players you know, everyone else. The
--- Groups box and the unboxed lockdown list stay NewestFirst. Every order
--- below puts a readable key before an unreadable one, as NewestFirst does,
--- so the comparison stays consistent whatever one search hands over, and
--- breaks ties NewestFirst. .claude/rules/player-sort-order.md
+-- its parts (PARTS, below). The Groups box and the unboxed lockdown list stay
+-- NewestFirst. Every order below puts a readable key before an unreadable
+-- one, as NewestFirst does, so the comparison stays consistent whatever one
+-- search hands over, and breaks ties NewestFirst.
+-- .claude/rules/player-sort-order.md
 
 --- The longest-listed first: the larger age first, the same tie-breaks.
 local function OldestFirst(a, b)
@@ -1359,6 +1630,42 @@ local function AddPlayerKey(node, order, classRanks)
 	end
 end
 
+-------------------------------------------------------
+---------- The parts of a box
+-------------------------------------------------------
+-- Each box is filled part by part, top to bottom: your own listing, friends,
+-- 3-star players, guild members, everyone else (2-star players stay here),
+-- then 1-star players. The same in both boxes, a group by its leader. With
+-- Player ratings off nobody is rated, so it is your listing, friends, guild,
+-- the rest. .claude/rules/player-ratings.md
+local PARTS = { "mine", "friends", "threeStars", "guild", "rest", "oneStar" }
+
+local function NewBucket()
+	local bucket = {}
+	for _, part in ipairs(PARTS) do
+		bucket[part] = {}
+	end
+	return bucket
+end
+
+--- The part a listing that is not your own goes in, from the relation the
+--- search decided and the leader's rating (nil while Player ratings is off,
+--- or when the name cannot be read). A 1-star player goes last whoever they
+--- are; a friend comes first otherwise; a 3-star player comes before guild
+--- members, a 3-star guild member with them.
+local function PartFor(relation, rating)
+	if rating == 1 then
+		return "oneStar"
+	elseif relation == LFGF.RELATION_FRIEND then
+		return "friends"
+	elseif rating == 3 then
+		return "threeStars"
+	elseif relation == LFGF.RELATION_GUILD then
+		return "guild"
+	end
+	return "rest"
+end
+
 --- Build the tree: one Groups box, then one Players box.
 ---
 --- TWO DIVERGENCES FROM BLIZZARD, both deliberate.
@@ -1392,10 +1699,11 @@ end
 --- THAT BEATS hasSelf, because pinning needs to know WHICH box to pin to, and
 --- in chat-messaging lockdown there is no way to ask.
 ---
---- GUILDMATES AND FRIENDS COME NEXT, after your own listing: a solo player, or
---- a group's leader, the player knows (core/relations.lua). It orders and never
---- exempts -- unlike your own listing, a guildmate the filters exclude stays
---- excluded.
+--- THEN FRIENDS, 3-STAR PLAYERS, GUILD MEMBERS, EVERYONE ELSE AND 1-STAR
+--- PLAYERS (PARTS, above), by a solo player or a group's leader: who the player
+--- knows (core/relations.lua) and how they rated them (core/main.lua). It
+--- orders and never exempts -- unlike your own listing, a guildmate the
+--- filters exclude stays excluded.
 ---
 --- EACH PART IS NEWEST FIRST (NewestFirst, below), and so is the unboxed list,
 --- so the order holds from one search to the next instead of following the
@@ -1406,11 +1714,20 @@ end
 --- icon UpdateRow draws and the place this gives it are one answer and cannot
 --- disagree. One lookup per search: it scans the Battle.net friends once, and
 --- it is thrown away with the tree. Nothing listens for the roster or the
---- friend list changing, by decision -- the next search sees the change.
-local function BuildDataProvider(results, filters, collapsedByDivider)
-	-- Per bucket: your own listings, then the ones you know, then the rest.
-	local groups = { mine = {}, known = {}, rest = {} }
-	local solos = { mine = {}, known = {}, rest = {} }
+--- friend list changing, by decision -- the next search sees the change. The
+--- rating is read here too, once per search: a rating saved or cleared later
+--- changes the strip at once (RemarkRows) and the place on the next search.
+---
+--- YOUR OWN LISTING, ONCE WITHDRAWN, IS LEFT OUT, by the author's decision: a
+--- delist (our x, Blizzard's own, your leader's) takes your row out of the list
+--- rather than leaving it grey. ownResults, the panel's, remembers the result
+--- IDs seen as yours this search, so a rebuild still knows the row after the
+--- delist: whether hasSelf stays set on a withdrawn listing is not in the
+--- sources. It is only added to here; the panel empties it per search.
+local function BuildDataProvider(results, filters, collapsedByDivider, ownResults)
+	-- Per bucket, one list per part (PARTS).
+	local groups = NewBucket()
+	local solos = NewBucket()
 	local unsorted = {}
 	local lookup = LFGF.NewRelationLookup()
 	-- The one filter that narrows both boxes (MatchesPlaystyleFilter).
@@ -1422,9 +1739,9 @@ local function BuildDataProvider(results, filters, collapsedByDivider)
 	local playerOrder = LFGF.PlayerSortOrder()
 	local classRanks = playerOrder == "class" and ClassRanks() or nil
 
-	--- Mine first, then known, then the rest. Each list is filled in arrival
-	--- order and sorted when the tree is built (InsertBucket); the arrival
-	--- position rides on the node as the last tie-break. Returns the node.
+	--- Into its part (PartFor). Each list is filled in arrival order and sorted
+	--- when the tree is built (InsertBucket); the arrival position rides on
+	--- the node as the last tie-break. Returns the node.
 	local function File(bucket, resultID, info, hasSelf, index)
 		if hasSelf then
 			local node = ListingNode(resultID, info, index)
@@ -1435,13 +1752,19 @@ local function BuildDataProvider(results, filters, collapsedByDivider)
 		-- lockdown, and ByName answers nil for that without handing it on.
 		local relation = lookup:ByName(info.leaderName)
 		local node = ListingNode(resultID, info, index, relation)
-		table.insert(relation and bucket.known or bucket.rest, node)
+		-- The strip's own rating (ListingRating), so the place and the mark
+		-- agree: a group by its worst-rated member. The relation stays the
+		-- leader's, the one name the lookup has.
+		table.insert(bucket[PartFor(relation, ListingRating(resultID, info))], node)
 		return node
 	end
 
 	for index, resultID in ipairs(results) do
 		local info = C_LFGList.GetSearchResultInfo(resultID)
-		if info then
+		if info and Readable(info.hasSelf, false) then
+			ownResults[resultID] = true
+		end
+		if info and not (ownResults[resultID] and Readable(info.isDelisted, false) == true) then
 			local numMembers = Readable(info.numMembers, nil)
 			local hasSelf = Readable(info.hasSelf, false)
 
@@ -1458,7 +1781,7 @@ local function BuildDataProvider(results, filters, collapsedByDivider)
 					AddPlayerKey(File(solos, resultID, info, hasSelf, index), playerOrder, classRanks)
 				end
 			else
-				if hasSelf or (GroupMatchesFilters(resultID, filters and filters.groupFilters)
+				if hasSelf or (GroupMatchesFilters(resultID, filters and filters.groupFilters, info.activityIDs)
 					and GroupMatchesClassFilter(resultID, numMembers, hiddenClasses)
 					and MatchesPlaystyleFilter(info, playstyles)) then
 					File(groups, resultID, info, hasSelf, index)
@@ -1470,13 +1793,17 @@ local function BuildDataProvider(results, filters, collapsedByDivider)
 	local dataProvider = CreateTreeDataProvider()
 
 	local function InsertBucket(dividerType, bucket, order)
-		if #bucket.mine == 0 and #bucket.known == 0 and #bucket.rest == 0 then
+		local count = 0
+		for _, part in ipairs(PARTS) do
+			count = count + #bucket[part]
+		end
+		if count == 0 then
 			return
 		end
 		local subtree = dataProvider:Insert({ dividerType = dividerType })
-		for _, part in ipairs({ bucket.mine, bucket.known, bucket.rest }) do
-			table.sort(part, order)
-			for _, node in ipairs(part) do
+		for _, part in ipairs(PARTS) do
+			table.sort(bucket[part], order)
+			for _, node in ipairs(bucket[part]) do
 				subtree:Insert(node)
 			end
 		end
@@ -1590,9 +1917,20 @@ function LFGF.CreateListPanel(parent)
 		else
 			factory(ROW_TEMPLATE, function(frame)
 				DetachBlizzardScripts(frame)
-				UpdateRow(frame, data.resultID, data.relation)
+				UpdateRow(frame, data.resultID, data.relation, data.note)
 			end)
 		end
+	end)
+
+	-- Each element's height, from its template, plus the note's line. The view
+	-- sizes a row before its initializer runs (ScrollBoxListView.lua:383,
+	-- ScrollBoxLinearView.lua:93-96, :153-162), so no row sets its own.
+	view:SetElementExtentCalculator(function(_, elementData)
+		local data = elementData.data
+		if data.dividerType then
+			return view:GetTemplateExtent(DIVIDER_TEMPLATE)
+		end
+		return view:GetTemplateExtent(ROW_TEMPLATE) + (data.note and NOTE_LINE_EXTENT or 0)
 	end)
 
 	ScrollUtil.InitScrollBoxListWithScrollBar(scrollBox, scrollBar, view)
@@ -1621,7 +1959,7 @@ function LFGF.CreateListPanel(parent)
 
 		local provider = (totalResults == 0 or self.searchFailed)
 			and CreateTreeDataProvider()
-			or BuildDataProvider(results, self.filters, self.collapsedByDivider)
+			or BuildDataProvider(results, self.filters, self.collapsedByDivider, self.ownResults)
 
 		-- EMPTY IS EMPTY, whoever emptied it -- the question asked here is
 		-- "did anything survive to be rendered", not "did the server send
@@ -1658,6 +1996,7 @@ function LFGF.CreateListPanel(parent)
 	--- The rows are emptied on purpose: leaving the PREVIOUS results under a
 	--- spinner reads as though the search has already answered.
 	function panel:SetSearching()
+		self.ownResults = {}
 		self.SearchingSpinner:Show()
 		self.NoResultsFound:Hide()
 		self.ScrollBox:SetDataProvider(CreateTreeDataProvider())
@@ -1671,6 +2010,12 @@ function LFGF.CreateListPanel(parent)
 	-- so it also survives a search in which that category had no listings at
 	-- all and no divider was built.
 	panel.collapsedByDivider = { [DIVIDER_GROUP] = false, [DIVIDER_SOLO] = false }
+
+	-- THE RESULT IDs SEEN AS THE PLAYER'S OWN LISTING this search
+	-- (BuildDataProvider). Emptied when a search starts and when one ends: a
+	-- searchResultID is a place in one search, and nothing documents it
+	-- surviving the next.
+	panel.ownResults = {}
 
 	--- Redraw the one row showing resultID, if any row is.
 	---
@@ -1698,14 +2043,31 @@ function LFGF.CreateListPanel(parent)
 	--- most of the redrawing this does. The OnShow below redraws them instead.
 	--- IsVisible, not IsShown: closing the window hides an ANCESTOR of this
 	--- panel, and the panel's own IsShown stays true.
+	---
+	--- YOUR OWN LISTING WITHDRAWN leaves the list (BuildDataProvider), which
+	--- takes a rebuild; while closed, on opening, as a search outcome does.
+	--- Checked before the visibility test, and only for a result known as yours,
+	--- so a closed window reads one result at most. The probe (2026-11-21) saw
+	--- this event grey the row after a delist, so it is the server's word.
 	function panel:UpdateResult(resultID)
+		if self.ownResults[resultID] then
+			local info = C_LFGList.GetSearchResultInfo(resultID)
+			if info and Readable(info.isDelisted, false) == true then
+				if self:IsVisible() then
+					self:Refresh()
+				else
+					self.refreshPending = true
+				end
+				return
+			end
+		end
 		if not self:IsVisible() then
 			return
 		end
 		self.ScrollBox:ForEachFrame(function(frame, elementData)
 			local data = elementData and elementData.data
 			if data and data.resultID == resultID then
-				UpdateRow(frame, resultID, data.relation)
+				UpdateRow(frame, resultID, data.relation, data.note)
 				return true
 			end
 		end)
@@ -1777,6 +2139,7 @@ function LFGF.CreateListPanel(parent)
 	--- it as failed. One path, so the two endings cannot drift apart.
 	function panel:FinishSearch(failed)
 		self.searchFailed = failed
+		self.ownResults = {}
 		self.SearchingSpinner:Hide()
 		-- A SEARCH OUTCOME WHILE CLOSED IS RECORDED, NOT DRAWN. Not every search
 		-- is ours: Blizzard's Browse tab searches from its own controls, and by
@@ -1836,6 +2199,24 @@ function LFGF.CreateListPanel(parent)
 		end
 	end, panel)
 
+	-- A RATING SAVED OR CLEARED, or the Player ratings setting switched: only
+	-- the strips change, so the drawn rows are re-marked in place, with no
+	-- rebuild, no re-sort and no scroll. The players list stays on screen beside
+	-- the Player ratings tab, so a star clicked there marks the row here at
+	-- once. A row drawn later reads the rating when it is drawn.
+	local function RemarkRows()
+		panel.ScrollBox:ForEachFrame(function(frame)
+			if frame.LFGFRatingStrip and frame.resultID then
+				local info = C_LFGList.GetSearchResultInfo(frame.resultID)
+				if info then
+					UpdateRatingStrip(frame, frame.resultID, info)
+				end
+			end
+		end)
+	end
+	EventRegistry:RegisterCallback(LFGF.EVENT_PLAYER_RATING_CHANGED, RemarkRows, panel)
+	EventRegistry:RegisterCallback(LFGF.EVENT_PLAYER_RATINGS_CHANGED, RemarkRows, panel)
+
 	-- "SORT PLAYERS BY" CHANGED (core/settings.lua): sort the Players box again,
 	-- by rebuilding from what the client holds, as the re-read after a report
 	-- does -- the order is read when the tree is built. Nothing before the
@@ -1854,6 +2235,16 @@ function LFGF.CreateListPanel(parent)
 			panel.refreshPending = true
 		end
 	end, panel)
+
+	--- Leave `height` free above the list: Compact mode's search row sits
+	--- there (core/window.lua); 0 puts the list back at the panel's top. Only
+	--- the scroll box's TOPLEFT moves -- SetPoint at a point the box already
+	--- has replaces it -- and the scroll bar and the empty notice hang off
+	--- the box, so they follow. The inset is LFGF.CreateScrollList's own.
+	function panel:ReserveTop(height)
+		local inset = LFGF.SCROLL_LIST_INSET
+		self.ScrollBox:SetPoint("TOPLEFT", self, "TOPLEFT", inset, -(inset + height))
+	end
 
 	return panel
 end

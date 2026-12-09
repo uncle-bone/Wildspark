@@ -14,8 +14,7 @@ local ADDON_NAME, ns = ...
 local L = ns.L
 local Skin = ns.Skin
 if not Skin then
-	-- Skin.lua est arrivé avec une mise à jour, et le jeu ne charge un nouveau fichier qu'à son
-	-- lancement : d'ici là pas de fenêtre, et /wildspark dit pourquoi
+	function ns.OpenModulePage() ns.Print(L.MSG_RESTART) end
 	function ns.ToggleMenu() ns.Print(L.MSG_RESTART) end
 	Wildspark_OnAddonCompartmentClick = ns.ToggleMenu
 	return
@@ -25,10 +24,10 @@ local MEDIA = "Interface\\AddOns\\" .. ADDON_NAME .. "\\Media\\"
 local ICONS = "Interface\\Icons\\"
 local FALLBACK_ICON = "Interface\\Cooldown\\star4"
 
-local WIDTH, HEIGHT = 728, 496
+local WIDTH, HEIGHT = 728, 640
 local EDGE = 12               -- marge entre le cadre de la fenêtre et ses panneaux
 local TOP, FOOT = 62, 42      -- ce que la fenêtre garde au-dessus des panneaux (son portrait) et dessous (ses boutons)
-local TAB_RAIL_WIDTH = 88     -- réserve le bord droit aux onglets pour qu'ils restent dans la fenêtre
+local TAB_RAIL_WIDTH = 88     -- garde les onglets d'icônes compacts sur le bord de la fenêtre
 local GAP = 6                 -- espace entre deux panneaux
 local PAD = 16                -- marge intérieure d'un panneau
 local LIST = 236              -- largeur du panneau des objets
@@ -51,7 +50,7 @@ local NODES_ICON = "INV_Misc_Map_01"
 local NODES_HEIGHT = 320      -- hauteur des deux panneaux de la page de la minimap
 
 -- Titre de chaque page sous la barre de titre ; celle des objets compose le sien (LookTitle)
-local PAGE_TITLES = { nodes = "NODES_PAGE", settings = "SETTINGS", leash = "LEASH_SETTINGS", buffs = "BUFFS_TAB", camping = "CAMPING_TAB", auctions = "WILDAUCTIONS_TAB", groups = "WILDGROUPS_TAB", layers = "WILDLAYER_TAB", wildmaps = "WILDMAPS_TAB", wildmeter = "WILDMETER_TAB", info = "WILDINFO_TAB", lootrolls = "WILDLOOTROLLS_TAB" }
+local PAGE_TITLES = { nodes = "NODES_PAGE", wildmaps = "WILDMAPS_TAB", settings = "SETTINGS", buffs = "BUFFS_TAB", camping = "CAMPING_TAB", auctions = "WILDAUCTIONS_TAB", groups = "WILDGROUPS_TAB", info = "WILDINFO_TAB", lootrolls = "WILDLOOTROLLS_TAB" }
 
 -- Choix d'un réglage : { valeur, nom du texte } ; ou { valeur, nil, libellé } quand le libellé
 -- ne se traduit pas
@@ -722,37 +721,49 @@ local function CreateMenu()
 	end
 
 	-- Les onglets du bord droit : un par page. Celle de la minimap n'existe qu'avec NodeScan.lua,
-	-- qu'une mise à jour faite pendant que le jeu tourne n'a pas encore chargé.
+	-- qu'une mise à jour faite pendant que le jeu tourne n'a pas encore chargé. WildMaps stays
+	-- visible even if one of its files failed to initialize, so that failure is discoverable.
 	local list = { { "look", Skin.PORTRAIT, "HEADER_OBJECTS" } }
 	if ns.UpdateNodes then list[#list + 1] = { "nodes", ICONS .. NODES_ICON, "NODES_PAGE" } end
+	list[#list + 1] = { "wildmaps", ICONS .. "INV_Misc_Spyglass_01", "WILDMAPS_TAB" }
 	list[#list + 1] = { "settings", ICONS .. SETTINGS_ICON, "SETTINGS" }
-	if _G.LeashHelper then list[#list + 1] = { "leash", ICONS .. "Ability_Hunter_BeastTaming", "LEASH_SETTINGS" } end
 	if _G.WildBuffs then list[#list + 1] = { "buffs", ICONS .. "Spell_Holy_GreaterHeal", "BUFFS_TAB" } end
 	if ns.kit then list[#list + 1] = { "camping", MEDIA .. "WildFireIcon", "CAMPING_TAB" } end
 	if _G.WildAuctions then list[#list + 1] = { "auctions", ICONS .. "INV_Misc_Coin_01", "WILDAUCTIONS_TAB" } end
 	if ns.WildGroups then list[#list + 1] = { "groups", ICONS .. "INV_SideTab_GroupFinder_c60", "WILDGROUPS_TAB" } end
-	if ns.WildLayer then list[#list + 1] = { "layers", MEDIA .. "WildLayerIcon", "WILDLAYER_TAB" } end
-	if ns.WildMapsModule then list[#list + 1] = { "wildmaps", ICONS .. "INV_Misc_Map_01", "WILDMAPS_TAB" } end
-	if ns.WildMeterModule then list[#list + 1] = { "wildmeter", ICONS .. "INV_Misc_Gear_01", "WILDMETER_TAB" } end
 	if ns.WildInfo then list[#list + 1] = { "info", MEDIA .. "icon.tga", "WILDINFO_TAB" } end
 	if ns.WildLootRolls then list[#list + 1] = { "lootrolls", ICONS .. "INV_Misc_Dice_02", "WILDLOOTROLLS_TAB" } end
 	frame.tabs = {}
-	local previous
-	local tab_top, tab_bottom = 56, 12
-	local tab_slot = (HEIGHT - tab_top - tab_bottom) / #list
-	local tab_index = 0
-	for _, tab in ipairs(list) do
-		tab_index = tab_index + 1
+	local tab_top, tab_bottom = 58, 12
+	local tab_size, tab_gap = 40, 3
+	local tab_pitch = tab_size + tab_gap
+	for tabIndex, tab in ipairs(list) do
 		local name, text = tab[1], tab[3]
-		local button = Skin.SideTab(frame, previous, tab[2], function() Open(name) end)
-		local tab_height = button.GetHeight and button:GetHeight() or 32
-		button:SetScale(math.min(1, tab_slot / math.max(1, tab_height)))
-		button:ClearAllPoints()
-		button:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -3, -tab_top - (tab_index - 1) * tab_slot)
-		captions[#captions + 1] = function() button.tooltipText = L[text] end
+		-- Bounded icon buttons avoid overlap from the oversized artwork on
+		-- Blizzard's side-tab template while keeping full-size icons.
+		local button = CreateFrame("CheckButton", nil, frame)
+		button:SetSize(tab_size, tab_size)
+		button:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -8, -tab_top - (tabIndex - 1) * tab_pitch)
+		local back = button:CreateTexture(nil, "BACKGROUND")
+		back:SetAllPoints()
+		back:SetColorTexture(0, 0, 0, 0.9)
+		local icon = button:CreateTexture(nil, "ARTWORK")
+		icon:SetPoint("TOPLEFT", 3, -3)
+		icon:SetPoint("BOTTOMRIGHT", -3, 3)
+		icon:SetTexture(tab[2])
+		button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+		button:SetCheckedTexture("Interface\\Buttons\\CheckButtonHilight")
+		button:SetScript("OnClick", function() PlaySound(SOUNDKIT.IG_CHARACTER_INFO_TAB); Open(name) end)
+		button:SetScript("OnEnter", function(self)
+			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+			GameTooltip_SetTitle(GameTooltip, self.tooltipText)
+			GameTooltip:Show()
+		end)
+		button:SetScript("OnLeave", function() GameTooltip:Hide() end)
 		button.tooltipText = L[text]
+		captions[#captions + 1] = function() button.tooltipText = L[text] end
 		refreshers[#refreshers + 1] = function() button:SetChecked(openPage == name) end
-		frame.tabs[name], previous = button, button
+		frame.tabs[name] = button
 	end
 
 	local height = HEIGHT - TOP - FOOT
@@ -763,9 +774,111 @@ local function CreateMenu()
 		pages[tab[1]] = page
 	end
 
+	local page, column
+	-- WildMaps: Quantum Dungeon Tools' Minimap Lens integrated as a WildSpark module.
+	page = pages.wildmaps
+	if page and ns.WildMaps and ns.WildMapsUI and ns.WildMapsTriggers then
+		column = NewCard(page, 0, 0, page:GetWidth(), 500, "WILDMAPS_TAB")
+		local note = column.parent:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+		note:SetPoint("TOPLEFT", column.x, column.y)
+		note:SetWidth(column.width)
+		note:SetJustifyH("LEFT")
+		note:SetWordWrap(true)
+		Caption(note, "WILDMAPS_NOTE")
+		column.y = column.y - note:GetStringHeight() - 12
+
+		local function lensDB() return ns.db.wildMaps end
+		local toggleLens
+		local function refreshModuleButton()
+			if not toggleLens then return end
+			SetLabel(toggleLens, ns.WildMapsUI:IsOn() and L.WILDMAPS_CLOSE or L.WILDMAPS_OPEN)
+			toggleLens:SetEnabled(ns.WildMaps.isOn(lensDB()))
+		end
+		AddCheckbox(column, "WILDMAPS_ENABLED", function() return ns.WildMaps.isOn(lensDB()) end, function(on)
+			ns.WildMapsUI:SetModuleOn(on)
+			ns.WildMapsTriggers:Refresh()
+			refreshModuleButton()
+		end)
+		toggleLens = AddButton(column.parent, "WILDMAPS_OPEN", function()
+			ns.WildMapsTriggers:Toggle("tab")
+			refreshModuleButton()
+		end, 200)
+		toggleLens:SetPoint("TOPLEFT", column.x, column.y)
+		column.y = column.y - 34
+
+		refreshers[#refreshers + 1] = refreshModuleButton
+		ns.WildMapsUI:OnChange(refreshModuleButton)
+
+		local function LensSlider(key, label, spec)
+			local row = CreateFrame("Frame", nil, column.parent)
+			row:SetSize(column.width, 40)
+			row:SetPoint("TOPLEFT", column.x, column.y)
+			column.y = column.y - 46
+			local title = row:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+			title:SetPoint("TOPLEFT", 0, -3)
+			Caption(title, label)
+			local value = row:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+			value:SetPoint("TOPRIGHT", 0, -3)
+			local slider = CreateFrame("Frame", nil, row, "MinimalSliderWithSteppersTemplate")
+			slider:SetSize(column.width, 20)
+			slider:SetPoint("BOTTOMLEFT", 0, 0)
+			local function read() return math.floor(ns.WildMaps.get(lensDB(), key) * 100 + 0.5) end
+			local function formatValue(n) return label == "WILDMAPS_SIZE" and (n .. "%") or (n .. "%") end
+			slider:Init(read(), math.floor(spec.min * 100 + 0.5), math.floor(spec.max * 100 + 0.5), math.floor(spec.step * 100 + 0.5))
+			slider:RegisterCallback(MinimalSliderWithSteppersMixin.Event.OnValueChanged, function(_, n)
+				n = math.floor(n + 0.5)
+				value:SetText(formatValue(n))
+				if refreshing or n == read() then return end
+				if key == "size" then ns.WildMapsUI:SetSize(n / 100) else ns.WildMapsUI:SetOpacity(n / 100) end
+			end, row)
+			SetTooltip(row, label)
+			refreshers[#refreshers + 1] = function()
+				local n = read()
+				slider:SetValue(n)
+				value:SetText(formatValue(n))
+			end
+		end
+		LensSlider("size", "WILDMAPS_SIZE", ns.WildMaps.SIZE)
+		LensSlider("opacity", "WILDMAPS_OPACITY", ns.WildMaps.OPACITY)
+
+		AddCheckbox(column, "WILDMAPS_LOCKED", function() return ns.WildMaps.get(lensDB(), "locked") end, function(on)
+			lensDB().locked = on
+			ns.WildMapsUI:RefreshDrag()
+		end)
+		AddCheckbox(column, "WILDMAPS_HOVER_ONLY", function() return ns.WildMaps.get(lensDB(), "hoverOnly") end, function(on)
+			lensDB().hoverOnly = on
+			ns.WildMapsTriggers:Refresh()
+		end)
+		AddCheckbox(column, "WILDMAPS_HIDE_GATHERING", function() return ns.WildMaps.get(lensDB(), "hideGathering") end, function(on)
+			lensDB().hideGathering = on
+			ns.WildMapsUI:RefreshGathering()
+		end)
+		AddCheckbox(column, "WILDMAPS_TRACK_TARGET", function() return ns.WildMapsTracking and ns.WildMapsTracking:IsEnabled("Target") end, function(on)
+			if ns.WildMapsTracking then ns.WildMapsTracking:SetEnabled("Target", on) end
+		end)
+		AddCheckbox(column, "WILDMAPS_TRACK_FOCUS", function() return ns.WildMapsTracking and ns.WildMapsTracking:IsEnabled("Focus") end, function(on)
+			if ns.WildMapsTracking then ns.WildMapsTracking:SetEnabled("Focus", on) end
+		end)
+		local resetLens = AddButton(column.parent, "WILDMAPS_RESET_POSITIONS", function()
+			ns.WildMapsUI:SetPosition(nil)
+			lensDB().buttonPos = nil
+			ns.WildMapsTriggers:Replace()
+		end, 200)
+		resetLens:SetPoint("BOTTOMLEFT", column.x, 12)
+	else
+		column = NewCard(page, 0, 0, page:GetWidth(), 130, "WILDMAPS_TAB")
+		local unavailable = column.parent:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+		unavailable:SetPoint("TOPLEFT", column.x, column.y)
+		unavailable:SetWidth(column.width)
+		unavailable:SetJustifyH("LEFT")
+		unavailable:SetWordWrap(true)
+		unavailable:SetText("WildMaps did not initialize. Check for addon errors and make sure the WildSpark package is fully updated.")
+	end
+
+
 	-- Page des objets. À gauche leur liste : tous, puis chaque catégorie.
-	local page = pages.look
-	local column = NewCard(page, 0, 0, LIST, height, "HEADER_OBJECTS")
+	page = pages.look
+	column = NewCard(page, 0, 0, LIST, height, "HEADER_OBJECTS")
 	AddEntry(column, "SCOPE_ALL", Skin.PORTRAIT)
 	for _, key in ipairs(ns.CATEGORY_ORDER) do
 		AddEntry(column, "CATEGORY_" .. key:upper(), ICONS .. (CATEGORY_ICONS[key] or "INV_Misc_QuestionMark"), key)
@@ -780,7 +893,13 @@ local function CreateMenu()
 	note:SetWidth(column.width)
 	note:SetJustifyH("LEFT")
 	note:SetTextColor(0.75, 0.75, 0.75)
-	column.y = column.y - 28
+	note:SetWordWrap(true)
+	note:SetText(L.SCOPE_ALL_TIP)
+	local noteHeight = note:GetStringHeight()
+	note:SetText(L.SCOPE_ONE_TIP)
+	noteHeight = math.max(noteHeight, note:GetStringHeight())
+	note:SetText(L.SCOPE_ALL_TIP)
+	column.y = column.y - noteHeight - 12
 	local shared = AddButton(frame, "SHARED", function() ns.ClearOwnSettings(ScopeCategory()) end, 190)
 	shared:SetPoint("TOPRIGHT", -EDGE - 2, -30)
 	refreshers[#refreshers + 1] = function()
@@ -817,35 +936,6 @@ local function CreateMenu()
 	refreshers[#refreshers + 1] = function() textSize:SetAvailable(ns.GetOption("showName", ScopeCategory())) end
 	AddFont(column, "FONT", 200)
 
-	-- Dedicated leash page: full upstream settings plus the common controls in Wildspark.
-	page = pages.leash
-	if page and _G.LeashHelper then
-		local leash = _G.LeashHelper
-		column = NewCard(page, 0, 0, page:GetWidth(), height, "LEASH_CARD")
-		local note = column.parent:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-		note:SetPoint("TOPLEFT", column.x, column.y)
-		note:SetWidth(column.width)
-		note:SetJustifyH("LEFT")
-		note:SetWordWrap(true)
-		note:SetText(L.LEASH_NOTE)
-		column.y = column.y - 50
-		AddCheckbox(column, "LEASH_ENABLED", function() return leash.db and leash.db.enabled end, function(value)
-			if leash.db then leash.db.enabled = value; leash.OnOptionChanged("enabled") end
-		end)
-		AddCheckbox(column, "LEASH_DUNGEONS", function() return leash.db and leash.db.disableInDungeons end, function(value)
-			if leash.db then leash.db.disableInDungeons = value; leash.OnOptionChanged("disableInDungeons") end
-		end)
-		AddCheckbox(column, "LEASH_LOCKED", function() return leash.db and leash.db.locked end, function(value)
-			if leash.db then leash.db.locked = value; leash.OnOptionChanged("locked") end
-		end)
-		local fullOptions = AddButton(column.parent, "LEASH_OPEN_OPTIONS", function() leash.ToggleOptions() end, 230)
-		fullOptions:SetPoint("TOPLEFT", column.x, column.y - 4)
-		local preview = AddButton(column.parent, "LEASH_PREVIEW", function() leash.StartTest() end, 150)
-		preview:SetPoint("LEFT", fullOptions, "RIGHT", 8, 0)
-		local debug = AddButton(column.parent, "LEASH_DEBUG", function() leash.ShowDebug() end, 150)
-		debug:SetPoint("LEFT", preview, "RIGHT", 8, 0)
-	end
-
 	-- WildBuffs lives on its own Wildspark page. The compact controls are here;
 	-- its full class-specific setup and key binding remain available from the button.
 	page = pages.buffs
@@ -858,7 +948,7 @@ local function CreateMenu()
 		note:SetJustifyH("LEFT")
 		note:SetWordWrap(true)
 		note:SetText(L.BUFFS_NOTE)
-		column.y = column.y - 58
+		column.y = column.y - note:GetStringHeight() - 12
 		if buffs.supported then
 			AddCheckbox(column, "BUFFS_SHOW_BUTTON", function() return buffs.GetOption("hidden") ~= true end, function(value)
 				buffs.SetOption("hidden", not value)
@@ -897,7 +987,7 @@ local function CreateMenu()
 		note:SetJustifyH("LEFT")
 		note:SetWordWrap(true)
 		note:SetText(L.CAMPING_NOTE)
-		column.y = column.y - 58
+		column.y = column.y - note:GetStringHeight() - 12
 		AddCheckbox(column, "CAMPING_SHOW_KIT", function() return kit.db and kit.db.shown ~= false end, function(value)
 			if kit.SetShownKit then kit:SetShownKit(value) end
 		end)
@@ -926,7 +1016,7 @@ local function CreateMenu()
 		note:SetJustifyH("LEFT")
 		note:SetWordWrap(true)
 		note:SetText(L.WILDAUCTIONS_NOTE)
-		column.y = column.y - 58
+		column.y = column.y - note:GetStringHeight() - 12
 		AddCheckbox(column, "WILDAUCTIONS_ENABLED", function() return _G.WildAuctions.IsEnabled() end, function(v) _G.WildAuctions.SetEnabled(v) end)
 		local open = AddButton(column.parent, "WILDAUCTIONS_OPEN", function() _G.WildAuctions.Open() end, 190)
 		open:SetPoint("TOPLEFT", column.x, column.y - 4)
@@ -942,174 +1032,12 @@ local function CreateMenu()
 		note:SetJustifyH("LEFT")
 		note:SetWordWrap(true)
 		note:SetText(L.WILDGROUPS_NOTE)
-		column.y = column.y - 58
+		column.y = column.y - note:GetStringHeight() - 12
 		AddCheckbox(column, "WILDGROUPS_ENABLED", function() return groups.IsEnabled() end, function(value) groups.SetEnabled(value) end)
 		local open = AddButton(column.parent, "WILDGROUPS_OPEN", function() groups.Open() end, 190)
 		open:SetPoint("TOPLEFT", column.x, column.y - 4)
 	end
 
-	page = pages.layers
-	if page and ns.WildLayer then
-		local layers = ns.WildLayer
-		column = NewCard(page, 0, 0, page:GetWidth(), height, "WILDLAYER_TAB")
-		local note = column.parent:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-		note:SetPoint("TOPLEFT", column.x, column.y)
-		note:SetWidth(column.width)
-		note:SetJustifyH("LEFT")
-		note:SetWordWrap(true)
-		note:SetText(L.WILDLAYER_NOTE)
-		column.y = column.y - 58
-		AddCheckbox(column, "WILDLAYER_ENABLED", function() return layers.IsEnabled() end, function(v) layers.SetEnabled(v) end)
-		AddCheckbox(column, "WILDLAYER_AUTO_INVITES", function() return layers.GetAutoInvites() end, function(v) layers.SetAutoInvites(v) end)
-		AddCheckbox(column, "WILDLAYER_MINIMAP_BUTTON", function() return layers.GetMinimapButton() end, function(v) layers.SetMinimapButton(v) end)
-		local open = AddButton(column.parent, "WILDLAYER_OPEN", function() layers.Open() end, 190)
-		open:SetPoint("TOPLEFT", column.x, column.y - 4)
-		local advanced = AddButton(column.parent, "WILDLAYER_SETTINGS", function() layers.OpenSettings() end, 190)
-		advanced:SetPoint("LEFT", open, "RIGHT", 8, 0)
-	end
-
-	page = pages.wildmaps
-	if page and ns.WildMapsModule then
-		local wildMaps = ns.WildMapsModule
-		column = NewCard(page, 0, 0, page:GetWidth(), height, "WILDMAPS_TAB")
-		local note = column.parent:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-		note:SetPoint("TOPLEFT", column.x, column.y)
-		note:SetWidth(column.width)
-		note:SetJustifyH("LEFT")
-		note:SetWordWrap(true)
-		note:SetText(L.WILDMAPS_NOTE:format(wildMaps.GetMapCount()))
-		column.y = column.y - 74
-		AddCheckbox(column, "WILDMAPS_ENABLED", wildMaps.IsEnabled, wildMaps.SetEnabled)
-		local open = AddButton(column.parent, "WILDMAPS_OPEN", wildMaps.Open, 190)
-		open:SetPoint("TOPLEFT", column.x, column.y - 4)
-		column.y = column.y - 34
-
-		local picker = CreateFrame("Frame", nil, column.parent, "UIDropDownMenuTemplate")
-		picker:SetPoint("TOPLEFT", column.x - 16, column.y - 2)
-		UIDropDownMenu_SetWidth(picker, 230)
-		UIDropDownMenu_SetText(picker, L.WILDMAPS_CHOOSE_MAP)
-		UIDropDownMenu_Initialize(picker, function(_, level)
-			local maps = {}
-			for _, map in ipairs(wildMaps.GetMaps()) do maps[#maps + 1] = map end
-			table.sort(maps, function(left, right) return left.name < right.name end)
-			for _, map in ipairs(maps) do
-				local info = UIDropDownMenu_CreateInfo()
-				info.text = map.name
-				info.notCheckable = true
-				info.func = function()
-					if wildMaps.SelectMap(map.id) then
-						UIDropDownMenu_SetText(picker, map.name)
-					end
-				end
-				UIDropDownMenu_AddButton(info, level)
-			end
-		end)
-		SetTooltip(picker, "WILDMAPS_CHOOSE_MAP")
-		column.y = column.y - 40
-
-		local setStart = AddButton(column.parent, "WILDMAPS_SET_START", wildMaps.PlaceEntryMarker, 230)
-		setStart:SetPoint("TOPLEFT", column.x, column.y - 4)
-	end
-
-
-	page = pages.wildmeter
-	if page and ns.WildMeterModule then
-		local meter = ns.WildMeterModule
-		column = NewCard(page, 0, 0, page:GetWidth(), height, "WILDMETER_TAB")
-		local note = column.parent:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-		note:SetPoint("TOPLEFT", column.x, column.y)
-		note:SetWidth(column.width)
-		note:SetJustifyH("LEFT")
-		note:SetWordWrap(true)
-		note:SetText(L.WILDMETER_NOTE)
-		column.y = column.y - 45
-
-		local apiStatus = column.parent:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-		apiStatus:SetPoint("TOPLEFT", column.x, column.y)
-		apiStatus:SetWidth(column.width)
-		apiStatus:SetJustifyH("LEFT")
-		apiStatus:SetWordWrap(true)
-		local function RefreshMeterStatus()
-			apiStatus:SetText(meter.IsAvailable() and L.WILDMETER_READY or L.WILDMETER_UNAVAILABLE)
-			apiStatus:SetTextColor(meter.IsAvailable() and 0.45 or 1, meter.IsAvailable() and 1 or 0.55, 0.45)
-		end
-		refreshers[#refreshers + 1] = RefreshMeterStatus
-		RefreshMeterStatus()
-		column.y = column.y - 22
-
-		local function AddMeterDropdown(labelKey, width, choices, getter, setter)
-			local label = column.parent:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-			label:SetPoint("TOPLEFT", column.x, column.y)
-			Caption(label, labelKey)
-			local dropdown = CreateFrame("Frame", nil, column.parent, "UIDropDownMenuTemplate")
-			dropdown:SetPoint("TOPLEFT", column.x + 210, column.y + 5)
-			UIDropDownMenu_SetWidth(dropdown, width)
-			local function Refresh()
-				UIDropDownMenu_SetText(dropdown, getter())
-			end
-			UIDropDownMenu_Initialize(dropdown, function(_, level)
-				for _, choice in ipairs(choices()) do
-					local info = UIDropDownMenu_CreateInfo()
-					info.text = choice[2]
-					info.notCheckable = true
-					info.func = function()
-						setter(choice[1])
-						Refresh()
-					end
-					UIDropDownMenu_AddButton(info, level)
-				end
-			end)
-			refreshers[#refreshers + 1] = Refresh
-			column.y = column.y - 30
-		end
-
-		local function MetricChoices()
-			local choices = {}
-			for _, metric in ipairs(meter.GetMetrics()) do choices[#choices + 1] = { metric.key, L["WILDMETER_METRIC_" .. string.upper(metric.key)] or metric.key } end
-			return choices
-		end
-		local function SessionChoices()
-			return { { "Current", L.WILDMETER_CURRENT }, { "Overall", L.WILDMETER_OVERALL } }
-		end
-		local function StyleChoices()
-			return { { "Default", L.WILDMETER_STYLE_DEFAULT }, { "Bordered", L.WILDMETER_STYLE_BORDERED }, { "FullBackground", L.WILDMETER_STYLE_FULL }, { "Thin", L.WILDMETER_STYLE_THIN } }
-		end
-		local function NumberChoices()
-			return { { "Minimal", L.WILDMETER_NUM_MINIMAL }, { "Compact", L.WILDMETER_NUM_COMPACT }, { "Complete", L.WILDMETER_NUM_COMPLETE } }
-		end
-		AddMeterDropdown("WILDMETER_METRIC", 180, MetricChoices, function() return L["WILDMETER_METRIC_" .. string.upper(meter.GetSetting("metric"))] or meter.GetSetting("metric") end, meter.SetMetricChoice)
-		AddMeterDropdown("WILDMETER_SESSION", 180, SessionChoices, function() return meter.GetSetting("session") == "Overall" and L.WILDMETER_OVERALL or L.WILDMETER_CURRENT end, meter.SetSessionChoice)
-		AddMeterDropdown("WILDMETER_STYLE", 180, StyleChoices, function() return L["WILDMETER_STYLE_" .. string.upper(meter.GetSetting("style"))] end, function(value) meter.SetSetting("style", value) end)
-		AddMeterDropdown("WILDMETER_NUMBERS", 180, NumberChoices, function() return L["WILDMETER_NUM_" .. string.upper(meter.GetSetting("numbers"))] end, function(value) meter.SetSetting("numbers", value) end)
-
-		AddCheckbox(column, "WILDMETER_CLASS_COLOR", function() return meter.GetSetting("classColor") end, function(value) meter.SetSetting("classColor", value) end)
-		AddCheckbox(column, "WILDMETER_ICONS", function() return meter.GetSetting("icons") end, function(value) meter.SetSetting("icons", value) end)
-		local less = AddButton(column.parent, "WILDMETER_SMALLER", function() meter.SetSetting("barHeight", math.max(12, meter.GetSetting("barHeight") - 1)) end, 110)
-		less:SetPoint("TOPLEFT", column.x, column.y - 2)
-		local more = AddButton(column.parent, "WILDMETER_LARGER", function() meter.SetSetting("barHeight", math.min(36, meter.GetSetting("barHeight") + 1)) end, 110)
-		more:SetPoint("LEFT", less, "RIGHT", 8, 0)
-		local tighter = AddButton(column.parent, "WILDMETER_TIGHTER", function() meter.SetSetting("barSpacing", math.max(0, meter.GetSetting("barSpacing") - 1)) end, 110)
-		tighter:SetPoint("LEFT", more, "RIGHT", 8, 0)
-		local looser = AddButton(column.parent, "WILDMETER_LOOSER", function() meter.SetSetting("barSpacing", math.min(12, meter.GetSetting("barSpacing") + 1)) end, 110)
-		looser:SetPoint("LEFT", tighter, "RIGHT", 8, 0)
-		column.y = column.y - 34
-		local textLess = AddButton(column.parent, "WILDMETER_TEXT_SMALLER", function() meter.SetSetting("textScale", math.max(0.7, meter.GetSetting("textScale") - 0.1)) end, 110)
-		textLess:SetPoint("TOPLEFT", column.x, column.y - 2)
-		local textMore = AddButton(column.parent, "WILDMETER_TEXT_LARGER", function() meter.SetSetting("textScale", math.min(1.5, meter.GetSetting("textScale") + 0.1)) end, 110)
-		textMore:SetPoint("LEFT", textLess, "RIGHT", 8, 0)
-		local fadeLess = AddButton(column.parent, "WILDMETER_MORE_TRANSPARENT", function() meter.SetSetting("windowAlpha", math.max(0.2, meter.GetSetting("windowAlpha") - 0.1)) end, 130)
-		fadeLess:SetPoint("LEFT", textMore, "RIGHT", 8, 0)
-		local fadeMore = AddButton(column.parent, "WILDMETER_LESS_TRANSPARENT", function() meter.SetSetting("windowAlpha", math.min(1, meter.GetSetting("windowAlpha") + 0.1)) end, 130)
-		fadeMore:SetPoint("LEFT", fadeLess, "RIGHT", 8, 0)
-		column.y = column.y - 34
-
-		local popout = AddButton(column.parent, "WILDMETER_POPOUT", function()
-			if not meter.OpenPopout() then print("|cff66ccffWildMeter|r: no free Blizzard meter popout is available.") end
-		end, 220)
-		popout:SetPoint("TOPLEFT", column.x, column.y - 2)
-		local showNative = AddButton(column.parent, "WILDMETER_SHOW_NATIVE", meter.Open, 220)
-		showNative:SetPoint("LEFT", popout, "RIGHT", 8, 0)
-	end
 
 	page = pages.info
 	if page and ns.WildInfo then
@@ -1121,7 +1049,7 @@ local function CreateMenu()
 		note:SetJustifyH("LEFT")
 		note:SetWordWrap(true)
 		note:SetText(L.WILDINFO_NOTE)
-		column.y = column.y - 58
+		column.y = column.y - note:GetStringHeight() - 12
 		AddCheckbox(column, "WILDINFO_ENABLED", info.IsEnabled, info.SetEnabled)
 		AddCheckbox(column, "WILDINFO_TOOLTIP", info.IsTooltipEnabled, info.SetTooltipEnabled)
 		AddCheckbox(column, "WILDINFO_QUEST_DROPS", info.GetQuestDropsEnabled, info.SetQuestDropsEnabled)
@@ -1140,18 +1068,30 @@ local function CreateMenu()
 		note:SetJustifyH("LEFT")
 		note:SetWordWrap(true)
 		note:SetText(L.WILDLOOTROLLS_NOTE)
-		column.y = column.y - 58
+		column.y = column.y - note:GetStringHeight() - 12
 		AddCheckbox(column, "WILDLOOTROLLS_ENABLED", rolls.IsEnabled, rolls.SetEnabled)
+		AddCheckbox(column, "WILDLOOTROLLS_COUNTS", rolls.GetVoteCounts, rolls.SetVoteCounts)
+		AddCheckbox(column, "WILDLOOTROLLS_EDIT_PREVIEWS", rolls.GetEditPreviews, rolls.SetEditPreviews)
+		AddCheckbox(column, "WILDLOOTROLLS_RECEIVED_PREVIEW", rolls.GetReceivedPreview, rolls.SetReceivedPreview)
+		AddCheckbox(column, "WILDLOOTROLLS_STACK", rolls.GetStackUpwards, rolls.SetStackUpwards)
+
 		local place = AddButton(column.parent, "WILDLOOTROLLS_PLACE", rolls.TogglePlacement, 210)
 		place:SetPoint("TOPLEFT", column.x, column.y - 4)
-		local smaller = AddButton(column.parent, "WILDLOOTROLLS_SMALLER", function() rolls.AdjustScale(-0.1) end, 100)
-		smaller:SetPoint("TOPLEFT", place, "BOTTOMLEFT", 0, -8)
-		local larger = AddButton(column.parent, "WILDLOOTROLLS_LARGER", function() rolls.AdjustScale(0.1) end, 100)
-		larger:SetPoint("LEFT", smaller, "RIGHT", 8, 0)
-		local tighter = AddButton(column.parent, "WILDLOOTROLLS_SPACING_LESS", function() rolls.AdjustSpacing(-10) end, 100)
-		tighter:SetPoint("TOPLEFT", smaller, "BOTTOMLEFT", 0, -8)
-		local wider = AddButton(column.parent, "WILDLOOTROLLS_SPACING_MORE", function() rolls.AdjustSpacing(10) end, 100)
-		wider:SetPoint("LEFT", tighter, "RIGHT", 8, 0)
+		column.y = column.y - 34
+
+		local function AddButtonRow(leftName, leftAction, rightName, rightAction)
+			local left = AddButton(column.parent, leftName, leftAction, 100)
+			left:SetPoint("TOPLEFT", column.x, column.y - 4)
+			local right = AddButton(column.parent, rightName, rightAction, 100)
+			right:SetPoint("LEFT", left, "RIGHT", 8, 0)
+			column.y = column.y - 30
+		end
+		AddButtonRow("WILDLOOTROLLS_SMALLER", function() rolls.AdjustScale(-0.1) end,
+			"WILDLOOTROLLS_LARGER", function() rolls.AdjustScale(0.1) end)
+		AddButtonRow("WILDLOOTROLLS_SPACING_LESS", function() rolls.AdjustSpacing(-5) end,
+			"WILDLOOTROLLS_SPACING_MORE", function() rolls.AdjustSpacing(5) end)
+		AddButtonRow("WILDLOOTROLLS_PREVIEW_LESS", function() rolls.AdjustPreviewCount(-1) end,
+			"WILDLOOTROLLS_PREVIEW_MORE", function() rolls.AdjustPreviewCount(1) end)
 	end
 
 	-- Page de la minimap : à gauche les icônes des filons et des plantes ; à droite l'alternance des
@@ -1285,6 +1225,13 @@ local function CreateMenu()
 	return frame
 end
 
+function ns.OpenModulePage(name)
+	local frame = menu or CreateMenu()
+	Open(name)
+	if not frame:IsShown() then ns.ToggleMenu() end
+	return frame:IsShown()
+end
+
 function ns.ToggleMenu()
 	local frame = menu or CreateMenu()
 	local screen_width, screen_height = UIParent:GetWidth(), UIParent:GetHeight()
@@ -1302,15 +1249,6 @@ function ns.ToggleMenu()
 		if keybindButton then keybindButton:EnableKeyboard(false) end
 	end
 	frame:SetShown(not frame:IsShown())
-end
-
--- Open WildSpark directly on a module page, for module slash commands.
-function ns.OpenMenuPage(name)
-	local frame = menu or CreateMenu()
-	if not pages[name] then return false end
-	Open(name)
-	if not frame:IsShown() then ns.ToggleMenu() end
-	return true
 end
 
 ---------------------------------------------------------------------------
@@ -1417,18 +1355,9 @@ local function RegisterOptionsPage()
 		if SettingsPanel and HideUIPanel then pcall(HideUIPanel, SettingsPanel) end
 		if not (menu and menu:IsShown()) then ns.ToggleMenu() end
 	end)
-	local openLeash = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
-	openLeash:SetSize(240, 22)
-	openLeash:SetPoint("TOPLEFT", 16, -104)
-	Caption(openLeash, "OPTIONS_OPEN_LEASH")
-	openLeash:SetScript("OnClick", function()
-		PlaySound(SOUNDKIT.IG_MAINMENU_OPTION)
-		if SettingsPanel and HideUIPanel then pcall(HideUIPanel, SettingsPanel) end
-		if _G.LeashHelper and _G.LeashHelper.ToggleOptions then _G.LeashHelper.ToggleOptions() end
-	end)
 	local openBuffs = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
 	openBuffs:SetSize(240, 22)
-	openBuffs:SetPoint("TOPLEFT", 16, -136)
+	openBuffs:SetPoint("TOPLEFT", 16, -104)
 	Caption(openBuffs, "OPTIONS_OPEN_BUFFS")
 	openBuffs:SetScript("OnClick", function()
 		PlaySound(SOUNDKIT.IG_MAINMENU_OPTION)
@@ -1437,7 +1366,7 @@ local function RegisterOptionsPage()
 	end)
 	local openCamping = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
 	openCamping:SetSize(240, 22)
-	openCamping:SetPoint("TOPLEFT", 16, -168)
+	openCamping:SetPoint("TOPLEFT", 16, -136)
 	Caption(openCamping, "OPTIONS_OPEN_CAMPING")
 	openCamping:SetShown(ns.kit ~= nil)
 	openCamping:SetScript("OnClick", function()
