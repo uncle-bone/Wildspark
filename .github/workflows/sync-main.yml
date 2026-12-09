@@ -1,0 +1,28 @@
+name: Sync main with latest release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/sync-main.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Merge newest release branch
+        run: |
+          set -e
+          git fetch origin release/2.2.74:refs/remotes/origin/release/2.2.74
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git merge -X theirs --no-edit -m "Merge release/2.2.74 into main" refs/remotes/origin/release/2.2.74
+          git push origin HEAD:main
