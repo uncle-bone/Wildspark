@@ -1,8 +1,8 @@
 # WildSpark
 
-> **[Download WildSpark 2.2.78 - Latest Published Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.2.78/WildSpark-2.2.78.zip)**
+> **[Download WildSpark 2.2.80 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/latest)**
 
-**Latest stable release: 2.2.78 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever data, and WildInfo's quest-drop datasets are embedded and load automatically with WildSpark.
+**Latest stable release: 2.2.80 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever data, and WildInfo's quest-drop datasets are embedded and load automatically with WildSpark.
 
 WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, buffs, the WildMaps minimap lens, WildFire camping, auctions, group finding, and WildInfo respawn estimates.
 
