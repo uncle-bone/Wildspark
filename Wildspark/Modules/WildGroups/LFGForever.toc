@@ -4,7 +4,7 @@
 ## Category: Group Finder
 ## IconAtlas: friends-icon-tab-quickJoin
 ## Author: Artefius
-## Version: 2.7.0
+## Version: 2.12.0
 ## X-License: GPLv3
 ## X-Category: Chat/Communication
 ## X-Curse-Project-ID: 1707849
@@ -29,11 +29,14 @@
 # named GLOBALS, defined in core/minimap.lua
 # (Blizzard_Minimap/Mainline/AddonCompartment.lua:102-149).
 #
-# LFGForeverDB holds every setting account-wide, the window position and size,
-# the minimap button's angle, the saved Filters tab and My filters;
-# LFGForeverCharDB holds the two settings saved per character, the Ask to Join
-# and Invite whisper messages. Every key, its table and its default are listed
-# in core/db.lua, the only file that touches the two tables.
+# LFGForeverDB holds what the account shares: every setting but two, the
+# window's position and sizes, the minimap button's angle, My filters, My
+# templates, player ratings and player notes. LFGForeverCharDB holds what each
+# character keeps: the two settings saved per character (the Ask to Join and
+# Invite whisper messages), the saved Filters tab and its collapsed sections,
+# favorite activities, the recent party, the search row's picks and the Raid
+# manager's plan. Every key, its table and its default are listed in
+# core/db.lua, the only file that touches the two tables.
 #
 # Version stays literal: releases are zipped by hand, so @project-version@
 # would reach the load greeting unsubstituted. core/main.lua reads it.
@@ -72,6 +75,22 @@
 # LFGF.PlayerRow at file scope. .claude/rules/player-ratings.md
 # core/recentparty.lua (the last five party members) sits just before
 # core/playerratings.lua, whose tab lists them; it is read only at call time.
+# core/raidroster.lua (who is in your group, for the Raid manager's grid) sits
+# right after it; it is read only at call time. core/raidmanager_cells.lua
+# (what each grid cell wants, no UI) and core/raidmanager_placement.lua (who
+# sits where in the plan, no UI) follow it, before core/raidmanager.lua.
+# core/raidmanager_text.lua (the Auto-response's variables and the Send loot
+# rules message, no UI) comes right after the placement file, whose plan
+# %wanted% reads at call time.
+# core/raidlootrules.lua (the Raid settings loot rules record and Send loot
+# rules, no UI) comes right after it; it reads the default Auto-response from
+# it at call time.
+# core/raidautorespond.lua (the Raid controls Auto-respond, shown as "Raid
+# manager: ON / OFF", no UI) comes right after the record, whose
+# Auto-response it fills in at call time.
+# core/raidmanager_config.lua (the Raid settings loot rules) and
+# core/raidmanager_grid.lua (the Raid groups grid) come right after
+# core/raidmanager.lua, whose LFGF.RAID_TEMPLATE_PARTS they add to at file scope.
 # core/filterpanel_groupclasses.lua (the Groups section's class filter) sits
 # beside the Miscellaneous section's file, before core/filterpanel.lua, which
 # builds with it. .claude/rules/group-class-filter.md
@@ -79,6 +98,11 @@
 # dropdowns and the Search button) comes just before core/filterpanel.lua,
 # which reads its LFGF.SEARCH_* sizes at file scope and builds with it.
 # .claude/rules/filterpanel-search-row.md
+# core/raidmanager.lua (the Raid manager tab's content) comes after
+# core/filterpanel_shared.lua, whose LFGF.FilterShared it reads at file scope,
+# and just before core/filterpanel.lua, which reads its
+# LFGF.RAID_MANAGER_SCROLL_BAR_ROOM at file scope and builds with it.
+# .claude/rules/raid-manager.md
 # The panel factories come before core/window.lua, which builds with them, and
 # core/blizzardtab.lua after it, since the tab opens that window.
 # core/blizzardlisting.lua (WildGroups opens after the player's own listing on
@@ -91,10 +115,17 @@
 # core/wholookup.lua (the whisper log's Location lookup) comes just before
 # core/whisperlog.lua, which asks it when a row is filled or a link clicked.
 # .claude/rules/whisper-location-lookup.md
+# core/gamepadui.lua (the window on Blizzard's Gamepad UI list of open windows)
+# comes just before core/window.lua, whose OnShow and OnHide call it.
+# .claude/rules/gamepad-ui.md
+# core/playernotes.lua (player notes: saved, shown, and the popup every Set
+# Note opens) comes right after core/main.lua, before every list whose menus
+# and tooltips call it, at call time. .claude/rules/player-notes.md
 core\locale.lua
 core\db.lua
 core\activitynames.lua
 core\main.lua
+core\playernotes.lua
 core\relations.lua
 core\talents.lua
 core\settings.lua
@@ -104,11 +135,20 @@ core\playerrow.lua
 core\wholookup.lua
 core\whisperlog.lua
 core\recentparty.lua
+core\raidroster.lua
+core\raidmanager_cells.lua
+core\raidmanager_placement.lua
+core\raidmanager_text.lua
+core\raidlootrules.lua
+core\raidautorespond.lua
 core\playerratings.lua
 core\filterpanel_shared.lua
 core\filterpanel_miscellaneous.lua
 core\filterpanel_groupclasses.lua
 core\filterpanel_search.lua
+core\raidmanager.lua
+core\raidmanager_config.lua
+core\raidmanager_grid.lua
 core\filterpanel.lua
 core\window.lua
 core\blizzardtab.lua

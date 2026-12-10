@@ -41,8 +41,11 @@ local SizeSection = Shared.SizeSection
 local GridCell = Shared.GridCell
 local BuildRoleCheckSection = Shared.BuildRoleCheckSection
 local SetSectionCollapsed = Shared.SetSectionCollapsed
-local RaiseOverHeader = Shared.RaiseOverHeader
 local UpdateSectionWarning = Shared.UpdateSectionWarning
+-- A title line's separator gaps and its dropdown's caret, for the width
+-- measure (Shared.BuildSavedNames).
+local HEADER_LINK_GAP = Shared.HEADER_LINK_GAP
+local SAVED_NAMES_CARET_ROOM = Shared.SAVED_NAMES_CARET_GAP + Shared.SAVED_NAMES_CARET_WIDTH
 
 -- How much room the filters need is a question about filters, so it lives here
 -- rather than with the window's layout constants. Settings uses 199 for its
@@ -138,10 +141,24 @@ local TAB_STRIP_GAP = 0
 -- TabSystemTemplates.lua:233-235). See GiveTabLabelsRoom.
 local TAB_LABEL_MARGIN = 13
 
+-- For the panel's width measure (MeasureLayout): what Blizzard gives a tab
+-- with a short label, its two side pieces plus 20 (uiframe-tab-left 35 and
+-- -right 37 at their atlas size, AtlasInfo.lua; TabSideExtraSpacing,
+-- TabSystemTemplates.lua:2-4, :225-254); the strip's spacing between tabs
+-- (TabSystemTemplates.xml:159); and the labels' font, the unselected one
+-- (:16), the same size as the selected GameFontHighlight.
+local TAB_MIN_WIDTH = 35 + 37 + 20
+local TAB_SPACING = 1
+local TAB_LABEL_FONT = "GameFontNormal"
+
 -- The Search button is the filter row's tallest element -- 28 against the
 -- dropdowns' 25 -- and it is centred on them, so it overhangs the dropdown's
 -- bottom edge by half the difference.
 local FILTER_ROW_OVERHANG = LFGF.SEARCH_ROW_OVERHANG
+
+-- What the Raid manager tab's scroll bar takes off its right side
+-- (core/raidmanager.lua), for the panel's width measure.
+local RAID_MANAGER_SCROLL_BAR_ROOM = LFGF.RAID_MANAGER_SCROLL_BAR_ROOM
 
 
 
@@ -351,35 +368,10 @@ local GROUP_FILTER_ROWS = {
 -------------------------------------------------------
 
 
---- A text link at the right end of a section's title line.
----
---- THE LOOK OF "Select all" / "Unselect all": LFGF.CreateRowLink (core/main.lua),
---- GameFontNormalSmall, white on hover, sized to its words.
----
---- OWNED BY THE SECTION, so it is shown and hidden with it: the tab system
---- already hides a tab's sections (TabSystemOwner.lua:46-51), so a link that
---- belongs to one needs no tab code at all. That is why there is one per
---- section rather than one control re-dressed on every tab switch.
----
---- TOPRIGHT TO TOPRIGHT, never RIGHT. RIGHT is centre-bearing, and a section
---- that holds rows has its vertical centre halfway down them. Dropped by half
---- the difference between the title's height and the link's, so the small text
---- is centred on the large title's line. GetStringHeight is readable here: the
---- title is our own constant string, never a secret.
-local function AddHeaderLink(section, label, action)
-	local link = LFGF.CreateRowLink(section, label)
-	link:SetPoint("TOPRIGHT", section, "TOPRIGHT", 0,
-		-(section.Title:GetStringHeight() - link:GetHeight()) / 2)
-	link:SetScript("OnClick", function()
-		LFGF.PlayClick()
-		action()
-	end)
-	-- Above the section's +/- header, which covers the whole title row, so the
-	-- link keeps its own click (RaiseOverHeader, core/filterpanel_shared.lua).
-	RaiseOverHeader(section, link)
-	section.HeaderLink = link
-	return link
-end
+-- A text link at the right end of a section's title line (Reset filters,
+-- Clear chat, Clear player rating): Shared.AddHeaderLink,
+-- core/filterpanel_shared.lua.
+local AddHeaderLink = Shared.AddHeaderLink
 
 
 --- The Level row: a "Level" label and Blizzard's min/max level control, as the
@@ -518,9 +510,10 @@ local function FilterSnapshot(panel)
 		-- (core/filterpanel_miscellaneous.lua).
 		playstyles = panel.MiscellaneousSection:GetPlaystyles(),
 		languages = panel.MiscellaneousSection:GetLanguages(),
-		-- The Groups section's class dropdown, a fresh copy naming every class
-		-- (core/filterpanel_groupclasses.lua).
+		-- The Groups section's two class dropdowns, a fresh copy each naming
+		-- every class (core/filterpanel_groupclasses.lua).
 		groupExcludedClasses = panel.GroupSection:GetGroupExcludedClasses(),
+		groupRequiredClasses = panel.GroupSection:GetGroupRequiredClasses(),
 	}
 end
 
@@ -575,9 +568,10 @@ local function ApplyFilters(panel, filters)
 	-- And the Languages dropdown: only a language the record names with true is
 	-- ticked beyond the locked ones, so nil, or an older record, is the default.
 	panel.MiscellaneousSection:SetLanguages(filters and filters.languages)
-	-- And the Groups section's class dropdown, the same way: only a class
+	-- And the Groups section's two class dropdowns, the same way: only a class
 	-- named with true is selected, so nil, or an older record, selects none.
 	panel.GroupSection:SetGroupExcludedClasses(filters and filters.groupExcludedClasses)
+	panel.GroupSection:SetGroupRequiredClasses(filters and filters.groupRequiredClasses)
 
 	-- The only way a COLLAPSED section's boxes change (the restore at build,
 	-- Reset filters, My filters, Defaults), so its warning follows here.
@@ -640,9 +634,14 @@ end
 --- IT SAVES, by the author's decision: the defaults become the saved Filters
 --- tab, so the next session opens reset too. The list keeps the filters it
 --- was searched with until the next Search; nothing is sent to it here.
+---
+--- It also empties both Add to whispers boxes (core/filterpanel_miscellaneous.lua),
+--- by the author's decision (.claude/rules/whisper-addition.md). Not
+--- ApplyFilters' job: My filters go through ApplyFilters too, and keep them.
 local function ResetFilters(panel)
 	ApplyFilters(panel, nil)
 	LFGF.SaveFilters(FilterSnapshot(panel))
+	panel.MiscellaneousSection:ClearWhisperAdditions()
 end
 
 -------------------------------------------------------
@@ -653,7 +652,10 @@ end
 --
 --   Find groups by role    [My filters v] | Save new filter | Reset filters
 --
--- The author's decisions, one at a time (.claude/rules/my-filters.md):
+-- The controls, the popup and the menu are the shared named saves
+-- (Shared.BuildSavedNames, core/filterpanel_shared.lua), which the Raid
+-- manager's My templates use too. The author's decisions for My filters, one
+-- at a time (.claude/rules/my-filters.md):
 --   * a filter is the Filters tab only -- boxes and level range, never the
 --     category or activities -- the same record Search and Reset save;
 --   * picking a name fills the boxes and SAVES them as the current filters,
@@ -666,407 +668,70 @@ end
 --     stays on, and saving deletes the old filter and saves the new one last;
 --   * 20 filters, 20 letters, names trimmed and case-sensitive.
 
--- The whisper log's gap around its separators (core/whisperlog.lua,
--- ACTION_LINK_GAP), so the two link lines in this addon read alike.
-local HEADER_LINK_GAP = 4
-
--- Ours, like the labels (core/locale.lua). The limits are read from
--- core/main.lua rather than typed into the words, so they cannot drift.
-local MY_FILTER_PROMPT = L.MY_FILTER_PROMPT
-local MY_FILTERS_FULL = L.MY_FILTERS_FULL_FORMAT:format(LFGF.MY_FILTERS_MAX)
-
--- Each reason answers LFGF.MyFilterNameProblem. A function each, so only the
--- words that hold a %d are ever formatted: a % in the others reaches no
--- string.format.
-local MY_FILTER_PROBLEMS = {
-	empty = function() return L.MY_FILTER_EMPTY end,
-	long = function() return L.MY_FILTER_TOO_LONG_FORMAT:format(LFGF.MY_FILTER_NAME_MAX_LETTERS) end,
-	full = function() return MY_FILTERS_FULL end,
-}
-
---- A name as it is SHOWN, every | doubled (core/main.lua). The saved name stays
---- as typed.
-local ShownName = LFGF.ShownName
-
---- One chat line about a filter: 'WildGroups: filter "Tanks" saved.'
---- `sentence` is the whole line after the title, with a %s for the name, so a
---- translation can put the name wherever its language wants it.
-local function PrintAboutFilter(name, sentence)
-	LFGF.Print(sentence:format(ShownName(name)))
-end
-
---- Why Okay is off for what the box holds, or nil when it is on.
-local function MyFilterReason(text)
-	local problem = LFGF.MyFilterNameProblem(text)
-	if problem == nil then
-		return nil
-	end
-	return MY_FILTER_PROBLEMS[problem]()
-end
-
---- Okay follows the name: on only when nothing is wrong with it. Blizzard's
---- own pattern for a popup that needs input (StaticPopup_StandardNonEmptyText-
---- Handler, StaticPopup.lua:146-150), with our rule in place of "not empty".
-local function UpdateMyFilterOkay(dialog)
-	dialog:GetButton1():SetEnabled(MyFilterReason(dialog:GetEditBox():GetText()) == nil)
-end
-
--- THE OVERWRITE WARNING. A name already saved turns Okay off no more: the
--- popup says, in red, that saving will overwrite that filter (the author's
--- decisions, 2026-11-16, .claude/rules/my-filters.md). It goes on Blizzard's
--- own second line, the popup's SubText, small text ABOVE the box
--- (GameDialog.xml, parentKey="SubText"). Blizzard shows and lays out that line
--- only for a dialog that defines `subText` (GameDialogMixin:SetupText and
--- SetupElementAnchoring, GameDialog.lua), so the dialog below sets one, a
--- blank, and its text is ours from then on.
---
--- THE SPACE IS ALWAYS KEPT, so the popup never changes size while the player
--- types: as many lines as the longest warning any saved name can make,
--- counted when the popup opens, with every state padded to that many lines
--- ("\n " per line). Counting needs the line's real width, which Blizzard's
--- Resize gives it (SubText:SetDesiredWidth, GameDialog.lua), hence a Resize
--- before counting. After a change, Resize again, as Blizzard does after
--- changing a shown dialog's second line (StaticPopup_OnUpdate, StaticPopup.lua).
---
--- TAINT: nothing new. StaticPopup_Show runs from our click, so Blizzard's Init
--- and Resize already run in our call for this popup; Blizzard's SetupText puts
--- the line right for the next dialog in the frame (its own text, or hidden).
--- Nothing is written onto Blizzard's frame: what we remember about it is kept
--- in weak tables of ours.
-local warningLines = setmetatable({}, { __mode = "k" })   -- dialog -> lines kept
-local shownWarning = setmetatable({}, { __mode = "k" })   -- dialog -> the text last shown
-
--- The popup from its OnShow to its OnHide, so a delete from the menu (or
--- Blizzard's Defaults) can bring its Okay and its warning up to date. Cleared
--- on hide: the frame is one of Blizzard's four, and the next dialog shown in
--- it is not ours.
-local openMyFilterPopup
-
---- Red, Blizzard's error colour, generated at load from the client's colour
---- table; plain text if it is ever missing.
-local function Red(text)
-	if RED_FONT_COLOR then
-		return RED_FONT_COLOR:WrapTextInColorCode(text)
-	end
-	return text
-end
-
---- The warning for overwriting the filter saved as `name` (trimmed already).
-local function WarningFor(name)
-	return Red(L.MY_FILTER_OVERWRITE_WARNING_FORMAT:format(ShownName(name)))
-end
-
---- The warning for what the box holds, or nil when no filter has that name.
-local function OverwriteWarning(text)
-	if not LFGF.IsMyFilterSaved(text) then
-		return nil
-	end
-	return WarningFor(LFGF.CleanMyFilterName(text))
-end
-
---- How many lines `text` takes on `line`. GetNumLines is
---- SecretWhenAnchoringSecret (SimpleFontStringAPIDocumentation.lua); our own
---- text never is, but an unreadable answer counts as one line.
-local function LinesOf(line, text)
-	line:SetText(text)
-	local lines = LFGF.ReadableNumbers(line:GetNumLines())
-	return math.max(lines or 1, 1)
-end
-
---- Count the lines to keep: the longest warning any saved name can make.
-local function ReserveWarningLines(dialog)
-	local most = 1
-	for _, filter in ipairs(LFGF.MyFilters()) do
-		most = math.max(most, LinesOf(dialog.SubText, WarningFor(filter.name)))
-	end
-	warningLines[dialog] = most
-end
-
---- The warning for what the box holds, or the kept space blank, padded to the
---- kept lines. Resize only when the line changed.
-local function UpdateOverwriteWarning(dialog)
-	local line = dialog.SubText
-	local warning = OverwriteWarning(dialog:GetEditBox():GetText())
-	local text, used = " ", 1
-	if warning then
-		text, used = warning, LinesOf(line, warning)
-	end
-	text = text .. string.rep("\n ", (warningLines[dialog] or 1) - used)
-	line:SetText(text)
-	if shownWarning[dialog] ~= text then
-		shownWarning[dialog] = text
-		dialog:Resize()
-	end
-end
-
---- Okay and the warning, both following what the box holds.
-local function UpdateMyFilterPopup(dialog)
-	UpdateMyFilterOkay(dialog)
-	UpdateOverwriteWarning(dialog)
-end
-
---- After My filters changed under an open popup (a delete from the menu,
---- Blizzard's Defaults): Okay and the warning again.
-local function RefreshMyFilterPopup()
-	if openMyFilterPopup then
-		UpdateMyFilterPopup(openMyFilterPopup)
-	end
-end
-
---- Save what the popup was opened for under the typed name, overwriting a
---- filter of that name. Checked again here, because My filters may have
---- changed since the box was last typed in. Returns true to keep the dialog
---- open (StaticPopup_OnClick hides it otherwise, StaticPopup.lua:728-752), so
---- a refused name stays on screen with Okay off and its reason one hover away.
-local function SaveMyFilterFromPopup(dialog, data)
-	local name = dialog:GetEditBox():GetText()
-	local saved, overwritten = LFGF.SaveMyFilter(name, data.filters)
-	if not saved then
-		UpdateMyFilterPopup(dialog)
-		return true
-	end
-	if overwritten then
-		PrintAboutFilter(LFGF.CleanMyFilterName(name), L.MY_FILTER_OVERWRITTEN_FORMAT)
-	else
-		PrintAboutFilter(LFGF.CleanMyFilterName(name), L.MY_FILTER_SAVED_FORMAT)
-	end
-	data.panel:UpdateMyFilterControls()
-	return false
-end
-
--- THE OKAY TOOLTIP is the shared one (LFGF.HookPopupOkayTooltip, core/main.lua),
--- titled with what the popup is for, the same title as the Save new filter
--- link's own tooltip (the author's choice).
-
--- Defined once, at file scope: StaticPopupDialogs is a shared registry. The
--- data -- the panel and the snapshot taken when Save new filter was clicked --
--- is StaticPopup_Show's FOURTH argument, so OnShow already has it
--- (StaticPopup.lua:309).
---
--- maxLetters IS REQUIRED, not decoration: the edit box belongs to the reused
--- frame and keeps the last dialog's limit unless this one sets its own
--- (GameDialog.lua:248-251).
---
--- Enter saves only a name Okay would accept, as Blizzard's own name-entry popup
--- does (GENERIC_INPUT_BOX, GameDialogDefs.lua:226-233). Theirs asks the button;
--- here SaveMyFilterFromPopup checks the very rule the button follows, so a
--- second check would be the same question twice.
-StaticPopupDialogs[LFGF.MY_FILTER_POPUP] = {
-	text = MY_FILTER_PROMPT,
-	-- A blank: Blizzard then shows and lays out its second line, which holds
-	-- the overwrite warning (above).
-	subText = " ",
-	button1 = L.OKAY,
-	button2 = L.CANCEL,
-	hasEditBox = 1,
+-- My filters as a kind of named saves (Shared.BuildSavedNames describes the
+-- fields). Ours, like the labels (core/locale.lua); the limits are read from
+-- core/main.lua rather than typed into the words, so they cannot drift. The
+-- store's functions are looked up when called.
+local MY_FILTERS = {
+	popup = LFGF.MY_FILTER_POPUP,
+	menuTag = "MENU_LFGF_MY_FILTERS",
+	dropdownLabel = LFGF.MY_FILTERS_LABEL,
+	saveLabel = LFGF.SAVE_NEW_FILTER_LABEL,
+	prompt = L.MY_FILTER_PROMPT,
 	maxLetters = LFGF.MY_FILTER_NAME_MAX_LETTERS,
-	OnShow = function(dialog)
-		openMyFilterPopup = dialog
-		LFGF.HookPopupOkayTooltip(dialog, LFGF.SAVE_NEW_FILTER_LABEL, MyFilterReason)
-		dialog:Resize()   -- gives the second line its width before counting
-		ReserveWarningLines(dialog)
-		shownWarning[dialog] = nil
-		dialog:GetEditBox():SetText("")
-		dialog:GetEditBox():SetFocus()
-		UpdateMyFilterPopup(dialog)
-	end,
-	OnHide = function(dialog)
-		LFGF.RestorePopupOkay(dialog)
-		warningLines[dialog], shownWarning[dialog] = nil, nil
-		if openMyFilterPopup == dialog then
-			openMyFilterPopup = nil
-		end
-	end,
-	OnAccept = SaveMyFilterFromPopup,
-	EditBoxOnTextChanged = function(editBox)
-		UpdateMyFilterPopup(editBox:GetParent())
-	end,
-	EditBoxOnEnterPressed = function(editBox, data)
-		local dialog = editBox:GetParent()
-		if not SaveMyFilterFromPopup(dialog, data) then
-			dialog:Hide()
-		end
-	end,
-	EditBoxOnEscapePressed = StaticPopup_StandardEditBoxOnEscapePressed,
-	hideOnEscape = 1,
-	timeout = 0,
-	whileDead = 1,
+	field = "filters",
+	List = function() return LFGF.MyFilters() end,
+	IsSaved = function(name) return LFGF.IsMyFilterSaved(name) end,
+	NameProblem = function(name) return LFGF.MyFilterNameProblem(name) end,
+	Save = function(name, filters) return LFGF.SaveMyFilter(name, filters) end,
+	Delete = function(name) return LFGF.DeleteMyFilter(name) end,
+	CleanName = function(name) return LFGF.CleanMyFilterName(name) end,
+	Reasons = {
+		empty = function() return L.MY_FILTER_EMPTY end,
+		long = function() return L.MY_FILTER_TOO_LONG_FORMAT:format(LFGF.MY_FILTER_NAME_MAX_LETTERS) end,
+		full = function() return L.MY_FILTERS_FULL_FORMAT:format(LFGF.MY_FILTERS_MAX) end,
+	},
+	Overwrite = function(shown) return L.MY_FILTER_OVERWRITE_WARNING_FORMAT:format(shown) end,
+	Saved = function(shown) return L.MY_FILTER_SAVED_FORMAT:format(shown) end,
+	Overwritten = function(shown) return L.MY_FILTER_OVERWRITTEN_FORMAT:format(shown) end,
+	Applied = function(shown) return L.MY_FILTER_APPLIED_FORMAT:format(shown) end,
+	Deleted = function(shown) return L.MY_FILTER_DELETED_FORMAT:format(shown) end,
 }
+Shared.DefineSavedNamesPopup(MY_FILTERS)
 
---- A name was picked: fill the boxes and save them as the current filters.
+--- The title line's dropdown, "Save new filter" and their separators, left of
+--- Reset filters.
 ---
---- ApplyFilters is the same function that restores the saved Filters tab, so a
---- box the filter does not name takes its default, a 0 level is an empty box,
---- and a min above the max is put right. Then SaveFilters, as Reset does. No
---- search, and nothing is sent to the list: it keeps the filters it was
---- searched with until Search, by the author's decision.
-local function ApplyMyFilter(panel, name)
-	for _, filter in ipairs(LFGF.MyFilters()) do
-		if filter.name == name then
-			ApplyFilters(panel, filter.filters)
-			LFGF.SaveFilters(FilterSnapshot(panel))
-			PrintAboutFilter(name, L.MY_FILTER_APPLIED_FORMAT)
-			return
-		end
-	end
-end
-
---- The x on a row: delete at once, no question. The menu stays OPEN and is
---- rebuilt without the row -- GenerateMenu on an open dropdown hands the menu
---- its new description without closing it (DropdownButton.lua:195-200). With
---- nothing left, the menu closes and the dropdown goes.
-local function DeleteMyFilter(panel, name)
-	if not LFGF.DeleteMyFilter(name) then
-		return
-	end
-	PrintAboutFilter(name, L.MY_FILTER_DELETED_FORMAT)
-	RefreshMyFilterPopup()
-	local dropdown = panel.MyFiltersDropdown
-	if #LFGF.MyFilters() == 0 then
-		dropdown:CloseMenu()
-	elseif dropdown:IsMenuOpen() then
-		dropdown:GenerateMenu()
-	end
-	panel:UpdateMyFilterControls()
-end
-
---- The menu: one row per filter, in save order. A row is a plain button, not a
---- radio -- nothing is ever "selected", and the dropdown's text never changes
---- (WowStyle1FilterDropdownTemplate is Blizzard's fixed-text filter dropdown,
---- MenuTemplates.lua:1001-1005). A button's nil response closes the menu
---- (Menu.lua:2296).
----
---- THE x IS BLIZZARD'S, the recipe of their Cooldown Viewer layout menu
---- (CooldownViewerSettings.lua:1149-1165): an initializer attaches
---- MenuTemplates' auto-hide cancel button, shown while the row is hovered,
---- with DELETE as its tooltip. It takes the GEAR's anchor, RIGHT to the row's
---- RIGHT (MenuVariants.lua:9): the cancel anchor hangs it LEFT of whatever it
---- is given -- the gear, in Blizzard's rows -- which here would be outside the
---- menu. The menu sizes each row to everything attached to it
---- (MeasureExtents, Menu.lua:988-1050), so the x gets room of its own.
-local function SetupMyFiltersMenu(panel)
-	panel.MyFiltersDropdown:SetupMenu(function(_, rootDescription)
-		rootDescription:SetTag("MENU_LFGF_MY_FILTERS")
-		for _, filter in ipairs(LFGF.MyFilters()) do
-			local name = filter.name
-			local row = rootDescription:CreateButton(ShownName(name), function()
-				ApplyMyFilter(panel, name)
-			end)
-			row:AddInitializer(function(button)
-				local delete = MenuTemplates.AttachAutoHideCancelButton(button)
-				MenuTemplates.SetUtilityButtonTooltipText(delete, L.DELETE)
-				MenuTemplates.SetUtilityButtonAnchor(delete, MenuVariants.GearButtonAnchor, button)
-				MenuTemplates.SetUtilityButtonClickHandler(delete, function()
-					DeleteMyFilter(panel, name)
-				end)
-			end)
-		end
-	end)
-end
-
---- The title line's two new controls and their separators, chained right to
---- left off Reset filters: each hangs its RIGHT off the LEFT of the one after
---- it, y 0, so the row is one anchor chain and rounds as one
---- (patterns-ui.md, "Controls In One Row Share One Anchor Chain").
----
---- All are children of the "Find groups by role" section, so the tab system
---- shows and hides them with it (TabSystemOwner.lua:46-51).
--- The caret after "My filters": Blizzard's small-dropdown arrow, 12x5
--- (AtlasInfo.lua, interface/common/commondropdown), MY_FILTERS_CARET_GAP
--- after the words.
-local MY_FILTERS_CARET_ATLAS = "common-dropdown-c-button-hover-arrow"
-local MY_FILTERS_CARET_WIDTH = 12
-local MY_FILTERS_CARET_GAP = 2
-
+--- "Save new filter" saves the boxes as they are when it is clicked. Picking a
+--- filter goes through ApplyFilters, the same function that restores the
+--- saved Filters tab, so a box the filter does not name takes its default, a 0
+--- level is an empty box, and a min above the max is put right; then
+--- SaveFilters, as Reset does. No search, and nothing is sent to the list: it
+--- keeps the filters it was searched with until Search, by the author's
+--- decision.
 local function BuildMyFilterControls(panel)
-	local section = panel.GroupSection
-
-	local function Separator(rightOf)
-		local separator = section:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
-		separator:SetText(LFGF.SEPARATOR)
-		separator:SetPoint("RIGHT", rightOf, "LEFT", -HEADER_LINK_GAP, 0)
-		return separator
-	end
-
-	local rightSeparator = Separator(panel.ResetFiltersLink)
-
-	local save = LFGF.CreateRowLink(section, LFGF.SAVE_NEW_FILTER_LABEL)
-	save:SetPoint("RIGHT", rightSeparator, "LEFT", -HEADER_LINK_GAP, 0)
-	save:SetScript("OnClick", function()
-		LFGF.PlayClick()
-		-- The boxes as they are NOW: ticking one while the popup is open does
-		-- not change what this click saves.
-		StaticPopup_Show(LFGF.MY_FILTER_POPUP, nil, nil,
-			{ panel = panel, filters = FilterSnapshot(panel) })
-	end)
-	-- Never off, not even at 20: a name already saved overwrites, which adds
-	-- none (the author's decision). A new name at 20 is refused by the
-	-- popup's Okay, which says why.
-	RaiseOverHeader(section, save)
-	panel.SaveNewFilterLink = save
-
-	local leftSeparator = Separator(save)
-
-	-- "MY FILTERS" AND BLIZZARD'S DROPDOWN CARET, the author's choice
-	-- (2026-10-01, after an in-game preview of eleven arrows). The caret is
-	-- common-dropdown-c-button-hover-arrow, 12x5, the arrow Blizzard's own small
-	-- dropdown shows (WowStyle2DropdownTemplate, MenuTemplates.xml:28). Before
-	-- it: a framed WowStyle1FilterDropdownTemplate (foreign beside two text
-	-- links), then the Damage Meter's round arrow button (too big).
-	--
-	-- ONE DropdownButton WITH NO TEMPLATE holds both, sized to them, the way
-	-- Blizzard builds the Minimap tracking button (Mainline/MinimapTrackingButton.xml:3).
-	-- The intrinsic brings the menu and opens it on mouse down
-	-- (DropdownButton.lua:100-106); the words are inside the button, so they
-	-- are as clickable as the caret with no hit-rect trick. Like a link, it is
-	-- exactly as wide as what it shows and a link's height, and the words turn
-	-- white on hover. HookScript, not SetScript: the intrinsic's own scripts
-	-- must stay.
-	local dropdown = CreateFrame("DropdownButton", nil, section)
-	dropdown:SetPoint("RIGHT", leftSeparator, "LEFT", -HEADER_LINK_GAP, 0)
-
-	local label = dropdown:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-	label:SetText(LFGF.MY_FILTERS_LABEL)
-	label:SetPoint("LEFT", dropdown, "LEFT", 0, 0)
-	dropdown.Label = label
-
-	local caret = dropdown:CreateTexture(nil, "OVERLAY")
-	caret:SetAtlas(MY_FILTERS_CARET_ATLAS, TextureKitConstants.UseAtlasSize)
-	caret:SetPoint("RIGHT", dropdown, "RIGHT", 0, 0)
-	dropdown.Arrow = caret
-
-	dropdown:SetSize(label:GetStringWidth() + MY_FILTERS_CARET_GAP + MY_FILTERS_CARET_WIDTH,
-		save:GetHeight())
-
-	dropdown:HookScript("OnEnter", function(self)
-		self.Label:SetFontObject(GameFontHighlightSmall)
-	end)
-	dropdown:HookScript("OnLeave", function(self)
-		self.Label:SetFontObject(GameFontNormalSmall)
-	end)
-	-- Its menu opens on mouse DOWN, and the header under it must not see that
-	-- press either: lifted like the links.
-	RaiseOverHeader(section, dropdown)
-	panel.MyFiltersDropdown = dropdown
-
-	panel.MyFiltersSeparators = { leftSeparator, rightSeparator }
+	local controls = Shared.BuildSavedNames(panel.GroupSection, panel.ResetFiltersLink, MY_FILTERS,
+		function()
+			return FilterSnapshot(panel)
+		end,
+		function(filters)
+			ApplyFilters(panel, filters)
+			LFGF.SaveFilters(FilterSnapshot(panel))
+		end)
+	panel.MyFiltersDropdown = controls.Dropdown
+	panel.SaveNewFilterLink = controls.SaveLink
+	panel.MyFiltersSeparators = controls.Separators
 
 	--- Show the dropdown and its separator only when something is saved.
 	function panel:UpdateMyFilterControls()
-		local count = #LFGF.MyFilters()
-		self.MyFiltersDropdown:SetShown(count > 0)
-		leftSeparator:SetShown(count > 0)
+		controls.Update()
 	end
 
-	SetupMyFiltersMenu(panel)
-	panel:UpdateMyFilterControls()
-
 	-- Blizzard's Defaults button forgot them all (core/settings.lua ->
-	-- LFGF.ForgetMyFilters): close an open menu and hide the dropdown.
+	-- LFGF.ForgetMyFilters): close an open menu, hide the dropdown, and bring
+	-- an open popup up to date.
 	EventRegistry:RegisterCallback(LFGF.EVENT_MY_FILTERS_FORGOTTEN, function()
-		dropdown:CloseMenu()
-		panel:UpdateMyFilterControls()
-		RefreshMyFilterPopup()
+		controls.Forgotten()
 	end, panel)
 end
 
@@ -1129,7 +794,8 @@ local function BuildTabGlow(panel)
 	end, panel)
 end
 
---- Show or hide the Player ratings tab, by its setting.
+--- Show or hide a tab that has a setting of its own (Player ratings, Raid
+--- manager), by that setting.
 ---
 --- SetTabShown HIDES ONLY THE BUTTON (TabSystemTemplates.lua:328-331), as
 --- Blizzard's camelot Friends frame uses it for its own Recent Allies tab
@@ -1137,11 +803,11 @@ end
 --- would leave its content on screen: move to Filters first, which hides it
 --- (TabSystemOwner.lua:46-51). Blizzard's Friends frame does the same after
 --- hiding a tab (TryUpdateInvalidTabSelection, :634-640).
-local function ShowRatingsTab(panel, shown)
-	if not shown and panel:GetTab() == panel.ratingsTabID then
+local function ShowOptionalTab(panel, tabID, shown)
+	if not shown and panel:GetTab() == tabID then
 		panel:SetTab(panel.filtersTabID)
 	end
-	panel.TabSystem:SetTabShown(panel.ratingsTabID, shown)
+	panel.TabSystem:SetTabShown(tabID, shown)
 end
 
 --- Widen any tab whose label has less than TAB_LABEL_MARGIN of tab on a side.
@@ -1159,7 +825,8 @@ end
 --- has already marked the strip dirty, and it lays out on the next frame
 --- (LayoutFrame.lua:78-100), with these widths.
 local function GiveTabLabelsRoom(panel)
-	for _, tabID in ipairs({ panel.filtersTabID, panel.whispersTabID, panel.ratingsTabID }) do
+	for _, tabID in ipairs({ panel.filtersTabID, panel.whispersTabID, panel.ratingsTabID,
+			panel.raidManagerTabID }) do
 		local button = panel:GetTabButton(tabID)
 		local needed = button.Text:GetStringWidth() + 2 * TAB_LABEL_MARGIN
 		if button:GetWidth() < needed then
@@ -1168,7 +835,7 @@ local function GiveTabLabelsRoom(panel)
 	end
 end
 
---- Build the strip and hand the three tabs their contents.
+--- Build the strip and hand the four tabs their contents.
 ---
 --- THE POOL IS REBUILT ON PURPOSE. TabSystemMixin:OnLoad reads self.tabTemplate
 --- when it creates the button pool (TabSystemTemplates.lua:281), and that field
@@ -1243,6 +910,16 @@ local function BuildTabs(panel)
 	ratings:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -ROW_PADDING, ROW_PADDING)
 	panel.PlayerRatings = ratings
 
+	-- THE RAID MANAGER TAB: its content is built by its own file
+	-- (core/raidmanager.lua) and placed exactly where the Whispers section and
+	-- its log sit, the section's top to the log's bottom right.
+	-- .claude/rules/raid-manager.md
+	local raidManager = LFGF.CreateRaidManager(panel)
+	raidManager:SetPoint("TOPLEFT", panel.CategoryDropdown, "BOTTOMLEFT", 0,
+		-(FILTER_ROW_OVERHANG + SECTION_TOP_GAP))
+	raidManager:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -ROW_PADDING, ROW_PADDING)
+	panel.RaidManager = raidManager
+
 	-- Listed top to bottom, matching the stack. Membership is a REGISTRATION,
 	-- not an order -- the tracker shows all of a tab's elements whatever order
 	-- they arrive in -- so this is for the reader. Every section must be here:
@@ -1253,6 +930,7 @@ local function BuildTabs(panel)
 	panel.whispersTabID = panel:AddNamedTab(LFGF.WHISPERS_TAB_TITLE,
 		whispersSection, whispers)
 	panel.ratingsTabID = panel:AddNamedTab(L.PLAYER_RATINGS, ratingsSection, ratings)
+	panel.raidManagerTabID = panel:AddNamedTab(L.RAID_MANAGER, raidManager)
 	GiveTabLabelsRoom(panel)
 
 	-- One link per section header, in the same place on both tabs. Each is a
@@ -1275,12 +953,17 @@ local function BuildTabs(panel)
 	-- element of every tab is left showing.
 	panel:SetTab(panel.filtersTabID)
 
-	-- The Player ratings tab follows its setting, now and on every change
-	-- (core/settings.lua announces it). Owned by the panel, whose other
-	-- callbacks are on other events: one callback per owner per event.
-	ShowRatingsTab(panel, LFGF.ShowPlayerRatings())
+	-- The Player ratings and Raid manager tabs follow their settings, now and
+	-- on every change (core/settings.lua announces each). Owned by the panel,
+	-- whose other callbacks are on other events: one callback per owner per
+	-- event.
+	ShowOptionalTab(panel, panel.ratingsTabID, LFGF.ShowPlayerRatings())
 	EventRegistry:RegisterCallback(LFGF.EVENT_PLAYER_RATINGS_CHANGED, function(_, shown)
-		ShowRatingsTab(panel, shown == true)
+		ShowOptionalTab(panel, panel.ratingsTabID, shown == true)
+	end, panel)
+	ShowOptionalTab(panel, panel.raidManagerTabID, LFGF.ShowRaidManager())
+	EventRegistry:RegisterCallback(LFGF.EVENT_RAID_MANAGER_CHANGED, function(_, shown)
+		ShowOptionalTab(panel, panel.raidManagerTabID, shown == true)
 	end, panel)
 end
 
@@ -1481,7 +1164,10 @@ local CHECK_LABEL_X = 32 + ROLE_BOX_TO_ICON_GAP + ROLE_ICON_SIZE + ROLE_ICON_TO_
 local MIN_ROW_GAP = ACTIVITY_TO_SEARCH_GAP
 
 --- How wide the panel and its grids must be for the words they hold.
-local function MeasureLayout(panel)
+---
+--- `headerRoom` is the width the window keeps for its own control at the
+--- tab strip's right end (Report a bug, core/window.lua), or nil for none.
+local function MeasureLayout(panel, headerRoom)
 	local probes = {}
 	local function Width(text, fontObject)
 		local probe = probes[fontObject]
@@ -1532,8 +1218,8 @@ local function MeasureLayout(panel)
 	local searchRow = SEARCH_ROW_FIXED_WIDTH + MIN_ROW_GAP + roleCheckWidth
 		+ SETTINGS_GEAR_GAP + SETTINGS_GEAR_SIZE
 
-	-- The two title lines: the title on the left, the links on the right
-	-- (AddHeaderLink, BuildMyFilterControls), with everything that can show.
+	-- The title lines: the title on the left, the links on the right
+	-- (AddHeaderLink, Shared.BuildSavedNames), with everything that can show.
 	local link, separator = "GameFontNormalSmall", "GameFontDisableSmall"
 	local separatorWidth = HEADER_LINK_GAP + Width(LFGF.SEPARATOR, separator) + HEADER_LINK_GAP
 	-- Every Filters-tab title starts after its +/- and the gap, and is followed
@@ -1544,7 +1230,7 @@ local function MeasureLayout(panel)
 		+ Shared.TITLE_TO_WARNING_GAP + Shared.WARNING_ICON_SIZE
 	local function TitleWidth(text) return headerIcons + Width(text, "GameFontNormalLarge") end
 	local groupTitleLine = TitleWidth(LFGF.GROUP_SECTION_TITLE) + MIN_ROW_GAP
-		+ Width(LFGF.MY_FILTERS_LABEL, link) + MY_FILTERS_CARET_GAP + MY_FILTERS_CARET_WIDTH
+		+ Width(LFGF.MY_FILTERS_LABEL, link) + SAVED_NAMES_CARET_ROOM
 		+ separatorWidth + Width(LFGF.SAVE_NEW_FILTER_LABEL, link)
 		+ separatorWidth + Width(LFGF.RESET_FILTERS_LABEL, link)
 	local whispersTitleLine = Width(LFGF.WHISPERS_SECTION_TITLE, "GameFontNormalLarge")
@@ -1554,17 +1240,19 @@ local function MeasureLayout(panel)
 	-- The Miscellaneous row (core/filterpanel_miscellaneous.lua): the Playstyle
 	-- label in the checkbox labels' font, the gap and its dropdown's fixed
 	-- width; then the least gap, and the Languages label, gap and dropdown,
-	-- flush right.
+	-- flush right. Its second row, the two Add to whispers boxes, spans the
+	-- same controls, so it needs no room of its own.
 	local playstyleRow = Shared.ROW_LABEL_INSET_X
 		+ Width(LFGF.PLAYSTYLE_ROW_LABEL, "GameFontNormalSmall")
 		+ Shared.ROW_LABEL_TO_CONTROL_GAP + LFGF.PLAYSTYLE_DROPDOWN_WIDTH
 		+ MIN_ROW_GAP
 		+ Width(LFGF.LANGUAGES_ROW_LABEL, "GameFontNormalSmall")
 		+ Shared.ROW_LABEL_TO_CONTROL_GAP + LFGF.LANGUAGES_DROPDOWN_WIDTH
-	-- The Groups section's class dropdown (core/filterpanel_groupclasses.lua):
-	-- the cells before it, its inset into its cell, its text insets, and the
-	-- widest text it can show, in the template's own font, GameFontHighlight
-	-- (Mainline/MenuTemplates.xml:18). It reaches the content's right edge, so
+	-- The Groups section's two class dropdowns, one under the other
+	-- (core/filterpanel_groupclasses.lua): the cells before them, their inset
+	-- into their cell, their text insets, and the widest text either can
+	-- show, in the template's own font, GameFontHighlight
+	-- (Mainline/MenuTemplates.xml:18). They reach the content's right edge, so
 	-- a longer text widens the panel rather than being cut short.
 	local groupClassText = 0
 	for _, text in ipairs(LFGF.GroupClassFilterTexts()) do
@@ -1574,14 +1262,50 @@ local function MeasureLayout(panel)
 		+ LFGF.GROUP_CLASS_DROPDOWN_INSET + LFGF.GROUP_CLASS_DROPDOWN_TEXT_INSETS
 		+ groupClassText
 
+	-- The Raid manager tab's three titles, inside its scroll child: the tab's
+	-- width less the scroll bar's room (core/raidmanager.lua). The Raid
+	-- controls title carries My templates, Save new template and Reset raid.
+	local raidControlsLine = TitleWidth(L.RAID_CONTROLS_SECTION_TITLE) + MIN_ROW_GAP
+		+ Width(L.MY_TEMPLATES, link) + SAVED_NAMES_CARET_ROOM
+		+ separatorWidth + Width(L.SAVE_NEW_TEMPLATE, link)
+		+ separatorWidth + Width(L.RESET_RAID, link)
+	local raidTitles = RAID_MANAGER_SCROLL_BAR_ROOM + math.max(
+		raidControlsLine, TitleWidth(L.RAID_SETTINGS_SECTION_TITLE),
+		TitleWidth(L.RAID_GROUPS_SECTION_TITLE))
+	-- The loot rules' row of checkboxes in Raid settings
+	-- (core/raidmanager_config.lua), and Raid controls' row of buttons,
+	-- Auto-respond and Send loot rules (core/raidmanager.lua), in the same
+	-- scroll child.
+	local raidLootChecks = RAID_MANAGER_SCROLL_BAR_ROOM + LFGF.RaidLootCheckRowWidth(Width)
+	local raidControlButtons = RAID_MANAGER_SCROLL_BAR_ROOM + LFGF.RaidControlsRowWidth(Width)
+
 	local content = math.max(MostColumns(PLAYER_ROLE_ROWS) * playerColumn,
 		MostColumns(classRows) * playerColumn,
 		MostColumns(GROUP_FILTER_ROWS) * groupColumn,
 		searchRow, groupTitleLine, whispersTitleLine, ratingsTitleLine, playstyleRow,
 		groupClassRow,
 		TitleWidth(LFGF.ROLE_SECTION_TITLE), TitleWidth(LFGF.CLASS_SECTION_TITLE),
-		TitleWidth(LFGF.MISCELLANEOUS_SECTION_TITLE))
-	local panelWidth = math.max(FILTER_PANEL_WIDTH, 2 * ROW_PADDING + content)
+		TitleWidth(LFGF.MISCELLANEOUS_SECTION_TITLE), raidTitles, raidLootChecks, raidControlButtons)
+
+	-- THE TAB STRIP shares its band with the window's header control: the tabs
+	-- rise 32 above the panel (TabSystemTemplates.xml:133) and Report a bug
+	-- sits 32 to 48 under the window's top, ending at the panel's right
+	-- padding (core/window.lua). So the strip, from its inset, with every tab
+	-- shown and each as wide as GiveTabLabelsRoom makes it, then the least
+	-- row gap and the window's control, must end inside that padding. Measured
+	-- with every tab shown, the widest the strip can be.
+	local tabStrip = TAB_STRIP_INSET_X
+	for index, label in ipairs({ LFGF.FILTERS_TAB_TITLE, LFGF.WHISPERS_TAB_TITLE,
+			L.PLAYER_RATINGS, L.RAID_MANAGER }) do
+		tabStrip = tabStrip + math.max(TAB_MIN_WIDTH,
+			Width(label, TAB_LABEL_FONT) + 2 * TAB_LABEL_MARGIN)
+		if index > 1 then
+			tabStrip = tabStrip + TAB_SPACING
+		end
+	end
+	local tabStripLine = tabStrip + MIN_ROW_GAP + (headerRoom or 0) + ROW_PADDING
+
+	local panelWidth = math.max(FILTER_PANEL_WIDTH, 2 * ROW_PADDING + content, tabStripLine)
 
 	return {
 		panelWidth = panelWidth,
@@ -1595,7 +1319,11 @@ local function MeasureLayout(panel)
 end
 
 --- Build the filter panel. Returns it unanchored -- the caller places it.
-function LFGF.CreateFilterPanel(parent)
+---
+--- `headerRoom`: the width of the window's control at the tab strip's right
+--- end (Report a bug, core/window.lua), which the panel widens to keep clear
+--- of its tabs. Nil keeps no room.
+function LFGF.CreateFilterPanel(parent, headerRoom)
 	-- InsetFrameTemplate is Blizzard's "inner frame used for content by many
 	-- panels" (SharedUIPanelTemplates.xml:386). Its tiled marble Bg and
 	-- nine-slice border (:389-402) are what separate this column from the list
@@ -1603,7 +1331,7 @@ function LFGF.CreateFilterPanel(parent)
 	local panel = CreateFrame("Frame", nil, parent, "InsetFrameTemplate")
 	-- Measured before anything is built: every section, grid and the search
 	-- row lay out from it.
-	panel.Layout = MeasureLayout(panel)
+	panel.Layout = MeasureLayout(panel, headerRoom)
 	panel:SetWidth(panel.Layout.panelWidth)
 
 	--- What the Filters tab says right now, as a fresh snapshot: what Search
@@ -1632,6 +1360,16 @@ function LFGF.CreateFilterPanel(parent)
 	function panel:ShowPlayerRatingsTab()
 		if LFGF.ShowPlayerRatings() then
 			self:SetTab(self.ratingsTabID)
+		end
+	end
+
+	--- Switch to the Raid manager tab, while its setting shows it, on Raid
+	--- controls (core/raidmanager.lua, ShowControls). Called by
+	--- LFGF.OpenRaidManager (core/window.lua).
+	function panel:ShowRaidManagerTab()
+		if LFGF.ShowRaidManager() then
+			self:SetTab(self.raidManagerTabID)
+			self.RaidManager:ShowControls()
 		end
 	end
 
@@ -1682,13 +1420,20 @@ function LFGF.CreateFilterPanel(parent)
 	panel.GroupSection, groupChecks = BuildRoleCheckSection(panel, LFGF.GROUP_SECTION_TITLE,
 		GROUP_FILTER_ROWS, false, panel.Layout.groupColumn, "groups")
 	panel.GroupFilterChecks = groupChecks.group
-	-- The class filter takes the cell after the last box ("Has healer"),
-	-- PLACED FROM THE ROWS, as the class section's bulk links are, centred on
-	-- that row like the boxes' labels (core/filterpanel_groupclasses.lua).
+	-- The two class filters (core/filterpanel_groupclasses.lua): "No groups
+	-- with..." takes the cell after the last box ("Has healer"), and "Show
+	-- groups with..." the same cell of a THIRD row, right under it. PLACED FROM
+	-- THE ROWS, as the class section's bulk links are, each centred on its row
+	-- like the boxes' labels. The section then grows by that row, as the role
+	-- section does for its Level row (BuildLevelRow).
 	do
 		local lastRow = #GROUP_FILTER_ROWS
-		local x, rowTop = GridCell(#GROUP_FILTER_ROWS[lastRow] + 1, lastRow, panel.Layout.groupColumn)
-		LFGF.BuildGroupClassFilter(panel, panel.GroupSection, x, rowTop - ROLE_ROW_HEIGHT / 2)
+		local column = #GROUP_FILTER_ROWS[lastRow] + 1
+		local x, excludedTop = GridCell(column, lastRow, panel.Layout.groupColumn)
+		local _, requiredTop = GridCell(column, lastRow + 1, panel.Layout.groupColumn)
+		LFGF.BuildGroupClassFilters(panel, panel.GroupSection, x,
+			excludedTop - ROLE_ROW_HEIGHT / 2, requiredTop - ROLE_ROW_HEIGHT / 2)
+		SizeSection(panel.GroupSection, lastRow + 1)
 	end
 
 	-- ALL ON for both player sections: every role and every class ticked means
@@ -1754,10 +1499,12 @@ function LFGF.CreateFilterPanel(parent)
 	ApplyFilters(panel, LFGF.SavedFilters())
 
 	-- Blizzard's Defaults button forgot the record (core/settings.lua ->
-	-- LFGF.ForgetSavedFilters): put the boxes back to match. Nothing is saved,
-	-- so the record stays forgotten, and the list is left to the next Search.
+	-- LFGF.ForgetSavedFilters): put the boxes back to match, and empty both Add
+	-- to whispers boxes, as Reset filters does. Nothing is saved, so the record
+	-- stays forgotten, and the list is left to the next Search.
 	EventRegistry:RegisterCallback(LFGF.EVENT_FILTERS_FORGOTTEN, function()
 		ApplyFilters(panel, nil)
+		panel.MiscellaneousSection:ClearWhisperAdditions()
 	end, panel)
 
 	-- Blizzard's Defaults button forgot the collapsed sections too

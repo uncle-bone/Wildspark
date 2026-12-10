@@ -6,10 +6,13 @@ local _, addonNS = ...
 local ns = addonNS.WildDropsCore or {}
 addonNS.WildDropsCore = ns
 
+local function SafeCallResult(ok, ...)
+    if ok then return ... end
+end
+
 local function SafeCall(fn, ...)
     if fn == nil then return end
-    local result = { pcall(fn, ...) }
-    if result[1] then return unpack(result, 2) end
+    return SafeCallResult(pcall(fn, ...))
 end
 
 local function NormalizeName(name)
@@ -85,8 +88,48 @@ local function AddItemQuest(itemQuests, itemID, questID, questName, kind, requir
     }
 end
 
+-- The index stores each item/quest link once and, per NPC, a flat array of
+-- RECORD_STRIDE values: link index, percent (false = none), rate source index
+-- (0 = none), questOnly, sample count (false = none). Full record tables are
+-- rebuilt only for NPCs that are actually looked at, and a few are kept.
+local RECORD_STRIDE = 5
+local RECORD_CACHE_SIZE = 32
+local recordCache, recordCacheOrder, recordCacheNext = {}, {}, 1
+
 function ns.GetQuestItemDrops(npcID)
-    return ns.questItemDropsByNpc and ns.questItemDropsByNpc[npcID]
+    local index = ns.questItemDropsByNpc
+    local packed = index and index[npcID]
+    if not packed then return nil end
+    local cached = recordCache[npcID]
+    if cached and cached.packed == packed then return cached.list end
+
+    local links, sources = ns.questItemLinks, ns.questItemRateSources
+    local list = {}
+    for base = 1, #packed, RECORD_STRIDE do
+        local link = links[packed[base]]
+        local percent, source, samples = packed[base + 1], packed[base + 2], packed[base + 4]
+        list[#list + 1] = {
+            itemID = link.itemID,
+            questID = link.questID,
+            questName = link.questName,
+            isStarter = link.isStarter,
+            isObjective = link.isObjective,
+            requiredRaces = link.requiredRaces,
+            requiredClasses = link.requiredClasses,
+            requiredLevel = link.requiredLevel,
+            percent = percent or nil,
+            questOnly = packed[base + 3],
+            rateSource = source > 0 and sources[source] or nil,
+            rateSamples = samples or nil,
+        }
+    end
+
+    local evicted = recordCacheOrder[recordCacheNext]
+    if evicted then recordCache[evicted] = nil end
+    recordCacheOrder[recordCacheNext] = npcID
+    recordCacheNext = recordCacheNext % RECORD_CACHE_SIZE + 1
+    recordCache[npcID] = { packed = packed, list = list }
+    return list
 end
 
 ns.OnLogin(function()
@@ -104,6 +147,49 @@ ns.OnLogin(function()
     local phase = "quests"
     local sourceIndex = 1
     local building = {}
+    local slotOf = {}            -- npcID -> { [linkIndex] = first array slot }, build only
+    local links, linkIndex = {}, {}
+    local rateSources, rateSourceIds = {}, {}
+
+    local function RateSourceId(source)
+        if source == nil then return 0 end
+        local id = rateSourceIds[source]
+        if not id then
+            id = #rateSources + 1
+            rateSources[id] = source
+            rateSourceIds[source] = id
+        end
+        return id
+    end
+
+    -- One shared record per item/quest link. All links are complete before the
+    -- sources phase creates NPC rows, so sharing them matches per-NPC copies.
+    local function LinkId(itemID, questID, info)
+        local byQuest = linkIndex[itemID]
+        if not byQuest then
+            byQuest = {}
+            linkIndex[itemID] = byQuest
+        end
+        local id = byQuest[questID]
+        if id then return id end
+        local questName = info.name
+        if questName == "" and questieDB and questieDB.Quest then
+            questName = SafeCall(questieDB.Quest.Get, questID, "name") or ""
+        end
+        id = #links + 1
+        links[id] = {
+            itemID = itemID,
+            questID = questID,
+            questName = questName,
+            isStarter = info.isStarter,
+            isObjective = info.isObjective,
+            requiredRaces = info.requiredRaces,
+            requiredClasses = info.requiredClasses,
+            requiredLevel = info.requiredLevel,
+        }
+        byQuest[questID] = id
+        return id
+    end
 
     local function AddItemID(itemID)
         itemID = tonumber(itemID)
@@ -193,39 +279,29 @@ ns.OnLogin(function()
             local quests = itemQuests[itemID]
             if quests then
                 for linkedQuestID, info in pairs(quests) do
-                    local recordKey = tostring(itemID) .. ":" .. tostring(linkedQuestID)
-                    local npcRows = building[npcID]
-                    if not npcRows then
-                        npcRows = {}
-                        building[npcID] = npcRows
+                    local link = LinkId(itemID, linkedQuestID, info)
+                    local packed, slots = building[npcID], slotOf[npcID]
+                    if not packed then
+                        packed, slots = {}, {}
+                        building[npcID], slotOf[npcID] = packed, slots
                     end
-                    if not npcRows[recordKey] then
-                        local questName = info.name
-                        if questName == "" and questieDB and questieDB.Quest then
-                            questName = SafeCall(questieDB.Quest.Get, linkedQuestID, "name") or ""
-                        end
-                        npcRows[recordKey] = {
-                            itemID = itemID,
-                            questID = linkedQuestID,
-                            questName = questName,
-                            isStarter = info.isStarter,
-                            isObjective = info.isObjective,
-                            requiredRaces = info.requiredRaces,
-                            requiredClasses = info.requiredClasses,
-                            requiredLevel = info.requiredLevel,
-                            percent = rateInfo and rateInfo.percent or nil,
-                            questOnly = rateInfo and rateInfo.questOnly or false,
-                            rateSource = rateInfo and rateInfo.rateSource,
-                            rateSamples = rateInfo and rateInfo.rateSamples,
-                        }
+                    local base = slots[link]
+                    if not base then
+                        base = #packed + 1
+                        slots[link] = base
+                        packed[base] = link
+                        packed[base + 1] = rateInfo and rateInfo.percent or false
+                        packed[base + 2] = RateSourceId(rateInfo and rateInfo.rateSource)
+                        packed[base + 3] = rateInfo and rateInfo.questOnly or false
+                        packed[base + 4] = rateInfo and rateInfo.rateSamples or false
                     elseif rateInfo and rateInfo.percent then
-                        npcRows[recordKey].percent = rateInfo.percent
-                        npcRows[recordKey].questOnly = rateInfo.questOnly or false
-                        npcRows[recordKey].rateSource = rateInfo.rateSource
-                        npcRows[recordKey].rateSamples = rateInfo.rateSamples
+                        packed[base + 1] = rateInfo.percent
+                        packed[base + 2] = RateSourceId(rateInfo.rateSource)
+                        packed[base + 3] = rateInfo.questOnly or false
+                        packed[base + 4] = rateInfo.rateSamples or false
                     elseif rateInfo and rateInfo.explicitUnknown then
-                        npcRows[recordKey].percent = nil
-                        npcRows[recordKey].rateSource = rateInfo.rateSource
+                        packed[base + 1] = false
+                        packed[base + 2] = RateSourceId(rateInfo.rateSource)
                     end
                 end
             end
@@ -281,15 +357,27 @@ ns.OnLogin(function()
             return
         end
 
-        for npcID, rows in pairs(building) do
-            local list = {}
-            for _, row in pairs(rows) do list[#list + 1] = row end
-            table.sort(list, function(a, b)
-                if a.itemID ~= b.itemID then return a.itemID < b.itemID end
-                return a.questID < b.questID
-            end)
-            building[npcID] = list
+        for npcID, packed in pairs(building) do
+            local count = #packed / 5
+            if count > 1 then
+                local order = {}
+                for i = 1, count do order[i] = (i - 1) * 5 + 1 end
+                table.sort(order, function(a, b)
+                    local la, lb = links[packed[a]], links[packed[b]]
+                    if la.itemID ~= lb.itemID then return la.itemID < lb.itemID end
+                    return la.questID < lb.questID
+                end)
+                local sorted = {}
+                for i, base in ipairs(order) do
+                    local offset = (i - 1) * 5
+                    for k = 0, 4 do sorted[offset + 1 + k] = packed[base + k] end
+                end
+                building[npcID] = sorted
+            end
         end
+        slotOf, linkIndex, rateSourceIds = nil, nil, nil
+        ns.questItemLinks = links
+        ns.questItemRateSources = rateSources
         ns.questItemDropsByNpc = building
         if GameTooltip and GameTooltip:IsShown() and GameTooltip.RefreshData then
             pcall(GameTooltip.RefreshData, GameTooltip)

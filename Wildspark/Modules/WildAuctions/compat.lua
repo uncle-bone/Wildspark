@@ -11,8 +11,10 @@ addon_table.compat = addon_table.compat or {}
 local compat = addon_table.compat
 local _G = _G
 
-local package = require 'aux'
-setfenv(1, package)
+-- The package loader owns the module environment; the game's global `require`
+-- does not exist on Forever. Enter aux through its callable addon namespace so
+-- the compatibility shims below can resolve C_* APIs in the module environment.
+addon_table 'aux'
 
 local function shim(name, replacement)
     if _G[name] == nil and replacement ~= nil then
@@ -20,7 +22,21 @@ local function shim(name, replacement)
     end
 end
 
-shim('GetItemInfo', C_Item and C_Item.GetItemInfo)
+-- Forever has no global GetItemInfo (12.0 moved it to C_Item). aux also passes an
+-- itemstring ("item:9421::::::0"), which the new call may not take, so try the ID in it.
+if _G.GetItemInfo == nil and C_Item and C_Item.GetItemInfo then
+    local function get_item_info(item)
+        local name, link, quality, level, requirement, class, subclass, max_stack, slot, texture, sell_price = C_Item.GetItemInfo(item)
+        if name == nil and type(item) == 'string' then
+            local id = string.match(item, '^item:(%d+)')
+            if id then
+                name, link, quality, level, requirement, class, subclass, max_stack, slot, texture, sell_price = C_Item.GetItemInfo(tonumber(id))
+            end
+        end
+        return name, link, quality, level, requirement, class, subclass, max_stack, slot, texture, sell_price
+    end
+    compat.GetItemInfo = get_item_info
+end
 shim('GetItemQualityColor', C_Item and C_Item.GetItemQualityColor)
 shim('GetCoinTextureString', C_CurrencyInfo and C_CurrencyInfo.GetCoinTextureString)
 shim('PlaySound', C_Sound and C_Sound.PlaySound)

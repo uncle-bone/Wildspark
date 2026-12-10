@@ -332,8 +332,8 @@ end
 -- Manners: join late (the channel list has held still STABLE seconds and
 -- the game's own channels are in, so General and Trade have their numbers
 -- first), never in an instance (no camps there), hidden from every chat
--- window, never moved. (C_ChatInfo.SwapChatChannelsByChannelIndex can taint the chat
--- window under the secret-value rules, so it's no longer used.)
+-- window, and kept last in the channel list (see "Last in the channel
+-- list" below).
 
 local STABLE = 5           -- seconds the channel list must hold still before joining
 local JOIN_CHECK = 5       -- seconds after a join to see whether it took
@@ -467,6 +467,7 @@ end
 
 -- Channels to leave, by name; LeaveStrays does it, one at a time.
 local toLeave = {}
+local KeepUntilMoved -- (name) true while a kit channel should be moved to the back before it's left (below)
 function Net.LeaveSoon(name)
     if type(name) == "string" then toLeave[name] = true end
 end
@@ -566,6 +567,10 @@ local function LeaveStrays(t)
                 if Wanted(name) then toLeave[name] = nil else go = true end -- wanted again (back over the border)
             end
             if not go and strays and Stray(name) then go = true end
+            -- Leaving from in front of General would leave /1 empty for good
+            -- (the game never moves General back into it), and the next kit
+            -- channel would take it. Moved to the back first, then left.
+            if go and KeepUntilMoved(name) then go = false end
             local l = leaving[name]
             if go and (not l or t >= l.at) and TakeTurn(t) then
                 local wait = l and math.min(LEAVE_MAX, l.wait * 2) or LEAVE_FIRST
@@ -620,6 +625,171 @@ local function AddChatFilter()
 end
 AddChatFilter() -- Blizzard's chat code is loaded before addons; tried again at login if not
 
+---------------------------------------------------------------------------
+-- Last in the channel list (1.12.1)
+--
+-- The game gives a new channel the lowest free number. Joining late isn't
+-- enough on its own: after a login or a loading screen the kit can still
+-- get in before General, and a kit channel left from the front of the list
+-- leaves a gap the next one fills. Once the kit had /1, every zone change
+-- handed /1 to the next zone's channel and General stayed on /2.
+--
+-- So the kit keeps its channels behind every other channel. A kit channel
+-- with someone else's channel right after it swaps places with that one,
+-- one step at a time, so everyone else keeps their order and General gets
+-- /1 back. C_ChatInfo.SwapChatChannelsByChannelIndex takes channel numbers
+-- (as Shuklock's Chat's Up and Down buttons use it). 1.10.1 stopped using it
+-- for fear it could taint the chat window, but Forever's API docs (1.60.1)
+-- put no restriction on it beyond secret arguments (the kit never passes
+-- one), and the call runs none of Blizzard's Lua, so there's nothing for
+-- the kit to taint.
+--
+-- Only the kit's own channels move. Never in combat or chat lockdown. One
+-- swap at a time, the next once the last shows in the channel list. Sends
+-- wait while a swap is under way, so nothing goes out on the number the kit
+-- just gave away. A kit channel is left only from the back of the list.
+-- If swaps change nothing (SWAP_FAILS in a row), or the kit swaps on and
+-- on (SWAP_LIMIT in SWAP_WINDOW; getting from /1 to the back takes one per
+-- channel passed), another addon is likely moving channels too: the kit
+-- lets it be for MOVE_PAUSE, and leaves its channels as before meanwhile.
+---------------------------------------------------------------------------
+
+local MOVE_SETTLE = 2      -- seconds the channel list must hold still before a swap
+local SWAP_TAKE = 5        -- seconds for a swap to show in the channel list
+local SEND_HOLD = 1        -- seconds sends still wait once a swap has shown
+local SWAP_LIMIT, SWAP_WINDOW = 30, 300 -- more swaps than this in that many seconds: another addon's at it
+local MOVE_PAUSE = 600     -- seconds the kit then lets it be
+local SWAP_FAILS = 3       -- swaps in a row that changed nothing before pausing
+
+-- swaps: when each swap was made (SWAP_WINDOW); swap: { name, sig, at } while one is under way
+local order = { swaps = {}, fails = 0 }
+
+-- Every channel you're in, in number order, each marked as the kit's or
+-- not; nil if the list can't be read (a sealed value in it).
+local function Lineup()
+    if not GetChannelList then return nil end
+    local list, out = { GetChannelList() }, {}
+    for i = 1, #list, 3 do
+        local n, name = list[i], list[i + 1]
+        if U.Sealed(n) or U.Sealed(name) or type(n) ~= "number" then return nil end
+        out[#out + 1] = { n = n, name = name, kit = KitChannel(name) }
+    end
+    table.sort(out, function(a, b) return a.n < b.n end)
+    return out
+end
+
+local function SwapFn()
+    return C_ChatInfo and C_ChatInfo.SwapChatChannelsByChannelIndex
+end
+
+-- Why the kit can't move a channel right now, or nil if it can.
+local function CantMove(t)
+    if order.gaveUp then return order.gaveUp end
+    if not SwapFn() then return "this game version can't reorder channels" end
+    if order.pausedUntil and t < order.pausedUntil then return "paused" end
+    if InCombatLockdown and InCombatLockdown() then return "in combat" end
+    local lock = C_ChatInfo.InChatMessagingLockdown
+    if lock then
+        local ok, on = pcall(lock)
+        if ok and (U.Sealed(on) or on) then return "chat lockdown" end
+    end
+    return nil
+end
+
+-- The first kit channel with someone else's channel right after it, and that one.
+local function OutOfPlace(lineup)
+    for i = 1, #lineup - 1 do
+        local a, b = lineup[i], lineup[i + 1]
+        if a.kit and not b.kit then return a, b end
+    end
+end
+
+-- Hold a kit channel that's about to be left until it's at the back, while
+-- the kit can move it (out of combat it will). Never while moving is off.
+KeepUntilMoved = function(name)
+    local t = GetTime()
+    if order.gaveUp or not SwapFn() or (order.pausedUntil and t < order.pausedUntil) then return false end
+    local n = ChannelNumber(name)
+    local lineup = n and Lineup()
+    if not lineup then return false end
+    for _, e in ipairs(lineup) do
+        if e.n > n and not e.kit then return true end
+    end
+    return false
+end
+
+-- True while a swap is under way: sends wait.
+function Net.Moving()
+    return order.holdUntil ~= nil and GetTime() < order.holdUntil
+end
+
+-- Once a second, after the joins and leaves.
+local function TickOrder(t)
+    local s = order.swap
+    if s then
+        if listSig ~= s.sig then -- it shows (or something else changed: look again)
+            order.swap, order.fails, order.holdUntil = nil, 0, t + SEND_HOLD
+        elseif t - s.at >= SWAP_TAKE then -- nothing changed
+            order.swap, order.holdUntil = nil, nil
+            order.fails = order.fails + 1
+            if order.fails >= SWAP_FAILS then order.fails, order.pausedUntil = 0, t + MOVE_PAUSE end
+        else
+            return
+        end
+    end
+    local lineup = Lineup()
+    local a, b
+    if lineup then a, b = OutOfPlace(lineup) end
+    if not a then
+        order.state = lineup and "last" or "can't read the channel list"
+        return
+    end
+    local why = CantMove(t)
+    if why then
+        order.state = why
+        return
+    end
+    if not listSince or t - listSince < MOVE_SETTLE then
+        order.state = "waiting for the channel list to settle"
+        return
+    end
+    -- Swapping on and on: another addon wants the back too.
+    for i = #order.swaps, 1, -1 do
+        if t - order.swaps[i] > SWAP_WINDOW then table.remove(order.swaps, i) end
+    end
+    if #order.swaps >= SWAP_LIMIT then
+        order.pausedUntil, order.state = t + MOVE_PAUSE, "paused"
+        wipe(order.swaps)
+        return
+    end
+    order.swaps[#order.swaps + 1] = t
+    local _, _, sig = ChannelList() -- as it is now, after this second's joins and leaves
+    order.swap, order.holdUntil, order.state = { name = a.name, sig = sig, at = t }, t + SWAP_TAKE + SEND_HOLD, "moving"
+    if not pcall(SwapFn(), a.n, b.n) then
+        order.swap, order.holdUntil, order.gaveUp = nil, nil, "the swap failed"
+    end
+end
+
+-- For /ck net.
+local function OrderStatus(t)
+    local st = order.state
+    if order.gaveUp or not SwapFn() then
+        return ("The kit can't move its channels in your channel list: %s."):format(order.gaveUp or "this game version can't reorder channels")
+    elseif st == nil then
+        return nil
+    elseif st == "last" then
+        return "The kit's channels are last in your channel list."
+    elseif st == "can't read the channel list" then
+        return "Can't read your channel list right now."
+    elseif st == "moving" or st == "waiting for the channel list to settle" then
+        return "Moving the kit's channel behind your other channels…"
+    elseif st == "paused" then
+        return ("Couldn't keep the kit's channels behind your other channels; trying again in %d min."):format(
+            math.max(1, math.ceil(((order.pausedUntil or t) - t) / 60)))
+    end
+    return ("A kit channel is in front of your other channels; it moves back once it can (%s)."):format(st)
+end
+
 -- Once a second.
 local function TickChannels()
     local t = GetTime()
@@ -631,6 +801,7 @@ local function TickChannels()
         -- A zone channel you've moved on from, left: forget it.
         if c.zone and c.state == "off" and not ChannelNumber(name) then chans[name] = nil end
     end
+    TickOrder(t)
 end
 
 -- A channel notice: a refusal of one of ours means wait before trying again.
@@ -674,6 +845,8 @@ function Net.ChannelStatus()
     if not chatFiltered then
         lines[#lines + 1] = "Couldn't add the chat filter: Joined / Left Channel lines for the kit's channels may show."
     end
+    local place = OrderStatus(t)
+    if place then lines[#lines + 1] = place end
     for name in pairs(chans) do names[#names + 1] = name end
     table.sort(names)
     for _, name in ipairs(names) do
@@ -796,6 +969,8 @@ end
 
 local function SendTo(id, name, msg)
     if not id then return false end
+    -- Mid-swap the number may already be someone else's (General's): wait.
+    if Net.Moving() then return false end
     local send = C_ChatInfo and C_ChatInfo.SendAddonMessage or SendAddonMessage
     if not send then return false end
     pcall(send, PREFIX, msg, "CHANNEL", id)
@@ -1273,6 +1448,9 @@ ev:SetScript("OnEvent", function(_, event, ...)
     elseif event == "PLAYER_ENTERING_WORLD" or event == "GROUP_JOINED" or event == "GROUP_LEFT" then
         -- A loading screen or a group change can put you on another layer.
         ForgetLayer()
+        -- After a loading screen, wait for General and Trade afresh: a wait
+        -- left over from earlier must not let a join in ahead of them.
+        if event == "PLAYER_ENTERING_WORLD" then worldWaitFrom = nil end
     elseif event == "ZONE_CHANGED_NEW_AREA" then
         if Continent() ~= layerContinent then ForgetLayer() end
     end

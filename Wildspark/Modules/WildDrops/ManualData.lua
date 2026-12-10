@@ -5,77 +5,199 @@
 -- its quest yet), added from saved Wowhead pages and QuestieDB; the source is noted per
 -- entry. Merged into the generated tables below: whatever Data.lua already has is
 -- skipped, so a regenerated Data.lua never shows a drop twice.
+-- Quest starters found in objects (chests, things lying around) are only here: the
+-- generated data knows mobs alone.
 local _, addonNS = ...
 local ns = addonNS.WildDropsCore or {}
 addonNS.WildDropsCore = ns
 
 local Items = {
+    [3706] = "Ensorcelled Parchment", -- QuestieDB
+    [4056] = "Cortello's Riddle", -- QuestieDB
+    [4098] = "Carefully Folded Note", -- QuestieDB
+    [4433] = "Waterlogged Envelope", -- QuestieDB
+    [4851] = "Dirt-stained Map", -- QuestieDB
+    [4881] = "Aged Envelope", -- QuestieDB
+    [4926] = "Chen's Empty Keg", -- QuestieDB
+    [5791] = "Henrig Lonebrow's Journal", -- QuestieDB
+    [6172] = "Lost Supplies", -- QuestieDB
+    [9370] = "Gordunni Scroll", -- QuestieDB
+    [18356] = "Garona: A Study on Stealth and Treachery", -- QuestieDB
+    [18357] = "Codex of Defense", -- QuestieDB
+    [18358] = "The Arcanist's Cookbook", -- QuestieDB
+    [18359] = "The Light and How to Swing It", -- QuestieDB
+    [18360] = "Harnessing Shadows", -- QuestieDB
+    [18361] = "The Greatest Race of Hunters", -- QuestieDB
+    [18362] = "Holy Bologna: What the Light Won't Tell You", -- QuestieDB
+    [18363] = "Frost Shock and You", -- QuestieDB
+    [18401] = "Foror's Compendium of Dragon Slaying", -- QuestieDB
+    [18703] = "Ancient Petrified Leaf", -- QuestieDB
+    [18706] = "Arena Master", -- QuestieDB
     [211269] = "Primitive Drawing", -- Wowhead 2026-11-10
     [213127] = "Partial Mystical Notes", -- Wowhead 2026-11-10
     [213421] = "Singed Note", -- Wowhead 2026-11-10
     [217161] = "Torn Mystical Scroll", -- Wowhead 2026-11-10
+    [219930] = "Bloody Missive", -- Wowhead 2026-11-18
+    [221497] = "Old Key", -- Wowhead 2026-11-23
+    [227911] = "Head of Rend Blackhand", -- Wowhead 2026-11-18
+    [243203] = "Humongous Crystal", -- Wowhead 2026-11-18
+    [246888] = "Humongous Crystal", -- Wowhead 2026-11-12
+    [249698] = "Feathered Charm Necklace", -- Wowhead 2026-11-12
     [253711] = "Goliath's Wristguards", -- Wowhead 2026-11-10
     [259461] = "Partially Digested Collar", -- Wowhead 2026-11-10
     [259893] = "Corpsefeeder's Carapace", -- Wowhead 2026-11-10
     [260347] = "Tattered Journal", -- Wowhead 2026-11-10
+    [263930] = "Farholde Scouting Report", -- Wowhead 2026-11-18
     [266427] = "Field Marshal's Log", -- Wowhead 2026-11-10
+    [266889] = "Komuk's Warmaul", -- Wowhead 2026-11-12
+    [268579] = "Crest of Lordaeron", -- QuestieDB
+    [270301] = "Ve'han's Research Notes", -- Wowhead 2026-11-23
     [271612] = "Head of Scaldaron", -- Wowhead 2026-11-10
     [271613] = "Head of Scaldaron", -- Wowhead 2026-11-10
+    [275521] = "Crest of Lordaeron", -- QuestieDB
+    [277556] = "Razza's Heart", -- Wowhead 2026-11-12
+    [277557] = "Skarr's Broken Gauntlet", -- Wowhead 2026-11-12
+    [277558] = "Mushgog's Crown of Thorns", -- Wowhead 2026-11-23
     [278744] = "Mirage Mirror", -- Wowhead 2026-11-10
-    [5825] = "Treshala's Pendant", -- QuestCore Forever item 5825
+    [280390] = "Carved Stone Trinket", -- Wowhead 2026-11-12
+    [280459] = "Crystal Infused Scale", -- Wowhead 2026-11-12
+    [281030] = "Treaty of Understanding", -- QuestieDB
 }
 
 -- [questID] = {name, requiredLevel, questLevel, races, classes, preQuestSingle, preQuestGroup, exclusiveTo, repeatable}
 local Quests = {
+    [551] = {"The Ensorcelled Parchment", 30, 40, 4294967373, 0, {}, {}, {}, false}, -- QuestieDB
+    [594] = {"Message in a Bottle", 45, 45, 0, 0, {}, {}, {}, false}, -- QuestieDB
+    [624] = {"Cortello's Riddle", 35, 43, 0, 0, {}, {}, {}, false}, -- QuestieDB
+    [637] = {"Sully Balloo's Letter", 25, 30, 4294967373, 0, {}, {}, {}, false}, -- QuestieDB
+    [781] = {"Attack on Camp Narache", 1, 4, 8589934770, 0, {}, {}, {}, false}, -- QuestieDB
+    [819] = {"Chen's Empty Keg", 11, 15, 8589934770, 0, {}, {}, {}, false}, -- QuestieDB
+    [830] = {"The Admiral's Orders", 1, 7, 8589934770, 0, {}, {}, {}, false}, -- QuestieDB
+    [1100] = {"Lonebrow's Journal", 29, 34, 4294967373, 0, {}, {}, {}, false}, -- QuestieDB
+    [1423] = {"The Lost Supplies", 30, 40, 4294967373, 0, {}, {}, {}, true}, -- QuestieDB
+    [2978] = {"The Gordunni Scroll", 38, 43, 8589934770, 0, {}, {}, {}, false}, -- QuestieDB
+    [7498] = {"Garona: A Study on Stealth and Treachery", 54, 60, 0, 8, {}, {}, {}, false}, -- QuestieDB
+    [7499] = {"Codex of Defense", 54, 60, 0, 1, {}, {}, {}, false}, -- QuestieDB
+    [7500] = {"The Arcanist's Cookbook", 54, 60, 0, 128, {}, {}, {}, false}, -- QuestieDB
+    [7501] = {"The Light and How To Swing It", 54, 60, 0, 2, {}, {}, {}, false}, -- QuestieDB
+    [7502] = {"Harnessing Shadows", 54, 60, 0, 256, {}, {}, {}, false}, -- QuestieDB
+    [7503] = {"The Greatest Race of Hunters", 54, 60, 0, 4, {}, {}, {}, false}, -- QuestieDB
+    [7504] = {"Holy Bologna: What the Light Won't Tell You", 54, 60, 0, 16, {}, {}, {}, false}, -- QuestieDB
+    [7505] = {"Frost Shock and You", 54, 60, 0, 64, {}, {}, {}, false}, -- QuestieDB
+    [7507] = {"Foror's Compendium", 60, 60, 0, 0, {}, {}, {}, false}, -- QuestieDB
+    [7632] = {"The Ancient Leaf", 60, 60, 0, 4, {}, {}, {}, false}, -- QuestieDB
+    [7810] = {"Arena Master", 1, 55, 0, 0, {}, {}, {}, false}, -- QuestieDB
     [78823] = {"Terror of the Desert Skies", 26, 40, 0, 0, {}, {}, {}, false}, -- Wowhead 2026-11-10
+    [81766] = {"The Bloody Missive", 45, 50, 4294967373, 2, {}, {}, {}, false}, -- QuestieDB
+    [84377] = {"End of the Dark Horde", 60, 60, 0, 0, {}, {}, {}, false}, -- QuestieDB
+    [87451] = {"Memories of Rockard", 45, 55, 8589934770, 0, {}, {}, {}, false}, -- Wowhead 2026-11-12
+    [87494] = {"Microcrystal Contamination", 45, 55, 0, 0, {}, {}, {}, false}, -- Wowhead 2026-11-12
+    [90813] = {"Pay Dirt!", 50, 53, 4294967373, 0, {}, {}, {}, false}, -- QuestieDB
+    [91607] = {"Pay Dirt!", 50, 53, 8589934770, 0, {}, {}, {}, false}, -- Wowhead 2026-11-12
+    [92070] = {"A Lost Memento", 47, 55, 0, 0, {}, {}, {}, false}, -- Wowhead 2026-11-12
     [92707] = {"The Giant in the Den", 30, 33, 8589934770, 0, {}, {}, {}, false}, -- QuestieDB
+    [93521] = {"Challenger of the Gods", 57, 60, 0, 0, {}, {}, {}, false}, -- QuestieDB
     [93568] = {"Partially Digested Collar", 35, 45, 0, 0, {}, {}, {}, false}, -- Wowhead 2026-11-10
     [93574] = {"Corpsefeeder's Carapace", 35, 45, 0, 0, {}, {}, {}, false}, -- Wowhead 2026-11-10
     [93644] = {"Tattered Journal", 35, 45, 0, 0, {}, {}, {}, false}, -- Wowhead 2026-11-10
+    [93971] = {"Farholde Scouting Report", 36, 45, 8589934770, 0, {}, {}, {}, false}, -- QuestieDB
     [94885] = {"Field Marshal's Log", 36, 40, 4294967373, 0, {}, {}, {}, false}, -- Wowhead 2026-11-10
+    [94926] = {"Drop the Hammer", 38, 45, 4294967373, 0, {}, {}, {}, false}, -- Wowhead 2026-11-12
+    [95189] = {"Crest of Lordaeron", 15, 22, 4294967373, 0, {}, {}, {95204}, false}, -- QuestieDB
+    [95204] = {"Crest of Lordaeron", 15, 22, 8589934770, 0, {}, {}, {95189}, false}, -- QuestieDB
     [95384] = {"Partial Mystical Notes", 32, 40, 0, 0, {}, {}, {}, false}, -- Wowhead 2026-11-10
     [95385] = {"Torn Mystical Scroll", 35, 43, 0, 0, {}, {}, {}, false}, -- Wowhead 2026-11-10
     [95534] = {"Strahnbrad Mystery", 25, 36, 8589934770, 0, {}, {}, {}, false}, -- QuestieDB
+    [95599] = {"The Old Key", 35, 42, 0, 0, {}, {}, {}, false}, -- QuestieDB
     [95935] = {"Hail the Dragonslayer", 36, 43, 4294967373, 0, {}, {}, {}, false}, -- Wowhead 2026-11-10
     [95936] = {"Hail the Dragonslayer", 36, 43, 8589934770, 0, {}, {}, {}, false}, -- Wowhead 2026-11-10
+    [97270] = {"Brawl at the Maul", 55, 60, 0, 0, {}, {}, {}, false}, -- Wowhead 2026-11-12
     [97821] = {"Mirage Mirror", 37, 42, 0, 0, {}, {}, {}, false}, -- Wowhead 2026-11-10
-    [1142] = {"Mortality Wanes", 25, 30, 0, 0, {}, {}, {}, false}, -- QuestCore / Questing.wiki Forever quest data
+    [98423] = {"The Treaty of Understanding", 9, 16, 4294967373, 0, {}, {}, {}, false}, -- QuestieDB
+    [99233] = {"Brawl at the Maul", 55, 60, 0, 0, {}, {}, {}, false}, -- Wowhead 2026-11-12
+    [99234] = {"Brawl at the Maul", 55, 60, 0, 0, {}, {}, {}, false}, -- QuestieDB
 }
 
 -- [npcID] = {name, minLevel, maxLevel, zoneID or {zoneID, ...}}
 local Npcs = {
+    [1115] = {"Rockjaw Skullthumper", 8, 9, 1}, -- QuestieDB
+    [1117] = {"Rockjaw Bonesnapper", 9, 10, 1}, -- QuestieDB
     [1564] = {"Bloodsail Warlock", 41, 43, 33}, -- QuestieDB
     [2717] = {"Dustbelcher Mauler", 41, 42, 3}, -- QuestieDB
     [2718] = {"Dustbelcher Shaman", 42, 43, 3}, -- QuestieDB
+    [5974] = {"Dreadmaul Ogre", 45, 46, 4}, -- QuestieDB
+    [5976] = {"Dreadmaul Brute", 46, 47, 4}, -- QuestieDB
+    [5978] = {"Dreadmaul Warlock", 54, 55, 4}, -- QuestieDB
+    [6146] = {"Cliff Breaker", 54, 55, 16}, -- QuestieDB
+    [6147] = {"Cliff Thunderer", 53, 54, 16}, -- QuestieDB
+    [6148] = {"Cliff Walker", 52, 53, 16}, -- QuestieDB
+    [10429] = {"Warchief Rend Blackhand", 62, 62, 1583}, -- QuestieDB
+    [11447] = {"Mushgog", 60, 60, 357}, -- QuestieDB
+    [11497] = {"The Razza", 60, 60, 357}, -- QuestieDB
+    [11498] = {"Skarr the Unbreakable", 58, 58, 357}, -- QuestieDB
     [218032] = {"Witherbark Goliath", 35, 35, 45}, -- QuestieDB
+    [221575] = {"Elrick", 45, 45, 15}, -- QuestieDB
+    [250618] = {"Skeleton", 0, 0, 16611}, -- QuestieDB (name); zone: Ruins of Lordaeron, by the user 2026-11-12
+    [250630] = {"Plague Ghoul", 0, 0, 16611}, -- QuestieDB (name); zone: Ruins of Lordaeron, by the user 2026-11-12
     [253272] = {"Magram Necromancer", 43, 43, {405,16651}}, -- QuestieDB
     [253394] = {"Corpsefeeder", 41, 45, 16651}, -- Wowhead 2026-11-10
-    [254560] = {"Twilight Shadowmancer", 39, 40, 16591}, -- Wowhead 2026-11-10
+    [254560] = {"Twilight Shadowmancer", 39, 40, 16591}, -- QuestieDB
+    [255066] = {"Fallen Mage", 0, 0, 36}, -- Wowhead 2026-11-12
+    [255109] = {"Flesh Golem", 0, 0, 16611}, -- QuestieDB (name); zone: Ruins of Lordaeron, by the user 2026-11-12
     [255207] = {"Prowler", 42, 43, 16651}, -- Wowhead NPC page 2026-11-10
-    [256798] = {"Twilight Neophyte", 37, 37, 16591}, -- QuestieDB
-    [256952] = {"Twilight Raider", 40, 40, 16591}, -- QuestieDB
+    [255964] = {"Fallen Necromancer", 0, 0, 16611}, -- QuestieDB (name); zone: Ruins of Lordaeron, by the user 2026-11-12
+    [256798] = {"Twilight Neophyte", 37, 38, 16591}, -- QuestieDB
+    [256952] = {"Twilight Raider", 39, 40, 16591}, -- QuestieDB
+    [257079] = {"Cavalry Scout Alturin", 45, 45, 16591}, -- QuestieDB
+    [259056] = {"Komuk", 45, 45, 16591}, -- QuestieDB
+    [260969] = {"Twilight Instigator", 39, 40, 16591}, -- QuestieDB
+    [260996] = {"Twilight Subjugator", 41, 42, 16591}, -- QuestieDB
     [263141] = {"Scaldaron", 43, 43, 16591}, -- Wowhead 2026-11-10
+    [267182] = {"Ve'han Talongrasp", 60, 60, 616}, -- QuestieDB
+    [269134] = {"Kirin Tor Necromancer", 0, 0, 36}, -- Wowhead 2026-11-12
     [269756] = {"Malevolent Mirage", 42, 42, 3}, -- Wowhead 2026-11-10
+    [272307] = {"Legashi Satyr", 55, 55, 16}, -- Wowhead NPC page 2026-11-12
 }
 
 -- [npcID] = {[zoneID] = {totalSpawns, x1, y1, count1, ...}}: main spawn areas (up to 3 per zone, radius 5)
 local Spawns = {
+    [1115] = {[1] = {45, 71, 56, 36, 67.1, 59.7, 5, 71.2, 50.6, 4}}, -- QuestieDB
+    [1117] = {[1] = {43, 70.6, 54.6, 31, 78.8, 58.8, 12}}, -- QuestieDB
     [1564] = {[33] = {20, 26.8, 82.6, 10, 22.8, 53.9, 7, 33.5, 86.5, 3}}, -- QuestieDB
     [2717] = {[3] = {11, 9.4, 75.7, 8, 9.6, 83.9, 3}}, -- QuestieDB
     [2718] = {[3] = {7, 8.3, 76.2, 4, 9.4, 86.3, 2, 13.7, 75, 1}}, -- QuestieDB
+    [5974] = {[4] = {7, 42.2, 15.3, 7}}, -- QuestieDB
+    [5976] = {[4] = {5, 41.3, 13.6, 5}}, -- QuestieDB
+    [5978] = {[4] = {7, 47.6, 44.8, 7}}, -- QuestieDB
+    [6146] = {[16] = {24, 75.7, 16.2, 8, 55.4, 81.3, 7, 48.8, 83.4, 4}}, -- QuestieDB
+    [6147] = {[16] = {29, 54.1, 83.3, 8, 75.2, 13.9, 5, 73.4, 20.4, 4}}, -- QuestieDB
+    [6148] = {[16] = {27, 47.5, 81.7, 6, 83.7, 20.5, 5, 76.6, 22.1, 3}}, -- QuestieDB
+    [11447] = {[357] = {1, 62.8, 29.2, 1}}, -- Wowhead NPC page map pin, screenshot from the user 2026-11-23
+    [11497] = {[357] = {1, 62.6, 30, 1}}, -- user in game 2026-11-12 (the Maul arena)
+    [11498] = {[357] = {1, 62.6, 30, 1}}, -- user in game 2026-11-12 (the Maul arena)
     [218032] = {[45] = {8, 67.8, 79.4, 8}}, -- QuestieDB
+    [221575] = {[15] = {1, 66.5, 45.4, 1}}, -- QuestieDB
     [253272] = {[405] = {1, 63.8, 80.6, 1}, [16651] = {8, 38.4, 28.6, 4, 35.6, 17.8, 2, 46.4, 42, 2}}, -- QuestieDB
     [253394] = {[16651] = {2, 46.2, 32.6, 2}}, -- QuestieDB
-    [254560] = {[16591] = {2, 46.3, 54, 1, 50.8, 41.4, 1}}, -- QuestieDB
+    [254560] = {[16591] = {149, 47.8, 47.7, 104, 43.5, 51.4, 28, 48.8, 42.6, 14}}, -- QuestieDB
+    [255066] = {[36] = {17, 17.1, 68.6, 17}}, -- Wowhead NPC page 2026-11-12
     [255207] = {[16651] = {12, 55.6, 58.8, 4, 45.2, 50.4, 3, 51.2, 54.6, 2}}, -- Wowhead NPC page 2026-11-10
-    [256798] = {[16591] = {4, 43, 52.1, 2, 46.8, 43.7, 1, 52.2, 54.5, 1}}, -- QuestieDB
-    [256952] = {[16591] = {5, 52.2, 50.7, 3, 41.9, 44.6, 2}}, -- QuestieDB
+    [256798] = {[16591] = {229, 47.8, 49.1, 117, 51.9, 45.1, 46, 49.1, 55.5, 39}}, -- QuestieDB
+    [256952] = {[16591] = {271, 49.1, 47.7, 117, 49.3, 56, 79, 52.7, 44, 31}}, -- QuestieDB
+    [257079] = {[16591] = {131, 55, 61, 62, 56.8, 71.5, 42, 59.5, 77.8, 14}}, -- QuestieDB
+    [259056] = {[16591] = {2, 67.3, 31.6, 1, 71.8, 29, 1}}, -- QuestieDB
+    [260969] = {[16591] = {38, 73.2, 31.8, 25, 74, 25.2, 10, 67.4, 31.5, 3}}, -- QuestieDB
+    [260996] = {[16591] = {22, 26.6, 36.3, 22}}, -- QuestieDB
     [263141] = {[16591] = {3, 30.6, 72.4, 3}}, -- Wowhead NPC page 2026-11-10
+    [267182] = {[616] = {1, 76.9, 32.3, 1}}, -- Wowhead NPC page map pin, screenshot from the user 2026-11-23 (one mob; QuestieDB's 24 traces are where it was fought)
+    [269134] = {[36] = {44, 18.2, 67, 42, 15, 59.8, 2}}, -- Wowhead NPC page 2026-11-12
     [269756] = {[3] = {1, 37, 40.6, 1}}, -- QuestieDB
+    [272307] = {[16] = {3, 35.8, 25.2, 3}}, -- Wowhead NPC page 2026-11-12
 }
 
 -- [zoneID] = uiMapID, for waypoints
 local UiMaps = {
+    [616] = 2482, -- Mount Hyjal: QuestieDB areaIdToUiMapId
     [16591] = 2548, -- Riverglades: QuestieDB areaIdToUiMapId, map checked on wago.tools
     [16651] = 2652, -- Shen'dralas: QuestieDB areaIdToUiMapId, map checked on wago.tools
 }
@@ -83,6 +205,8 @@ local UiMaps = {
 -- [npcID] = {{itemID, questID, dropChancePercent or nil}, ...}: added to the end of the NPC's list
 local Drops = {
     [780] = {{213127, 95384, 0.045}}, -- Wowhead 2026-11-10
+    [1115] = {{268548, 95213, 7.33}}, -- Wowhead 2026-11-12
+    [1117] = {{268548, 95213, 3.963}}, -- Wowhead 2026-11-12
     [1564] = {{217161, 95385, 0.012}}, -- Wowhead 2026-11-10
     [2318] = {{213421, 95534, 0.175}}, -- Wowhead 2026-11-10
     [2319] = {{213421, 95534, 0.234}}, -- Wowhead 2026-11-10
@@ -95,31 +219,130 @@ local Drops = {
     [2894] = {{211269, 78823, 0.069}}, -- Wowhead 2026-11-10
     [2906] = {{211269, 78823, 0.126}}, -- Wowhead 2026-11-10
     [2907] = {{211269, 78823, 0.165}}, -- Wowhead 2026-11-10
+    [5974] = {{280390, 87451, 20}}, -- Wowhead 2026-11-12 (given by the user)
+    [5976] = {{280390, 87451, 42.857}}, -- Wowhead 2026-11-12 (given by the user)
+    [5978] = {{280390, 87451, 100}}, -- Wowhead 2026-11-12 (given by the user)
+    [6146] = {{246888, 91607, 5}, {243203, 90813, 7.5}}, -- Wowhead 2026-11-18
+    [6147] = {{243203, 90813, 8.696}, {246888, 91607, 4.348}}, -- Wowhead 2026-11-18
+    [6148] = {{243203, 90813, 5}, {246888, 91607, 5}}, -- Wowhead 2026-11-18
+    [6505] = {{280459, 87494, 5.229}}, -- --drop 2026-11-12
+    [6506] = {{280459, 87494, 8.511}}, -- --drop 2026-11-12
+    [6507] = {{280459, 87494, 15.789}}, -- --drop 2026-11-12
+    [6508] = {{280459, 87494, 6.452}}, -- --drop 2026-11-12
     [6733] = {{211269, 78823, 0.04}}, -- Wowhead 2026-11-10
+    [9162] = {{280459, 87494, 100}}, -- --drop 2026-11-12
+    [9163] = {{280459, 87494, 2.41}}, -- --drop 2026-11-12
+    [9164] = {{280459, 87494, 0.893}}, -- --drop 2026-11-12
+    [9165] = {{280459, 87494, 2.222}}, -- --drop 2026-11-12
+    [9166] = {{280459, 87494, 2.899}}, -- --drop 2026-11-12
+    [9167] = {{280459, 87494, 1.802}}, -- --drop 2026-11-12
+    [10429] = {{227911, 84377, 33.684}}, -- Wowhead 2026-11-18
+    [11447] = {{277558, 99234, 100}}, -- Wowhead 2026-11-23
+    [11497] = {{277556, 97270, 75}}, -- Wowhead 2026-11-12
+    [11498] = {{277557, 99233, 100}}, -- Wowhead 2026-11-12
     [11559] = {{260347, 93644, 1.171}}, -- Wowhead 2026-11-10
     [218032] = {{253711, 92707, nil}}, -- Wowhead 2026-11-10
+    [221575] = {{219930, 81766, 100}}, -- Wowhead 2026-11-18
+    [250618] = {{268535, 95195, nil}}, -- QuestieDB (in-game traces) 2026-11-12
+    [250630] = {{268535, 95195, nil}}, -- QuestieDB (in-game traces) 2026-11-12
     [253272] = {{260347, 93644, 33.333}}, -- Wowhead 2026-11-10
     [253394] = {{259893, 93574, 100}}, -- Wowhead 2026-11-10
-    [254560] = {{266427, 94885, 1.97}}, -- Wowhead 2026-11-10
+    [254560] = {{266427, 94885, 1.586}}, -- Wowhead 2026-11-12
+    [255066] = {{2794, 337, nil}}, -- QuestieDB (in-game traces) 2026-11-12, spawns from Wowhead NPC pages
+    [255109] = {{268535, 95195, nil}}, -- QuestieDB (in-game traces) 2026-11-12
     [255207] = {{259461, 93568, 60}}, -- Wowhead 2026-11-10
-    [256798] = {{266427, 94885, 2.846}}, -- Wowhead 2026-11-10
-    [256952] = {{266427, 94885, 1.477}}, -- Wowhead 2026-11-10
+    [255964] = {{268535, 95195, nil}}, -- QuestieDB (in-game traces) 2026-11-12
+    [256798] = {{266427, 94885, 1.56}}, -- Wowhead 2026-11-12
+    [256952] = {{266427, 94885, 1.557}}, -- Wowhead 2026-11-12
+    [257079] = {{263930, 93971, 50}}, -- Wowhead 2026-11-18
+    [259056] = {{266889, 94926, 83}}, -- Wowhead 2026-11-12 (given by the user)
+    [260969] = {{266427, 94885, nil}}, -- QuestieDB (in-game traces) 2026-11-12, not on Wowhead
+    [260996] = {{266427, 94885, 0.179}}, -- Wowhead 2026-11-12
     [263141] = {{271612, 95935, 42.857}, {271613, 95936, 28.571}}, -- Wowhead 2026-11-10
+    [267182] = {{270301, 93521, 1.639}}, -- Wowhead 2026-11-23
+    [269134] = {{2794, 337, nil}}, -- QuestieDB (in-game traces) 2026-11-12, spawns from Wowhead NPC pages
     [269756] = {{278744, 97821, 66.667}}, -- Wowhead 2026-11-10
-    [4530] = {{5825, 1142, 10}}, -- Razorfen Handler; quest-only 10% Forever drop (QuestCore)
+    [272307] = {{249698, 92070, 50}}, -- Wowhead 2026-11-12 (given by the user)
+}
+
+-- [objectID] = {name, zoneID or {zoneID, ...}}
+local Objects = {
+    [1765] = {"Worn Wooden Chest", 36}, -- QuestieDB
+    [2554] = {"Cortello's Riddle", 33}, -- QuestieDB
+    [2560] = {"Half-Buried Bottle", 33}, -- QuestieDB
+    [2656] = {"Waterlogged Letter", 45}, -- QuestieDB
+    [3076] = {"Dirt-stained Map", 215}, -- QuestieDB
+    [3238] = {"Chen's Empty Keg", 17}, -- QuestieDB
+    [3239] = {"Benedict's Chest", 14}, -- QuestieDB
+    [19861] = {"Henrig Lonebrow's Journal", 400}, -- QuestieDB
+    [28604] = {"Scattered Crate", 8}, -- QuestieDB
+    [143980] = {"Gordunni Scroll", 357}, -- QuestieDB
+    [179548] = {"A Dusty Tome", 2557}, -- QuestieDB
+    [179697] = {"Arena Treasure Chest", 33}, -- QuestieDB (name); place: Wowhead object page map pin, screenshot from the user 2026-11-23
+    [179703] = {"Cache of the Firelord", 2717}, -- QuestieDB
+    [442688] = {"Old Crate", 357}, -- QuestieDB
+    [614679] = {"Crest of Lordaeron", 16611}, -- QuestieDB
+    [673474] = {"Treaty of Understanding", 16919}, -- QuestieDB
+}
+
+-- [objectID] = {[zoneID] = {total, x1, y1, count1, ...}}: where it is, like Spawns
+local ObjectSpawns = {
+    [1765] = {[36] = {1, 39.2, 14.7, 1}}, -- QuestieDB
+    [2554] = {[33] = {3, 29.2, 88.6, 3}}, -- QuestieDB
+    [2560] = {[33] = {40, 36.6, 77.1, 22, 37.7, 64, 14, 36.3, 70.6, 4}}, -- QuestieDB
+    [2656] = {[45] = {1, 44.3, 92.9, 1}}, -- QuestieDB
+    [3076] = {[215] = {1, 59.8, 82.2, 1}}, -- QuestieDB
+    [3238] = {[17] = {9, 43.8, 12.2, 1, 57.1, 9, 1, 54.7, 37.2, 1}}, -- QuestieDB
+    [3239] = {[14] = {1, 59.3, 57.6, 1}}, -- QuestieDB
+    [19861] = {[400] = {1, 31.3, 28.1, 1}}, -- QuestieDB
+    [28604] = {[8] = {4, 64.1, 23.4, 2, 45.8, 35.6, 1, 56.9, 24.7, 1}}, -- QuestieDB
+    [143980] = {[357] = {3, 75.1, 29.7, 2, 80.5, 34.3, 1}}, -- QuestieDB
+    [179697] = {[33] = {1, 30.5, 47.8, 1}}, -- Wowhead object page map pin, screenshot from the user 2026-11-23
+    [442688] = {[357] = {1, 76.6, 48, 1}}, -- QuestieDB
+}
+
+-- [objectID] = {{itemID, questID, chancePercent or nil}, ...}
+local ObjectDrops = {
+    [1765] = {{3706, 551, nil}}, -- QuestieDB
+    [2554] = {{4056, 624, nil}}, -- QuestieDB
+    [2560] = {{4098, 594, nil}}, -- QuestieDB
+    [2656] = {{4433, 637, nil}}, -- QuestieDB
+    [3076] = {{4851, 781, nil}}, -- QuestieDB
+    [3238] = {{4926, 819, nil}}, -- QuestieDB
+    [3239] = {{4881, 830, nil}}, -- QuestieDB
+    [19861] = {{5791, 1100, nil}}, -- QuestieDB
+    [28604] = {{6172, 1423, nil}}, -- QuestieDB
+    [143980] = {{9370, 2978, nil}}, -- QuestieDB
+    [179548] = {{18356, 7498, nil}, {18357, 7499, nil}, {18358, 7500, nil}, {18359, 7501, nil}, {18360, 7502, nil}, {18361, 7503, nil}, {18362, 7504, nil}, {18363, 7505, nil}, {18401, 7507, nil}}, -- QuestieDB
+    [179697] = {{18706, 7810, nil}}, -- QuestieDB
+    [179703] = {{18703, 7632, nil}}, -- QuestieDB
+    [442688] = {{221497, 95599, 100}}, -- Wowhead 2026-11-23
+    [614679] = {{268579, 95189, nil}, {275521, 95204, nil}}, -- QuestieDB
+    [673474] = {{281030, 98423, nil}}, -- QuestieDB
 }
 
 -- Items left out on purpose (tools/data/ignored_items.json): /qd report doesn't report them.
 ns.IgnoredItems = {
-    [3706] = true, [4056] = true, [4098] = true, [4433] = true, [4851] = true, [4881] = true, [4926] = true, [5791] = true, [6172] = true, [9250] = true, [9370] = true, [18356] = true,
-    [18357] = true, [18358] = true, [18359] = true, [18360] = true, [18361] = true, [18362] = true, [18363] = true, [18401] = true, [18703] = true, [18706] = true, [19423] = true, [19424] = true,
-    [19443] = true, [19452] = true, [20806] = true, [20807] = true, [20939] = true, [20940] = true, [20941] = true, [20942] = true, [20943] = true, [20944] = true, [20945] = true, [20947] = true,
-    [20948] = true, [21165] = true, [21166] = true, [21167] = true, [21245] = true, [21248] = true, [21249] = true, [21250] = true, [21251] = true, [21252] = true, [21253] = true, [21255] = true,
-    [21256] = true, [21257] = true, [21258] = true, [21259] = true, [21260] = true, [21261] = true, [21262] = true, [21263] = true, [21264] = true, [21265] = true, [21378] = true, [21379] = true,
-    [21380] = true, [21381] = true, [21382] = true, [21384] = true, [21385] = true, [21514] = true, [21749] = true, [21750] = true, [21751] = true, [22600] = true, [22601] = true, [22602] = true,
-    [22603] = true, [22604] = true, [22605] = true, [22606] = true, [22607] = true, [22608] = true, [22609] = true, [22610] = true, [22611] = true, [22612] = true, [22613] = true, [22614] = true,
-    [22615] = true, [22616] = true, [22617] = true, [22618] = true, [22620] = true, [22621] = true, [22622] = true, [22623] = true, [22624] = true, [213422] = true, [257215] = true, [267137] = true,
-    [267138] = true, [268579] = true, [275521] = true, [278049] = true,
+    [9250] = true, [19423] = true, [19424] = true, [19443] = true, [19452] = true, [20806] = true, [20807] = true, [20939] = true, [20940] = true, [20941] = true, [20942] = true, [20943] = true,
+    [20944] = true, [20945] = true, [20947] = true, [20948] = true, [21165] = true, [21166] = true, [21167] = true, [21245] = true, [21248] = true, [21249] = true, [21250] = true, [21251] = true,
+    [21252] = true, [21253] = true, [21255] = true, [21256] = true, [21257] = true, [21258] = true, [21259] = true, [21260] = true, [21261] = true, [21262] = true, [21263] = true, [21264] = true,
+    [21265] = true, [21378] = true, [21379] = true, [21380] = true, [21381] = true, [21382] = true, [21384] = true, [21385] = true, [21514] = true, [21749] = true, [21750] = true, [21751] = true,
+    [22600] = true, [22601] = true, [22602] = true, [22603] = true, [22604] = true, [22605] = true, [22606] = true, [22607] = true, [22608] = true, [22609] = true, [22610] = true, [22611] = true,
+    [22612] = true, [22613] = true, [22614] = true, [22615] = true, [22616] = true, [22617] = true, [22618] = true, [22620] = true, [22621] = true, [22622] = true, [22623] = true, [22624] = true,
+    [211814] = true, [213422] = true, [215468] = true, [257215] = true, [264011] = true, [264012] = true, [264013] = true, [264014] = true, [264015] = true, [264016] = true, [264017] = true, [264018] = true,
+    [264019] = true, [264020] = true, [264021] = true, [264022] = true, [264023] = true, [264024] = true, [264025] = true, [264026] = true, [264027] = true, [264028] = true, [264029] = true, [264030] = true,
+    [264031] = true, [264032] = true, [264033] = true, [264034] = true, [264035] = true, [264036] = true, [264037] = true, [264038] = true, [264039] = true, [264040] = true, [264041] = true, [264042] = true,
+    [264043] = true, [264044] = true, [264045] = true, [264046] = true, [264047] = true, [264048] = true, [264049] = true, [264050] = true, [264051] = true, [264052] = true, [264053] = true, [264054] = true,
+    [264055] = true, [264056] = true, [264057] = true, [264058] = true, [264059] = true, [264060] = true, [264061] = true, [264062] = true, [264063] = true, [264064] = true, [264065] = true, [264066] = true,
+    [264067] = true, [264068] = true, [264069] = true, [264070] = true, [264071] = true, [264072] = true, [264073] = true, [264074] = true, [264075] = true, [264076] = true, [264077] = true, [264078] = true,
+    [264079] = true, [264080] = true, [264081] = true, [264082] = true, [264083] = true, [264084] = true, [264085] = true, [264086] = true, [264087] = true, [264088] = true, [264089] = true, [264090] = true,
+    [264091] = true, [264092] = true, [264093] = true, [264094] = true, [264095] = true, [264096] = true, [264097] = true, [264098] = true, [264099] = true, [264100] = true, [264101] = true, [264102] = true,
+    [264103] = true, [264104] = true, [264105] = true, [264106] = true, [264107] = true, [264108] = true, [264109] = true, [264110] = true, [264111] = true, [264112] = true, [264113] = true, [264114] = true,
+    [264115] = true, [264116] = true, [264117] = true, [264118] = true, [264119] = true, [264120] = true, [264121] = true, [264122] = true, [264123] = true, [264124] = true, [264125] = true, [264126] = true,
+    [264127] = true, [264128] = true, [264129] = true, [264130] = true, [264131] = true, [264132] = true, [264133] = true, [264134] = true, [264135] = true, [264136] = true, [264137] = true, [264138] = true,
+    [264139] = true, [264140] = true, [264141] = true, [264142] = true, [264143] = true, [264144] = true, [264145] = true, [264146] = true, [264147] = true, [264148] = true, [264149] = true, [264150] = true,
+    [264151] = true, [264152] = true, [264153] = true, [264154] = true, [264155] = true, [264156] = true, [264157] = true, [264158] = true, [264159] = true, [264160] = true, [267137] = true, [267138] = true,
+    [270887] = true, [270888] = true, [278049] = true,
 }
 
 local function Merge(target, add)
@@ -128,22 +351,38 @@ local function Merge(target, add)
     end
 end
 
+-- A drop joins its source's list unless the list has that item for that quest already.
+local function MergeDrops(target, add)
+    for id, drops in pairs(add) do
+        local list = target[id]
+        if not list then
+            list = {}
+            target[id] = list
+        end
+        for _, drop in ipairs(drops) do
+            local known = false
+            for _, have in ipairs(list) do
+                if have[1] == drop[1] and have[2] == drop[2] then known = true break end
+            end
+            if not known then list[#list + 1] = drop end
+        end
+    end
+end
+
+ns.Objects, ns.ObjectSpawns, ns.ObjectDrops = ns.Objects or {}, ns.ObjectSpawns or {}, ns.ObjectDrops or {}
+
 Merge(ns.Items, Items)
 Merge(ns.Quests, Quests)
 Merge(ns.Npcs, Npcs)
 Merge(ns.Spawns, Spawns)
 Merge(ns.UiMaps, UiMaps)
-for npcID, drops in pairs(Drops) do
-    local list = ns.Drops[npcID]
-    if not list then
-        list = {}
-        ns.Drops[npcID] = list
-    end
-    for _, drop in ipairs(drops) do
-        local known = false
-        for _, have in ipairs(list) do
-            if have[1] == drop[1] and have[2] == drop[2] then known = true break end
-        end
-        if not known then list[#list + 1] = drop end
-    end
-end
+MergeDrops(ns.Drops, Drops)
+Merge(ns.Objects, Objects)
+Merge(ns.ObjectSpawns, ObjectSpawns)
+MergeDrops(ns.ObjectDrops, ObjectDrops)
+
+-- WildSpark additions that Questionable Drops does not carry. Kept here so they
+-- survive upstream data updates: re-add this block after replacing the file.
+Merge(ns.Items, { [5825] = "Treshala's Pendant" }) -- QuestCore Forever item 5825
+Merge(ns.Quests, { [1142] = {"Mortality Wanes", 25, 30, 0, 0, {}, {}, {}, false} }) -- QuestCore / Questing.wiki Forever quest data
+MergeDrops(ns.Drops, { [4530] = {{5825, 1142, 10}} }) -- Razorfen Handler; quest-only 10% Forever drop (QuestCore)

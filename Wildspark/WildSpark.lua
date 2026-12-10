@@ -149,7 +149,7 @@ local MANAGED_CVARS = {
 -- Parmi elles, l'ic�ne que le jeu pose sur la cible d'interaction
 -- SoftTargetIconGameObject est forc� � 1 quand la gate s'ouvre : sans ic�ne, le jeu ne
 -- cr�e pas de nameplate pour les objets interactibles en soft target (Classic)
-local ICON_CVARS = { "SoftTargetIconInteract", "SoftTargetIconGameObject" }
+-- SoftTargetIconInteract stays at 0: restored, the game also draws it over NPCs.
 -- CVars que Wildspark lit sans y toucher : /wildspark status les montre, parce que la nameplate en d�pend peut-�tre
 local WATCHED_CVARS = { "nameplateMaxDistance" }
 
@@ -285,6 +285,10 @@ local function SetCVarValue(name, value)
 	return ok and GetCVarValue(name) == tostring(value)
 end
 
+-- Hold the soft-target pause this long after a living unit was last seen.
+-- Kept on the table, not as a file local: this chunk is at Lua's 200-local cap.
+glow.softTargetSafety.hold = 0.5
+
 function glow.softTargetSafety.Position()
 	if not UnitPosition then return end
 	local ok, x, y, _, mapID = pcall(UnitPosition, "player")
@@ -293,9 +297,20 @@ function glow.softTargetSafety.Position()
 end
 
 function glow.softTargetSafety.Pause()
-	if glow.softTargetSafety.paused or not db.enabled or InCombatLockdown() then return end
+	if not db.enabled or InCombatLockdown() then return end
+	-- Pause() is only reached while a living, non-object unit is the soft target.
+	-- Record that sighting: Update() must not hand interaction back while the
+	-- hazard is still present, or the client surfaces the same unit again.
+	glow.softTargetSafety.seen = GetTime()
 	-- Do not suppress actual object tracking; only pause the game mechanic that can
 	-- redirect a targetless spell to a nearby living unit.
+	-- Another addon or the client can restore this CVar while the pause is active.
+	-- Reassert it when a living soft target is observed instead of trusting only our
+	-- cached paused flag.
+	if glow.softTargetSafety.paused then
+		if GetCVarValue("SoftTargetInteract") ~= "0" then SetCVarValue("SoftTargetInteract", 0) end
+		return
+	end
 	if SetCVarValue("SoftTargetInteract", 0) then
 		glow.softTargetSafety.paused = true
 		glow.softTargetSafety.moved = 0
@@ -310,6 +325,7 @@ function glow.softTargetSafety.Resume()
 	if not glow.softTargetSafety.paused or not db.enabled or InCombatLockdown() then return end
 	if SetCVarValue("SoftTargetInteract", 3) then
 		glow.softTargetSafety.paused = false
+		glow.softTargetSafety.seen = nil
 		glow.softTargetSafety.position = nil
 		glow.softTargetSafety.moved = 0
 	end
@@ -317,6 +333,17 @@ end
 
 function glow.softTargetSafety.Update(elapsed)
 	if not glow.softTargetSafety.paused or inCombat or InCombatLockdown() then return end
+	-- Distance alone is not a safe release: resuming while a living unit is still
+	-- the soft target lets it resurface, which pauses again on the next poll.
+	-- Reset the travel baseline on each sighting so the pause only lifts after
+	-- the player has cleared the distance with no living unit seen.
+	local seen = glow.softTargetSafety.seen
+	if seen and GetTime() - seen < glow.softTargetSafety.hold then
+		local sx, sy, smapID = glow.softTargetSafety.Position()
+		if sx then glow.softTargetSafety.position = { x = sx, y = sy, mapID = smapID } end
+		glow.softTargetSafety.moved = 0
+		return
+	end
 	local position = glow.softTargetSafety.position
 	if position then
 		local x, y, mapID = glow.softTargetSafety.Position()
@@ -339,6 +366,9 @@ end
 -- cadavres, bo�tes aux lettres et autres restent utilisables avec la touche d'interaction,
 -- mais le jeu ne les met plus en avant.
 local function EnsureIconCVars()
+	-- Keep the interact icon off: the game draws it over every interact target, NPCs included.
+	local interactIcon = GetCVarValue("SoftTargetIconInteract")
+	if interactIcon ~= nil and interactIcon ~= "0" then SetCVarValue("SoftTargetIconInteract", 0) end
 	-- Le client beta �crase SoftTargetIconGameObject � 0 apr�s PLAYER_ENTERING_WORLD
 	-- On le r�pare ici, avant que Evaluate() ne cherche la nameplate
 	if gateOpen == true then
@@ -375,12 +405,9 @@ local function SetGate(open)
 		local original = db.savedCVars and db.savedCVars.SoftTargetIconGameObject
 		if original ~= nil and original ~= false then SetCVarValue("SoftTargetIconGameObject", original) end
 	end
-	for _, name in ipairs(ICON_CVARS) do
-		if name ~= "SoftTargetIconGameObject" then
-			local original = db.savedCVars and db.savedCVars[name]
-			if original ~= false then SetCVarValue(name, open and original or 0) end
-		end
-	end
+	-- Keep the interact icon off. When it is restored, the game also draws it over NPCs
+	-- you pass, which makes them look highlighted by WildSpark. World objects keep theirs.
+	SetCVarValue("SoftTargetIconInteract", 0)
 end
 
 -- Port�e � demander au jeu : celle du r�glage, ou celle qu'il faut pour atteindre le flotteur
@@ -410,7 +437,9 @@ local function ApplyCVars()
 			db.savedCVars[name] = GetCVarValue(name) or false
 		end
 	end
-	SetCVarValue("SoftTargetInteract", glow.softTargetSafety.paused and 0 or 3) -- pause after a living unit is selected
+	SetCVarValue("SoftTargetInteract", glow.softTargetSafety.paused and 0 or 3)
+	-- No interact icon: it would mark passing NPCs as interact targets
+	SetCVarValue("SoftTargetIconInteract", 0) -- pause after a living unit is selected
 	SetCVarValue("SoftTargetInteractRange", WantedRange())
 	SetCVarValue("SoftTargetInteractArc", db.arc)    -- angle de recherche autour du joueur
 	SetCVarValue("SoftTargetInteractOnlyInRange", 0) -- d�tecter aussi hors de port�e d'interaction

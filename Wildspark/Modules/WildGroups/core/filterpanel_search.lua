@@ -11,7 +11,9 @@
 -- every section off its controls, and lays out from the sizes published
 -- below; Compact mode (core/window.lua) moves it over the players list.
 -- What Search sends of the Filters tab is asked of the panel when Search is
--- clicked (panel:CurrentFilters, panel.LevelRange).
+-- clicked (panel:CurrentFilters, panel.LevelRange). The category and the
+-- ticked activities are saved for this character on every change and put
+-- back when the row is built ("Remembered for this character", below).
 -- .claude/rules/filterpanel-search-row.md
 --
 -- THE DEFAULT FILTER ROW
@@ -74,6 +76,63 @@ LFGF.SEARCH_BUTTON_HEIGHT = SEARCH_BUTTON_HEIGHT
 -- dropdowns' 25 -- and it is centred on them, so it overhangs the dropdown's
 -- bottom edge by half the difference.
 LFGF.SEARCH_ROW_OVERHANG = (SEARCH_BUTTON_HEIGHT - DROPDOWN_HEIGHT) / 2
+
+-------------------------------------------------------
+---------- Remembered for this character
+-------------------------------------------------------
+-- The category and the ticked activities, saved on every change and put back
+-- when the row is built, PER CHARACTER (the author's decision, 2026-12-01;
+-- .claude/rules/filterpanel-search-row.md, "The category and activities,
+-- remembered"). The first category the
+-- row picks for you (SelectFirstCategory) is not a choice, so it saves
+-- nothing, and nothing is saved before the saved record has been put back:
+-- the row builds with nothing ticked first.
+local SELECTION_KEY = "searchSelection"
+
+--- A whole number above 0, or nil.
+local function WholeID(value)
+	if LFGF.IsFiniteNumber(value) and value >= 1 and value % 1 == 0 then
+		return value
+	end
+	return nil
+end
+
+--- The saved record, cleaned: { category, activities }, or nil. Only whole
+--- IDs count, each activity once; anything else on disk is nothing.
+local function SavedSelection()
+	local saved = LFGF.SavedValue(SELECTION_KEY)
+	if type(saved) ~= "table" or WholeID(saved.category) == nil then
+		return nil
+	end
+	local activities, seen = {}, {}
+	for _, activityID in ipairs(type(saved.activities) == "table" and saved.activities or {}) do
+		local id = WholeID(activityID)
+		if id and not seen[id] then
+			seen[id] = true
+			table.insert(activities, id)
+		end
+	end
+	return { category = saved.category, activities = activities }
+end
+
+--- Save the row's category and ticks, unless it has not put the saved ones
+--- back yet or is picking the first category for you. No category saves
+--- nothing.
+local function SaveSelection(panel)
+	if not panel.selectionRestored or panel.autoPicking then
+		return
+	end
+	local category = panel.selectedCategoryID
+	LFGF.SaveValue(SELECTION_KEY, category > 0
+		and { category = category, activities = CopyTable(panel.selectedActivityIDs) } or nil)
+end
+
+--- Forget this character's saved category and activities (Blizzard's
+--- Defaults, core/settings.lua). A built row follows the event.
+function LFGF.ForgetSearchSelection()
+	LFGF.SaveValue(SELECTION_KEY, nil)
+	EventRegistry:TriggerEvent(LFGF.EVENT_SEARCH_SELECTION_FORGOTTEN)
+end
 
 -------------------------------------------------------
 ---------- Activity selection state
@@ -418,6 +477,8 @@ local function SetupCategoryMenu(panel)
 			return panel.selectedCategoryID == value
 		end
 		local function SetSelected(value)
+			-- The player's choice: it is saved, whatever was saved before.
+			panel.selectionRestored = true
 			SelectCategory(panel, value)
 		end
 
@@ -468,7 +529,46 @@ local function SelectFirstCategory(panel)
 		return
 	end
 
+	-- Not the player's choice: nothing is saved (SaveSelection).
+	panel.autoPicking = true
 	SelectCategory(panel, categories[1].id)
+	panel.autoPicking = false
+end
+
+--- Put back this character's saved category and ticks, once. Waits while the
+--- menu offers no category yet (the LoadOnDemand Group Finder, or the LFG
+--- data, not in yet): LFG_LIST_AVAILABILITY_UPDATE asks again. A saved
+--- category the menu does not offer is left saved, and the row picks the
+--- first one for you; a saved tick the menu no longer offers is unticked
+--- with the usual chat line (DropUnofferedActivities), and the rest saved.
+local function RestoreSelection(panel)
+	if panel.selectionRestored then
+		return
+	end
+	local saved = SavedSelection()
+	if saved == nil then
+		panel.selectionRestored = true
+		return
+	end
+	local categories = SelectableCategories()
+	if #categories == 0 then
+		return
+	end
+	panel.selectionRestored = true
+	local offered = false
+	for _, category in ipairs(categories) do
+		if category.id == saved.category then
+			offered = true
+		end
+	end
+	if not offered then
+		return
+	end
+	SelectCategory(panel, saved.category)
+	panel.selectedActivityIDs = saved.activities
+	if not DropUnofferedActivities(panel, MenuActivities(saved.category)) then
+		panel:UpdateActivityHeader()
+	end
 end
 
 --- "Show all level activities" changed (core/settings.lua): rebuild the dropdowns
@@ -960,6 +1060,8 @@ local function FollowListing(panel, activityIDs)
 	end
 
 	if categoryID > 0 then
+		-- The player's own listing: saved, whatever was saved before.
+		panel.selectionRestored = true
 		-- SelectCategory clears the ticks and rebuilds both menus, as a pick
 		-- from the category menu does.
 		SelectCategory(panel, categoryID)
@@ -1006,6 +1108,8 @@ function LFGF.BuildSearchRow(panel)
 	panel.selectedCategoryID = 0
 	panel.selectedActivityIDs = {}
 	panel.searching = false
+	panel.selectionRestored = false
+	panel.autoPicking = false
 
 	-- Both search-outcome events, because a failure has to release the button
 	-- just as a success does -- otherwise one bad search disables refresh for
@@ -1019,6 +1123,7 @@ function LFGF.BuildSearchRow(panel)
 	panel:RegisterEvent("LFG_LIST_AVAILABILITY_UPDATE")
 	panel:SetScript("OnEvent", function(self, event)
 		if event == "LFG_LIST_AVAILABILITY_UPDATE" then
+			RestoreSelection(self)
 			SelectFirstCategory(self)
 			-- The activity list may have changed: Blizzard's finder asks the
 			-- server for a new one on every level-up
@@ -1074,6 +1179,10 @@ function LFGF.BuildSearchRow(panel)
 		else
 			self.ActivityDropdown:OverrideText(string.format(L.ACTIVITY_HEADER_FORMAT, #selected))
 		end
+		-- Every change of the ticks ends here (a tick, a group's box, a
+		-- category change, a drop, a listing followed), so this is where they
+		-- are saved.
+		SaveSelection(self)
 	end
 
 	function panel:SetupActivityMenu() LFGF.SetupActivityMenu(self) end
@@ -1103,6 +1212,10 @@ function LFGF.BuildSearchRow(panel)
 	--- neither (.claude/rules/saved-filters.md).
 	function panel:SelectedActivityIDs() return CopyTable(self.selectedActivityIDs) end
 
+	--- Whether the row has put back this character's saved category and
+	--- ticks (or found none). Until then its ticks are not the player's.
+	function panel:SearchSelectionRestored() return self.selectionRestored == true end
+
 	local category = CreateFrame("DropdownButton", nil, row, "WowStyle1DropdownTemplate")
 	category:SetWidth(CATEGORY_DROPDOWN_WIDTH)
 	category:SetDefaultText(L.CATEGORY)
@@ -1122,12 +1235,20 @@ function LFGF.BuildSearchRow(panel)
 	panel:SetupActivityMenu()
 	panel:UpdateActivityHeader()
 	panel:UpdateSearchState()
+	RestoreSelection(panel)
 	SelectFirstCategory(panel)
 
 	-- The panel is the owner, so one panel registers once however often the
 	-- setting changes -- the whisper log's pattern (core/whisperlog.lua).
 	EventRegistry:RegisterCallback(LFGF.EVENT_LEVEL_RANGES_CHANGED, function()
 		LevelRangesChanged(panel)
+	end, panel)
+	-- Blizzard's Defaults forgot the saved category and ticks: back to the
+	-- first category with nothing ticked, saving nothing (as when nothing
+	-- was saved).
+	EventRegistry:RegisterCallback(LFGF.EVENT_SEARCH_SELECTION_FORGOTTEN, function()
+		SelectCategory(panel, 0)
+		SelectFirstCategory(panel)
 	end, panel)
 
 	return row

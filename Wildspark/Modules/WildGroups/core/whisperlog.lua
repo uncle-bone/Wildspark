@@ -126,17 +126,24 @@ LFGF.WHISPER_TOOLTIP_MAX_CHARS = TOOLTIP_MAX_CHARS
 ---
 --- In chat-messaging lockdown the sender's name cannot be read, and the menu
 --- does not open at all (Row.OpenMenu says why).
+---
+--- SET NOTE, LAST: WildGroups's own (LFGF.AddSetNoteEntry,
+--- core/playernotes.lua), for the sender, with the whisper's GUID, by the
+--- author's decision (2026-11-27). .claude/rules/player-notes.md
 local function ShowRowMenu(row)
 	local entry = row.entry
 	if not entry then
 		return
 	end
 
+	local guid = LFGF.Readable(entry.guid, nil)
 	Row.OpenMenu(row, entry.name, {
 		chatType = "WHISPER",
 		lineID = LFGF.Readable(entry.lineID, nil),
-		guid = LFGF.Readable(entry.guid, nil),
-	})
+		guid = guid,
+	}, function(rootDescription)
+		LFGF.AddSetNoteEntry(rootDescription, entry.name, guid)
+	end)
 end
 
 --- Cut a whisper down to something a tooltip can hold.
@@ -275,6 +282,16 @@ local function BuildRow(row)
 		local line, r, g, b = LFGF.PlayerRatingLine(entry.name)
 		if line then
 			GameTooltip:AddLine(line, r, g, b, true)
+		end
+		-- PLAYER NOTES: then the sender's note, a gold "Note:" and the note in
+		-- white, wrapped (the author's decisions, 2026-11-27). Nothing for a
+		-- sender with no note or not readable. .claude/rules/player-notes.md
+		local note = LFGF.PlayerNoteLine(entry.name)
+		if note then
+			GameTooltip:AddLine(note, HIGHLIGHT_FONT_COLOR.r, HIGHLIGHT_FONT_COLOR.g, HIGHLIGHT_FONT_COLOR.b, true)
+		end
+		-- Show again after the lines are added, so the tooltip fits them.
+		if line or note then
 			GameTooltip:Show()
 		end
 	end)
@@ -614,8 +631,9 @@ function LFGF.CreateWhisperLog(parent)
 		self.ScrollBox:ScrollToEnd()
 	end)
 
-	-- The menu's one fix (Copy Character Name greyed out), registered once per
-	-- session by whichever list is built first.
+	-- The menu's modifier (Copy Character Name's copy popup, Add WoW Friend,
+	-- the list's own entries), registered once per session by whichever list
+	-- is built first.
 	Row.RegisterMenuModifier()
 
 	-- REGISTERED ON THE LOG, NOT ON WHATEVER IS SHOWING. It lives in a tab, so

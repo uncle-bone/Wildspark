@@ -35,15 +35,19 @@ local L = LFGF.L
 
 local FRAME_NAME = "LFGForeverFrame"
 
--- 1165 x 620. The width is WeeklyRewardsFrame's (Blizzard_WeeklyRewards.xml),
+-- 1165 x 692. The width is WeeklyRewardsFrame's (Blizzard_WeeklyRewards.xml),
 -- picked as a real Blizzard panel of this size rather than an arbitrary
--- number. The height was Blizzard's LFGParentFrame height, 535
--- (ParentFrame.xml:30), until 0.22.0-dev.1 added the filter panel's fourth
--- section, Miscellaneous (core/filterpanel_miscellaneous.lua): 535 plus the
--- section's gap (20), title (~16), rule and gaps (16) and one 32-high row of
--- filters, 84, rounded up to 85 so the ~15 left under the last section stays.
--- The title's height is in no source, so the fit is confirmed in the client.
--- .claude/rules/filter-miscellaneous-section.md
+-- number. The height starts from Blizzard's LFGParentFrame height, 535
+-- (ParentFrame.xml:30), plus what the filter column needs: the Miscellaneous
+-- section (core/filterpanel_miscellaneous.lua), its gap (20), title (~16),
+-- rule and gaps (16) and one 32-high row of filters, 84, rounded up to 85 so
+-- ~15 stays free under the last section; then one 32-high grid row and its
+-- 4 gap, 36, for each row added since: the Groups section's "Show groups
+-- with..." dropdown (core/filterpanel_groupclasses.lua) and Miscellaneous's
+-- Add to whispers box. The title's height is in no source, so the fit is
+-- confirmed in the client.
+-- .claude/rules/filter-miscellaneous-section.md, .claude/rules/group-class-filter.md,
+-- .claude/rules/whisper-addition.md
 --
 -- It is also the SMALLEST the window gets: the player can make it bigger with
 -- the grip in its bottom-right corner (BuildResizeButton below), never smaller.
@@ -53,7 +57,7 @@ local FRAME_NAME = "LFGForeverFrame"
 --
 -- At this width the window no longer fits every screen, which is what the
 -- fit on show (FitToScreen below) is for.
-local WIDTH, HEIGHT = 1165, 620
+local WIDTH, HEIGHT = 1165, 692
 -- Addon identity lives in core/main.lua, which the .toc loads first.
 local TITLE = LFGF.TITLE
 
@@ -161,8 +165,10 @@ local INSET_RIGHT, INSET_BOTTOM = -6, 26
 --- core/listpanel.lua and core/filterpanel.lua -- which return it unanchored;
 --- the arrangement is this file's job, so the whole layout reads in one place.
 local function BuildContentPanels(content)
-	-- Fixed column first: the flexible one is anchored to it.
-	local filter = LFGF.CreateFilterPanel(content)
+	-- Fixed column first: the flexible one is anchored to it. Its tab strip
+	-- shares a band with Report a bug, which is built first so the panel can
+	-- keep its width clear (MeasureLayout, core/filterpanel.lua).
+	local filter = LFGF.CreateFilterPanel(content, content.ReportBug:GetWidth())
 	filter:SetPoint("TOPRIGHT", content, "TOPRIGHT", INSET_RIGHT, INSET_TOP)
 	filter:SetPoint("BOTTOMRIGHT", content, "BOTTOMRIGHT", INSET_RIGHT, INSET_BOTTOM)
 	content.FilterPanel = filter
@@ -339,11 +345,12 @@ end
 -- a hand edit that leaves one, or anything that is not a finite number, is
 -- unusable, and the window opens at the default size.
 --
--- A USABLE VALUE BELOW ITS MINIMUM IS RAISED TO IT, and the other is kept
--- (0.22.0-dev.1, the author's decision). The default height grew from 535 to
--- 620 then, so a size 0.21.0 saved can be a real choice and still short of
--- the new minimum; throwing it away would lose the player's width too. The
--- saved values are left as they are until the next resize writes new ones.
+-- A USABLE VALUE BELOW ITS MINIMUM IS RAISED TO IT, and the other is kept,
+-- by the author's decision (groupfinder-window.md, *Resizing*). The default
+-- height grows when the filter column gains a row, so a size an older
+-- version saved can be a real choice and still short of the new minimum;
+-- throwing it away would lose the player's width too. The saved values are
+-- left as they are until the next resize writes new ones.
 --
 -- This is the FULL window's size, in either mode: Compact mode's is apart
 -- (ModeSize), and the full window's place is measured from this one.
@@ -356,7 +363,7 @@ local function SavedSize()
 end
 
 --- The smallest Compact mode gets: the default full window less the filter
---- column (556 x 620 in English), but never narrower than the search row it
+--- column (556 x 692 in English), but never narrower than the search row it
 --- carries needs -- the row's own width, its padding each side and the
 --- content insets -- which matters only if a language pack widened the filter
 --- panel a long way.
@@ -745,10 +752,46 @@ local function LayOutToggle(frame)
 	end
 end
 
+-- THE AUTO-RESPOND LINE: while the Raid manager's Auto-respond is ON
+-- (core/raidautorespond.lua), "Raid manager: ON", the Raid controls button's
+-- own words, pulses in the header, so a player never forgets that every
+-- whisper is being answered. Small and green: GameFontNormalSmall's size,
+-- Report a bug's, in green (GameFontGreenSmall, FontStyles.xml), white under
+-- the mouse. Left of the toggle in the full window; in Compact mode left of
+-- the warning while it shows, else of the toggle. A left click opens the Raid
+-- manager on Raid controls (LFGF.OpenRaidManager), expanding the window first.
+-- The author's decisions (2026-12-01).
+--
+-- THE PULSE is an animation group of its own, not UIFrameFlash: that one keeps
+-- its regions in Blizzard's shared FLASHFRAMES and fades them through
+-- UIFrameFade (FrameUtil.lua), and a fade list that carried our taint broke
+-- Blizzard's own chat fades in a dungeon (.claude/rules/chat-box-taint.md).
+-- Blizzard pulses the same way: an Alpha animation in a BOUNCE group
+-- (Mainline/LowHealthFrame.xml). It plays for as long as Auto-respond is ON;
+-- whether hiding a region stops a playing group is not in the sources, so
+-- every show starts it again if it stopped.
+-- .claude/rules/raid-manager.md, *The pulsing header line*
+local INDICATOR_HEIGHT = 16
+local INDICATOR_GAP = 4
+local PULSE_LOW_ALPHA = 0.35
+local PULSE_SECONDS = 0.8
+
+--- Put the Auto-respond line left of whatever is leftmost beside the toggle:
+--- the warning while it shows (Compact mode, a filter set), else the toggle.
+--- Run on every switch and whenever the warning comes or goes
+--- (UpdateCompactWarning).
+local function LayOutIndicator(frame)
+	local warning = frame.CompactWarning
+	local beside = warning:IsShown() and warning or frame.CompactToggle
+	local indicator = frame.AutoRespondIndicator
+	indicator:ClearAllPoints()
+	indicator:SetPoint("RIGHT", beside, "LEFT", -INDICATOR_GAP, 0)
+end
+
 --- Show the warning in Compact mode while a filter is set; hide it, with a
 --- tooltip it owns, otherwise -- the icon can go from under the mouse, and the
 --- sources do not say a tooltip hides with its owner (TabSystemTemplates.lua
---- :73 hides it the same way).
+--- :73 hides it the same way). The Auto-respond line follows it.
 local function UpdateCompactWarning(frame)
 	local warning = frame.CompactWarning
 	local show = compact and frame.Content.FilterPanel:AnyFilterSet() or false
@@ -756,6 +799,7 @@ local function UpdateCompactWarning(frame)
 		GameTooltip:Hide()
 	end
 	warning:SetShown(show)
+	LayOutIndicator(frame)
 end
 
 --- The window's minimum in the mode it is in, for the client and for the
@@ -811,6 +855,74 @@ local function SetCompact(frame, on)
 	FitAndPlace(frame)
 end
 
+--- Show the Auto-respond line, pulsing, while Auto-respond is ON; hide it,
+--- stopped and with a tooltip it owns, while it is OFF.
+local function UpdateIndicator(indicator)
+	local on = LFGF.AutoRespondOn()
+	if not on and GameTooltip:IsOwned(indicator) then
+		GameTooltip:Hide()
+	end
+	indicator:SetShown(on)
+	if not on then
+		indicator.Pulse:Stop()
+	elseif not indicator.Pulse:IsPlaying() then
+		indicator.Pulse:Play()
+	end
+end
+
+--- Build the Auto-respond line: one Button holding its words as its own font
+--- string, sized to them, so the words are what takes the click (Report a
+--- bug's shape, BuildReportBug). Left click only, a Button's default. Its
+--- tooltip is the addon's usual shape (LFGF.ShowTooltip), titled with its own
+--- words; a click hides it, as the window may change under the mouse.
+local function BuildAutoRespondIndicator(frame, content)
+	local indicator = CreateFrame("Button", nil, content)
+	local text = indicator:CreateFontString(nil, "ARTWORK", "GameFontGreenSmall")
+	text:SetPoint("LEFT", indicator, "LEFT", 0, 0)
+	indicator:SetFontString(text)
+	indicator:SetNormalFontObject(GameFontGreenSmall)
+	indicator:SetHighlightFontObject(GameFontHighlightSmall)
+	indicator:SetText(L.RAID_AUTO_RESPOND_ON)
+	-- Measured after SetText: our own string, never secret.
+	indicator:SetSize(text:GetStringWidth(), INDICATOR_HEIGHT)
+
+	local pulse = indicator:CreateAnimationGroup()
+	pulse:SetLooping("BOUNCE")
+	local fade = pulse:CreateAnimation("Alpha")
+	fade:SetFromAlpha(1)
+	fade:SetToAlpha(PULSE_LOW_ALPHA)
+	fade:SetDuration(PULSE_SECONDS)
+	fade:SetSmoothing("IN_OUT")
+	indicator.Pulse = pulse
+
+	-- Shown only while ON (UpdateIndicator), so a show is a reason to pulse:
+	-- the window opening, or Auto-respond coming ON.
+	indicator:SetScript("OnShow", function(self)
+		if not self.Pulse:IsPlaying() then
+			self.Pulse:Play()
+		end
+	end)
+	indicator:SetScript("OnEnter", function(self)
+		LFGF.ShowTooltip(self, L.RAID_AUTO_RESPOND_ON, L.RAID_AUTO_RESPOND_INDICATOR_TOOLTIP)
+	end)
+	indicator:SetScript("OnLeave", GameTooltip_Hide)
+	indicator:SetScript("OnClick", function(self)
+		if GameTooltip:IsOwned(self) then
+			GameTooltip:Hide()
+		end
+		LFGF.PlayClick()
+		LFGF.OpenRaidManager()
+	end)
+	frame.AutoRespondIndicator = indicator
+
+	-- Switched by the Raid controls button or by itself: the line follows.
+	-- Owned by the line, a new owner for this event.
+	EventRegistry:RegisterCallback(LFGF.EVENT_AUTO_RESPOND_CHANGED, function()
+		UpdateIndicator(indicator)
+	end, indicator)
+	UpdateIndicator(indicator)
+end
+
 --- Build the toggle and its warning. The toggle's tooltip is the addon's
 --- usual shape (LFGF.ShowTooltip), titled with Blizzard's own Collapse /
 --- Expand. A click hides that tooltip: the button moves out from under the
@@ -843,6 +955,8 @@ local function BuildCompactToggle(frame, content)
 	warning.Icon:SetTexture(LFGF.FilterShared.WARNING_ICON_FILE)
 	warning:SetPoint("RIGHT", toggle, "LEFT", -WARNING_TO_TOGGLE_GAP, 0)
 	frame.CompactWarning = warning
+	-- Before anything lays out: UpdateCompactWarning places it.
+	BuildAutoRespondIndicator(frame, content)
 	-- The filters can change while Compact mode hides them only through
 	-- Blizzard's Defaults; the filter panel announces after it has put the
 	-- boxes back (core/filterpanel.lua, ApplyFilters). Owned by the warning:
@@ -852,6 +966,7 @@ local function BuildCompactToggle(frame, content)
 	end, warning)
 
 	LayOutToggle(frame)
+	LayOutIndicator(frame)
 end
 
 local function BuildWindow()
@@ -909,10 +1024,12 @@ local function BuildWindow()
 		PlaySound(SOUNDKIT.IG_CHARACTER_INFO_CLOSE)
 	end)
 
+	-- Report a bug before the columns: the filter panel measures its tab
+	-- strip against it. Neither depends on the other's place.
+	BuildReportBug(content)
 	BuildContentPanels(content)
 	BuildSideTabs(frame)
 	BuildDragBar(frame, content)
-	BuildReportBug(content)
 	BuildResizeButton(frame, content)
 	BuildCompactToggle(frame, content)
 	ClampToScreen(frame)
@@ -1008,4 +1125,16 @@ function LFGF.OpenPlayerRatings()
 	SetCompact(frame, false)
 	frame:Show()
 	frame.Content.FilterPanel:ShowPlayerRatingsTab()
+end
+
+--- Open the window on the Raid manager's Raid controls, building it if
+--- needed: expanded and scrolled to the top (the filter panel's
+--- ShowRaidManagerTab). Used by the header's "Raid manager: ON" line. Compact
+--- mode hides the tabs, so it ends first, as for LFGF.OpenPlayerRatings.
+--- While Raid manager is turned off the window opens and the tab stays.
+function LFGF.OpenRaidManager()
+	local frame = Prepare()
+	SetCompact(frame, false)
+	frame:Show()
+	frame.Content.FilterPanel:ShowRaidManagerTab()
 end

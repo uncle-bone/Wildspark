@@ -36,8 +36,9 @@ local Row = LFGF.PlayerRow
 -- Friends frame shows its Recent Allies tab by (Camelot/FriendsFrame.lua:607),
 -- so the "not available" notice follows the system too. The third says one
 -- ally's data changed (RecentAlliesDocumentation.lua:234-241); the sources do
--- not say whether setting a note (the menu's Set Note) fires it or the first,
--- so the list follows both and its tooltip shows the new note either way.
+-- not say whether a note set in Blizzard's own Friends > Recent Allies fires
+-- it or the first, so the list follows both and its tooltip shows Blizzard's
+-- note either way.
 local EVENTS = { "RECENT_ALLIES_CACHE_UPDATE", "RECENT_ALLIES_SYSTEM_STATUS_UPDATED",
 	"RECENT_ALLY_DATA_UPDATED" }
 
@@ -300,6 +301,11 @@ local function ShowPartyTooltip(row, entry)
 	if className ~= nil then
 		GameTooltip_AddHighlightLine(GameTooltip, className)
 	end
+	-- The player's note, as in an ally's tooltip (ShowTooltip, below).
+	local note = LFGF.PlayerNoteLine(entry.fullName)
+	if note ~= nil then
+		GameTooltip_AddHighlightLine(GameTooltip, note)
+	end
 	AddActivity(entry.interaction)
 	GameTooltip:Show()
 end
@@ -308,8 +314,14 @@ end
 --- decision, line for line as RecentAlliesEntryMixin:BuildRecentAllyTooltip
 --- builds it (Templates.lua:153-225):
 ---   the name (gold), level and race, class, faction, where they are now
----   (white), Blizzard's note (gold), then a blank line, "Recent Activities"
----   with how long ago, and the activity with its place.
+---   (white), WildGroups's own note (a gold "Note:", the note white),
+---   Blizzard's note (gold), then a blank line, "Recent Activities" with how
+---   long ago, and the activity with its place.
+---
+--- OUR NOTE COMES RIGHT BEFORE BLIZZARD'S, by the author's decision
+--- (2026-11-27): ours replaces Blizzard's Set Note in the menu, and a note
+--- set in Blizzard's Friends > Recent Allies still shows, under it.
+--- .claude/rules/player-notes.md
 ---
 --- EVERY VALUE IS READ BEFORE IT IS SHOWN, and a line whose value is missing or
 --- cannot be read is left out: a tooltip's AddLine is not documented, so
@@ -365,6 +377,11 @@ local function ShowTooltip(row)
 	local location = LFGF.Readable(ally.stateData.currentLocation, nil)
 	if location ~= nil and location ~= "" then
 		Add(GameTooltip_AddHighlightLine, location)
+	end
+
+	local ours = LFGF.PlayerNoteLine(character.fullName)
+	if ours ~= nil then
+		Add(GameTooltip_AddHighlightLine, ours)
 	end
 
 	local note = Note(ally.interactionData.note)
@@ -445,51 +462,6 @@ local function StarOnLeave(star)
 	GameTooltip_Hide()
 end
 
---- SET NOTE, the author's decision (2026-11-13): Blizzard's own Recent Allies
---- note window, the one its Friends > Recent Allies menu opens
---- (UnitPopupRecentAllyNoteButtonMixin, UnitPopupSharedButtonMixins.lua
---- :3824-3838), editing the note this tab's tooltip shows. On this tab's menu
---- only, not the whisper log's; at the end of it; in Blizzard's own words
---- (RECENT_ALLIES_MENU_BUTTON_LABEL_SET_NOTE, not a language-pack key, like the
---- menu's other entries).
----
---- BLIZZARD'S RULES, decided when the menu opens:
----   * offered only when C_RecentAllies.CanSetRecentAllyNote says so, as
----     Blizzard's entry's CanShow (:3830-3832);
----   * the ally read afresh by GUID (GetRecentAllyByGUID), so the window shows
----     the note the client holds now, not the one the list drew;
----   * the window names the ally as Blizzard's entry does (:3836, the same rule
----     as the row's name, DisplayName), and gets the ally as its data;
----     Blizzard's window then saves by data.characterData.guid
----     (GameDialogDefs.lua:1767-1769).
----
---- LEFT OUT when a value it needs cannot be read: the GUID (the three calls are
---- AllowedWhenUntainted, so a hidden one would error from our code; the ally
---- is looked up by that same GUID, which the window's OnAccept passes on), or
---- the name (the window formats it into its text). None of the three calls
---- carries HasRestrictions (RecentAlliesDocumentation.lua:10-25, :52-67,
---- :175-186), so the window saves from our stack.
----
---- Answers the menu's addEntries (Row.OpenMenu), or nil.
-local function SetNoteEntry(guid)
-	if guid == nil or LFGF.Readable(C_RecentAllies.CanSetRecentAllyNote(guid), false) ~= true then
-		return nil
-	end
-	local ally = C_RecentAllies.GetRecentAllyByGUID(guid)
-	if ally == nil then
-		return nil
-	end
-	local name = LFGF.Readable(DisplayName(ally.characterData), nil)
-	if name == nil then
-		return nil
-	end
-	return function(rootDescription)
-		rootDescription:CreateButton(RECENT_ALLIES_MENU_BUTTON_LABEL_SET_NOTE, function()
-			StaticPopup_Show("SET_RECENT_ALLY_NOTE", name, nil, ally)
-		end)
-	end
-end
-
 --- Blizzard's player menu on a row, for the ally it shows: the menu the
 --- whisper log opens (Row.OpenMenu, core/playerrow.lua), named and keyed the
 --- way Blizzard's own Recent Allies list opens one -- fullName and guid
@@ -499,13 +471,20 @@ end
 --- is no whisper, so the menu reports the player by the GUID
 --- (UnitPopupReportFriendButtonMixin:CanShow, UnitPopupSharedButtonMixins.lua
 --- :1450-1461).
+---
+--- SET NOTE, LAST: WildGroups's own (LFGF.AddSetNoteEntry, core/playernotes.lua),
+--- for every player the row shows, by the author's decision (2026-11-27). It replaces
+--- Blizzard's Recent Allies "Set Note" (SET_RECENT_ALLY_NOTE), which the game
+--- offered for pinned allies only. .claude/rules/player-notes.md
 local function ShowRowMenu(row)
 	local entry = row.entry
 	if not entry then
 		return
 	end
 	local guid = LFGF.Readable(entry.guid, nil)
-	Row.OpenMenu(row, entry.fullName, { guid = guid }, SetNoteEntry(guid))
+	Row.OpenMenu(row, entry.fullName, { guid = guid }, function(rootDescription)
+		LFGF.AddSetNoteEntry(rootDescription, entry.fullName, guid)
+	end)
 end
 
 local function RowOnClick(row)
@@ -513,8 +492,12 @@ local function RowOnClick(row)
 	ShowRowMenu(row)
 end
 
---- A left click saves that many stars for the ally. A right click opens the
---- row's menu, as anywhere else on the row, and rates nothing.
+--- A left click saves that many stars for the ally, then, while "Ask for a
+--- note when rating" is on, opens the note popup for them (the author's
+--- decisions, 2026-11-27, .claude/rules/player-notes.md): on every click, the
+--- same rating again included. The rating is saved first, so Cancel keeps it.
+--- A right click opens the row's menu, as anywhere else on the row, and rates
+--- nothing.
 local function StarOnClick(star, button)
 	local stars = star:GetParent()
 	if button == "RightButton" then
@@ -524,6 +507,9 @@ local function StarOnClick(star, button)
 	if LFGF.SetPlayerRating(stars.key, star.index, stars.guid) then
 		stars.rating = star.index
 		LFGF.PlayClick()
+		if LFGF.AskForPlayerNote() then
+			LFGF.ShowPlayerNote(stars.key, stars.guid)
+		end
 	end
 	LightStars(stars, star.index)
 end
@@ -618,11 +604,6 @@ end
 
 LFGF.CLEAR_PLAYER_RATING_POPUP = "LFGFOREVER_CLEAR_PLAYER_RATING"
 
--- Blizzard's own limit for typing a player's name, its Ignore popup's:
--- `maxLetters = 12 + 1 + 64, --name space realm (77 max)`
--- (Blizzard_StaticPopup_Game/GameDialogDefs.lua, ADD_IGNORE).
-local PLAYER_NAME_MAX_LETTERS = 12 + 1 + 64
-
 --- Why Okay is off for what the box holds, or nil when the name has a rating
 --- to clear. The name is shown with every | doubled (LFGF.ShownName).
 local function ClearRatingReason(text)
@@ -665,7 +646,8 @@ StaticPopupDialogs[LFGF.CLEAR_PLAYER_RATING_POPUP] = {
 	button1 = L.OKAY,
 	button2 = L.CANCEL,
 	hasEditBox = 1,
-	maxLetters = PLAYER_NAME_MAX_LETTERS,
+	-- Blizzard's own limit for typing a player's name (core/main.lua).
+	maxLetters = LFGF.PLAYER_NAME_MAX_LETTERS,
 	OnShow = function(dialog)
 		LFGF.HookPopupOkayTooltip(dialog, L.CLEAR_PLAYER_RATING, ClearRatingReason)
 		dialog:GetEditBox():SetText("")
@@ -702,8 +684,9 @@ function LFGF.CreatePlayerRatings(parent)
 	local ratings = CreateFrame("Frame", nil, parent)
 	ratings:Hide()
 
-	-- The menu's one fix (Copy Character Name greyed out), registered once per
-	-- session by whichever list is built first.
+	-- The menu's modifier (Copy Character Name's copy popup, Add WoW Friend,
+	-- the list's own entries), registered once per session by whichever list
+	-- is built first.
 	Row.RegisterMenuModifier()
 
 	local scrollBox, scrollBar, empty = LFGF.CreateScrollList(ratings)

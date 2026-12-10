@@ -725,7 +725,6 @@ local function CreateMenu()
 	-- visible even if one of its files failed to initialize, so that failure is discoverable.
 	local list = { { "look", Skin.PORTRAIT, "HEADER_OBJECTS" } }
 	if ns.UpdateNodes then list[#list + 1] = { "nodes", ICONS .. NODES_ICON, "NODES_PAGE" } end
-	list[#list + 1] = { "wildmaps", ICONS .. "INV_Misc_Spyglass_01", "WILDMAPS_TAB" }
 	list[#list + 1] = { "settings", ICONS .. SETTINGS_ICON, "SETTINGS" }
 	if _G.WildBuffs then list[#list + 1] = { "buffs", ICONS .. "Spell_Holy_GreaterHeal", "BUFFS_TAB" } end
 	if ns.kit then list[#list + 1] = { "camping", MEDIA .. "WildFireIcon", "CAMPING_TAB" } end
@@ -865,7 +864,8 @@ local function CreateMenu()
 			ns.WildMapsTriggers:Replace()
 		end, 200)
 		resetLens:SetPoint("BOTTOMLEFT", column.x, 12)
-	else
+	elseif page then
+		-- Only when the WildMaps page exists: the lens is retired and its tab removed.
 		column = NewCard(page, 0, 0, page:GetWidth(), 130, "WILDMAPS_TAB")
 		local unavailable = column.parent:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
 		unavailable:SetPoint("TOPLEFT", column.x, column.y)
@@ -1152,11 +1152,23 @@ local function CreateMenu()
 	for _, code in ipairs(codes) do languages[#languages + 1] = { code, nil, ns.LOCALES[code].LANGUAGE_NAME } end
 	AddChoice(column, "LANGUAGE", languages, Getter("language"), Setter("language"), 3)
 
-	column = NewCard(page, 0, -upper - GAP, half, height - upper - GAP, "HEADER_HIDE")
+	column = NewCard(page, 0, -upper - GAP, half, 190, "HEADER_HIDE")
 	AddOption(column, "HIDE_COMBAT", "hideInCombat")
 	AddOption(column, "HIDE_INSTANCE", "hideInInstance")
 	AddOption(column, "HIDE_LOCKED", "hideLocked")
 		AddOption(column, "HIDE_UNTRAINED", "hideUntrained")
+
+	-- The WildMaps lens is retired, but TargetTracking.lua still loads and owns these two
+	-- Blizzard minimap tracking filters, so the options stay here on the Settings page.
+	if ns.WildMapsTracking then
+		column = NewCard(page, 0, -upper - GAP - 190 - GAP, half, height - upper - GAP - 190 - GAP, "HEADER_MINIMAP_TRACKING")
+		AddCheckbox(column, "WILDMAPS_TRACK_TARGET", function() return ns.WildMapsTracking:IsEnabled("Target") end, function(on)
+			ns.WildMapsTracking:SetEnabled("Target", on)
+		end)
+		AddCheckbox(column, "WILDMAPS_TRACK_FOCUS", function() return ns.WildMapsTracking:IsEnabled("Focus") end, function(on)
+			ns.WildMapsTracking:SetEnabled("Focus", on)
+		end)
+	end
 
 	column = NewCard(page, half + GAP, -upper - GAP, half, height - upper - GAP, "HEADER_SILHOUETTE")
 	local zoneScale = AddSlider(column, "ZONE_SIZE", "bodyScale", "FORMAT_PERCENT")

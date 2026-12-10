@@ -14,11 +14,14 @@
 -- plain MISCELLANEOUS heading the same way in its combat-log settings
 -- (Mainline/ChatConfigFrame.xml:724-755, ChatConfigFrame.lua:797).
 --
--- ONE ROW, two filters, each a label and a multi-select dropdown: Playstyle
--- from the left, Languages flush right. The window's default height
--- (core/window.lua) counts this section and its one row.
+-- TWO ROWS. The first holds two filters, each a label and a multi-select
+-- dropdown: Playstyle from the left, Languages flush right. The second holds
+-- no filter: two Add to whispers boxes with no label, the Ask to Join box
+-- under Playstyle and the Invite box under Languages, each with text added
+-- to the end of its whisper for now. The window's default height
+-- (core/window.lua) counts this section and both rows.
 -- .claude/rules/filter-miscellaneous-section.md, .claude/rules/playstyle-filter.md,
--- .claude/rules/language-filter.md
+-- .claude/rules/language-filter.md, .claude/rules/whisper-addition.md
 local _, root = ...
 local LFGF = root.WildGroups
 -- Every word this file shows, from core/locale.lua (loaded first).
@@ -37,7 +40,7 @@ LFGF.MISCELLANEOUS_SECTION_TITLE = L.MISCELLANEOUS
 local COLLAPSE_KEY = "miscellaneous"
 
 -- How many grid rows the section reserves.
-local ROW_COUNT = 1
+local ROW_COUNT = 2
 
 -------------------------------------------------------
 ---------- The Playstyle filter
@@ -488,15 +491,168 @@ function LFGF.LanguageSearchFilter(languages)
 	return filter
 end
 
+-------------------------------------------------------
+---------- Add to whispers
+-------------------------------------------------------
+-- The second row: two text boxes with no label, each under one filter of the
+-- first row. The Ask to Join box runs from the Playstyle label's left edge to
+-- the Playstyle dropdown's right end, the Invite box the same under
+-- Languages; a grey hint in each says which whisper it ends. What the player
+-- types is added to the end of that whisper only (LFGF.SetWhisperAddition,
+-- core/main.lua), held in memory only: /reload and logout empty both, and so
+-- do Reset filters and Blizzard's Defaults (ClearWhisperAdditions, called
+-- from core/filterpanel.lua). They are NO FILTER: not in FilterSnapshot, so
+-- neither the saved Filters tab nor My filters hold them, and the collapsed
+-- section's warning never counts them. The author's decisions:
+-- .claude/rules/whisper-addition.md.
+
+-- The most letters a box takes. A whisper is at most 255 bytes, and the
+-- message itself takes most of that; past it, nothing is whispered
+-- (LFGF.InviteWhispers, LFGF.Whisper).
+local WHISPER_ADDITION_MAX_LETTERS = 100
+
+-- The settings page's message box height (core/settings.xml).
+local WHISPER_ADDITION_BOX_HEIGHT = 20
+
+-- InputBoxTemplate draws its left border 5 left of the box
+-- (InputBoxVisualTemplate, Shared/InputBox/InputBoxTemplates.xml), its right
+-- one inside it. The box starts 5 in, so the visible border starts where the
+-- label above it does.
+local INPUT_BOX_BORDER_LEFT = 5
+
+-- The text each box's tooltip example ends with, the author's. English in
+-- every pack, because the whispers go out in English.
+local ASK_TO_JOIN_EXAMPLE_ADDITION = "Just need reels"
+local INVITE_EXAMPLE_ADDITION = "Lava skip"
+
+--- This character's saved message for a whisper, as typed, %placeholders%
+--- and all; `default` when it is missing, blank or not a string. Read on
+--- every hover, so a message changed on the settings page shows at once.
+local function ExampleMessage(messageKey, default)
+	local message = LFGF.SavedSetting(messageKey)
+	if type(message) ~= "string" or not message:find("%S") then
+		message = default
+	end
+	return message
+end
+
+--- `message` with `addition`, the box's example text, at its end, joined as
+--- a whisper is: the message's trailing spaces dropped, then
+--- LFGF.WhisperAdditionSeparator. A %placeholder% at the end becomes a word
+--- when sent (a dungeon's name, a level), so it counts as one and takes the
+--- full stop the whisper usually gets. The example text is white: Blizzard
+--- marks a word out of a gold line by making it white. HIGHLIGHT_FONT_COLOR is the colour GameTooltip_SetTitle
+--- reads for the same tooltip's title (SharedTooltipTemplates.lua), so it is
+--- there whenever this is. Every | is doubled, so the saved text shows as
+--- typed.
+local function ExampleWhisper(message, addition)
+	message = message:match("^(.-)%s*$")
+	local ending = message:find("%%[%a_]+%%$") and "x" or message
+	return message:gsub("|", "||")
+		.. LFGF.WhisperAdditionSeparator(ending, addition)
+		.. HIGHLIGHT_FONT_COLOR:WrapTextInColorCode(addition)
+end
+
+--- A box's tooltip: LFGF.ShowTooltip's look, `title` (the box's hint) as a
+--- white title and the box's sentence as a gold line, then a blank line and
+--- this character's message with `addition`, the box's example text, at its
+--- end. Never reads the box.
+local function ShowWhisperAdditionTooltip(box, title, sentence, messageKey, default, addition)
+	GameTooltip:SetOwner(box, "ANCHOR_RIGHT")
+	GameTooltip_SetTitle(GameTooltip, title)
+	GameTooltip_AddNormalLine(GameTooltip, sentence)
+	GameTooltip_AddBlankLineToTooltip(GameTooltip)
+	GameTooltip_AddNormalLine(GameTooltip,
+		L.WHISPER_ADDITION_EXAMPLE_FORMAT:format(ExampleWhisper(ExampleMessage(messageKey, default), addition)))
+	GameTooltip:Show()
+end
+
+--- One box, on the second row under `label` and `dropdown` of the first:
+--- Blizzard's input box with a grey hint (InputBoxInstructionsTemplate,
+--- InputBoxTemplates.xml:180-205), as the Raid manager's loot boxes. The hint
+--- drops the template's 16 indent, as Blizzard's own LFG edit box does
+--- (LFGEditBoxMixin:OnLoad, Blizzard_GroupFinder/Mainline/LFGList.lua), so it
+--- sits where typed text starts. The template's own OnTextChanged shows the
+--- hint while the box is empty; ours is hooked after it, and so are the hover
+--- scripts. Escape lets go of the keyboard through the template's script
+--- (InputBoxScriptTemplate); Enter does too, here.
+local function BuildWhisperAdditionBox(section, whisper, label, dropdown, hint, sentence, messageKey, default,
+		exampleAddition)
+	local _, firstRowTop = Shared.GridCell(1, 1, 0)
+	local _, secondRowTop = Shared.GridCell(1, 2, 0)
+	local down = secondRowTop - firstRowTop
+
+	local box = CreateFrame("EditBox", nil, section.Content, "InputBoxInstructionsTemplate")
+	box:SetAutoFocus(false)
+	box:SetMaxLetters(WHISPER_ADDITION_MAX_LETTERS)
+	box:SetHeight(WHISPER_ADDITION_BOX_HEIGHT)
+	box:SetPoint("LEFT", label, "LEFT", INPUT_BOX_BORDER_LEFT, down)
+	box:SetPoint("RIGHT", dropdown, "RIGHT", 0, down)
+	box.Instructions:ClearAllPoints()
+	box.Instructions:SetPoint("TOPLEFT", box, "TOPLEFT", 0, 0)
+	box.Instructions:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", 0, 0)
+	box.Instructions:SetText(hint)
+
+	local held = LFGF.WhisperAddition(whisper) or ""
+	box:SetText(held)
+	box.Instructions:SetShown(held == "")
+	-- Only the player's typing counts: SetText from code (the clear, below)
+	-- also fires OnTextChanged, with userInput false.
+	box:HookScript("OnTextChanged", function(self, userInput)
+		if userInput then
+			LFGF.SetWhisperAddition(whisper, self:GetText())
+		end
+	end)
+	box:SetScript("OnEnterPressed", function(self)
+		self:ClearFocus()
+	end)
+	box:HookScript("OnEnter", function(self)
+		ShowWhisperAdditionTooltip(self, hint, sentence, messageKey, default, exampleAddition)
+	end)
+	box:HookScript("OnLeave", GameTooltip_Hide)
+	return box
+end
+
+--- The second row: the Ask to Join box under Playstyle, the Invite box under
+--- Languages. Built after the first row, whose controls it hangs off.
+local function BuildWhisperAdditionRow(panel, section)
+	local askToJoin = BuildWhisperAdditionBox(section, "askToJoin",
+		section.PlaystyleLabel, section.PlaystyleDropdown,
+		L.ASK_TO_JOIN_ADDITION_PLACEHOLDER, L.ASK_TO_JOIN_ADDITION_TOOLTIP,
+		"askToJoinMessage", LFGF.ASK_TO_JOIN_DEFAULT_MESSAGE, ASK_TO_JOIN_EXAMPLE_ADDITION)
+	local invite = BuildWhisperAdditionBox(section, "invite",
+		section.LanguagesLabel, section.LanguagesDropdown,
+		L.INVITE_ADDITION_PLACEHOLDER, L.INVITE_ADDITION_TOOLTIP,
+		"inviteMessage", LFGF.INVITE_WHISPER_DEFAULT_MESSAGE, INVITE_EXAMPLE_ADDITION)
+
+	section.AskToJoinAdditionBox = askToJoin
+	section.InviteAdditionBox = invite
+	panel.AskToJoinAdditionBox = askToJoin
+	panel.InviteAdditionBox = invite
+
+	--- Empty both boxes and forget both texts: Reset filters and Blizzard's
+	--- Defaults (core/filterpanel.lua). The hint shows again, as the
+	--- template's own OnTextChanged would show it.
+	function section:ClearWhisperAdditions()
+		for whisper, box in pairs({ askToJoin = askToJoin, invite = invite }) do
+			LFGF.SetWhisperAddition(whisper, nil)
+			box:SetText("")
+			box.Instructions:Show()
+		end
+	end
+end
+
 --- Build the Miscellaneous section for `panel`. Returns it unanchored.
 function LFGF.BuildMiscellaneousSection(panel)
 	local section = Shared.BuildSection(panel, LFGF.MISCELLANEOUS_SECTION_TITLE, COLLAPSE_KEY)
 	Shared.SizeSection(section, ROW_COUNT)
 	BuildPlaystyleRow(panel, section)
 	BuildLanguagesRow(panel, section)
+	BuildWhisperAdditionRow(panel, section)
 
 	--- For the collapsed section's warning (core/filterpanel_shared.lua,
-	--- UpdateSectionWarning): both filters at their defaults.
+	--- UpdateSectionWarning): both filters at their defaults. The Add to
+	--- whispers texts are no filter, so they never count.
 	function section:IsAtDefaults()
 		return PlaystylesAtDefaults(self) and LanguagesAtDefaults(self)
 	end

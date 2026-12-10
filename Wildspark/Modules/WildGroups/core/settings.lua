@@ -139,24 +139,6 @@ local INVITE_OLD_DEFAULT_MESSAGES = {
 -- (Blizzard_SettingControls.lua:592). It inherits none of Blizzard's rows.
 local MESSAGE_ROW_TEMPLATE = "LFGForeverSettingsMessageRowTemplate"
 
--- THE "?" LIST'S LOOK, Blizzard's own. Each placeholder is one line: the quest
--- bullet, the very markup this client's strings use for a list
--- (HOUSING_ADD_NEIGHBORHOOD_MANAGER_CONFIRMATION, GlobalStrings/enUS.lua
--- :11260), then the keyword in the tooltip's highlight white -- WoW text has no
--- bold, and white in a gold line is how Blizzard marks a word out
--- (CROSS_FACTION_INVITE_TOOLTIP, :5502) -- then its description in gold.
-local PLACEHOLDER_BULLET = "|TInterface/QuestFrame/UI-Quest-BulletPoint.blp:0|t "
-
---- A keyword in the tooltip's highlight white. HIGHLIGHT_FONT_COLOR is made at
---- load from the client's colour table, so no file assigns it; the plain
---- keyword is kept if it is ever missing.
-local function Highlight(text)
-	if HIGHLIGHT_FONT_COLOR then
-		return HIGHLIGHT_FONT_COLOR:WrapTextInColorCode(text)
-	end
-	return text
-end
-
 --- The message row's behaviour. A GLOBAL because core/settings.xml attaches it
 --- by name (mixin="..."), and XML resolves mixins through _G; namespaced
 --- because every addon's globals share one table.
@@ -266,8 +248,7 @@ function MessageRow:Init(initializer)
 	self.Help:SetTooltipFunc(function()
 		GameTooltip_AddHighlightLine(SettingsTooltip, L.SETTINGS_PLACEHOLDERS_TITLE)
 		for _, placeholder in ipairs(placeholders) do
-			GameTooltip_AddNormalLine(SettingsTooltip,
-				PLACEHOLDER_BULLET .. Highlight(placeholder[1]) .. " - " .. placeholder[2])
+			GameTooltip_AddNormalLine(SettingsTooltip, LFGF.PlaceholderLine(placeholder[1], placeholder[2]))
 		end
 	end)
 	self:EvaluateState()
@@ -379,6 +360,7 @@ local function PlayerSortOptions()
 		levelHigh = { L.PLAYER_SORT_LEVEL_HIGH, L.PLAYER_SORT_LEVEL_HIGH_TOOLTIP },
 		levelLow = { L.PLAYER_SORT_LEVEL_LOW, L.PLAYER_SORT_LEVEL_LOW_TOOLTIP },
 		class = { L.PLAYER_SORT_CLASS, L.PLAYER_SORT_CLASS_TOOLTIP },
+		role = { L.PLAYER_SORT_ROLE, L.PLAYER_SORT_ROLE_TOOLTIP },
 	}
 	local container = Settings.CreateControlTextContainer()                 -- :261
 	for _, order in ipairs(LFGF.PLAYER_SORT_ORDERS) do
@@ -496,6 +478,43 @@ local function ResetOnDefaults()
 	ResetWindowPosition()
 	LFGF.ForgetSavedFilters()
 	LFGF.ForgetMyFilters()
+	-- This character's saved category and ticked activities
+	-- (core/filterpanel_search.lua); a built search row goes back to the
+	-- first category with nothing ticked.
+	LFGF.ForgetSearchSelection()
+	-- The size of this character's last Group Finder listing
+	-- (core/raidmanager_placement.lua), so Raid size's Auto falls back to 5
+	-- with no listing (decision R4); a listing still up is kept again at the
+	-- next look. Before the new plans below, so they are placed by that size.
+	LFGF.SaveValue("raidListingSize", nil)
+	-- Every template in My templates, for the whole account, by the author's
+	-- decision, like My filters; a built Raid manager also puts every part of
+	-- the raid back to its default (core/raidmanager.lua), Auto-respond OFF
+	-- among them.
+	LFGF.ForgetRaidTemplates()
+	-- Auto-respond OFF, with its line, for a window not built yet; nothing
+	-- when a built one switched it OFF just above (core/raidautorespond.lua).
+	LFGF.SetAutoRespond(false, L.RAID_AUTO_RESPOND_OFF_PLAN)
+	-- This character's Raid groups grid's changed cells
+	-- (core/raidmanager_cells.lua), so a window not built yet opens on the
+	-- defaults too. Written here: that file loads after this one.
+	LFGF.SaveValue("raidManagerCells", nil)
+	-- This character's Raid settings loot rules (core/raidlootrules.lua),
+	-- the Raid size among them, for a window not built yet; a built one
+	-- resets them through its template part when the templates are
+	-- forgotten, above. Before the new plan below, so it is placed by the
+	-- Auto size, not the one chosen before.
+	LFGF.SaveValue("raidLootRules", nil)
+	-- And a new plan by those cells: everyone placed again, a bench by hand
+	-- forgotten (decision G61). The seats are kept from the load whether or
+	-- not the window was built (core/raidmanager_placement.lua). A built Raid
+	-- manager re-seated them through its cells part when the templates were
+	-- forgotten, above, so only a window not built yet is re-seated here:
+	-- once either way. Looked up when Defaults is pressed, after every file
+	-- has loaded.
+	if not LFGF.RaidManagerBuilt() then
+		LFGF.ReplaceRaidMembers()
+	end
 	LFGF.ForgetCollapsedFilterSections()
 	-- This character's favorite activities (core/filterpanel_search.lua). The
 	-- activity menu reads them each time it opens, so nothing else follows.
@@ -508,9 +527,6 @@ EventUtil.ContinueOnAddOnLoaded(addonName, function()
 	-- which is what makes the client save it on logout.
 	LFGF.SavedTable("account")
 	LFGF.SavedTable("character")
-	-- Before anything reads them: this character's filters and collapsed
-	-- sections, copied once from the old account-wide record (core/db.lua).
-	LFGF.CopyAccountFiltersToCharacter()
 
 	-- The layout is kept for rows no Settings.Create* helper builds -- the
 	-- headers and button rows below (Blizzard_ImplementationReadme.lua:13).
@@ -644,9 +660,24 @@ EventUtil.ContinueOnAddOnLoaded(addonName, function()
 		L.SETTINGS_SHOW_LISTING_NOTES_LABEL)
 	Settings.CreateCheckbox(category, showListingNotes, L.SETTINGS_SHOW_LISTING_NOTES_TOOLTIP)
 
-	-- Miscellaneous: the header, then the key binding, Player ratings, Show
-	-- minimap button, the language packs sentence, Report a bug and Reset
-	-- window position.
+	-- Raid manager: a section of its own, right after Search, holding one of
+	-- Blizzard's checkbox rows, on by default. While it is on, the window has
+	-- a fourth tab where a raid leader plans the raid (core/raidmanager.lua);
+	-- its change is announced, as Player ratings' is, so the tab comes and
+	-- goes at once. The header is the tab's own title.
+	-- .claude/rules/raid-manager.md
+	layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(L.RAID_MANAGER))
+
+	local showRaidManager = RegisterSetting(category, "showRaidManager",
+		L.SETTINGS_ENABLE_RAID_MANAGER_LABEL)
+	Settings.CreateCheckbox(category, showRaidManager, L.SETTINGS_RAID_MANAGER_TOOLTIP)
+	Settings.SetOnValueChangedCallback(SAVED.showRaidManager.variable, function(_, _, value)
+		EventRegistry:TriggerEvent(LFGF.EVENT_RAID_MANAGER_CHANGED, value)
+	end)
+
+	-- Miscellaneous: the header, then the key binding, Player ratings, Ask for
+	-- a note when rating, Show minimap button, Enable chat messages, Report
+	-- a bug, Reset window position, and the language packs sentence last.
 	layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(L.MISCELLANEOUS))
 
 	layout:AddInitializer(KeybindingRow())
@@ -663,6 +694,17 @@ EventUtil.ContinueOnAddOnLoaded(addonName, function()
 		EventRegistry:TriggerEvent(LFGF.EVENT_PLAYER_RATINGS_CHANGED, value)
 	end)
 
+	-- Ask for a note when rating: one of Blizzard's checkbox rows, OFF by
+	-- default, right after Player ratings, by the author's decisions. A star
+	-- click reads it (core/playerratings.lua), so it needs no change event. A
+	-- plain row, not a child of Player ratings: tying the two would write onto
+	-- Blizzard's initializer (SetParentInitializer), which taints the settings
+	-- list (.claude/rules/settings-list-taint.md). With Player ratings off the
+	-- stars are hidden, so it does nothing then. .claude/rules/player-notes.md
+	local askForPlayerNote = RegisterSetting(category, "askForPlayerNote",
+		L.SETTINGS_ASK_FOR_PLAYER_NOTE_LABEL)
+	Settings.CreateCheckbox(category, askForPlayerNote, L.SETTINGS_ASK_FOR_PLAYER_NOTE_TOOLTIP)
+
 	-- Show minimap button. Its change is re-announced over EventRegistry, the
 	-- whisper log size's pattern above, so core/minimap.lua shows or hides the
 	-- button without knowing the Settings API.
@@ -673,6 +715,15 @@ EventUtil.ContinueOnAddOnLoaded(addonName, function()
 	Settings.SetOnValueChangedCallback(SAVED.showMinimapButton.variable, function(_, _, value)
 		EventRegistry:TriggerEvent(LFGF.EVENT_MINIMAP_BUTTON_CHANGED, value)
 	end)
+
+	-- Enable chat messages: one of Blizzard's checkbox rows, ON by default,
+	-- right after Show minimap button, worded like Enable Raid manager, by the
+	-- author's decisions. Every chat line reads it (LFGF.Print,
+	-- LFGF.PrintSystemMessage, the load greeting; core/main.lua), so it needs
+	-- no change event. .claude/rules/enable-chat-messages.md
+	local showChatMessages = RegisterSetting(category, "showChatMessages",
+		L.SETTINGS_ENABLE_CHAT_MESSAGES_LABEL)
+	Settings.CreateCheckbox(category, showChatMessages, L.SETTINGS_CHAT_MESSAGES_TOOLTIP)
 
 	-- Report a bug, then Reset window position: Blizzard's own button rows
 	-- (Blizzard_SettingControls.lua:1014), added the way BugSack adds its Wipe

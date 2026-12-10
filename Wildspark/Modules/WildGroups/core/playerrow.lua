@@ -397,8 +397,9 @@ local menuModifierRegistered = false
 --- Blizzard's generator (Menu.lua:2751-2764), so they come last.
 ---
 --- TAINT, stated rather than hidden: the menu is built in our tainted stack,
---- as core/listpanel.lua's reuse of Blizzard's search-entry menu is. The one
---- entry that breaks is Copy Character Name, greyed out below.
+--- as core/listpanel.lua's copy of Blizzard's search-entry menu is. The one
+--- entry that breaks is Copy Character Name, which opens our copy popup
+--- instead (below).
 function Row.OpenMenu(row, name, fields, addEntries)
 	name = LFGF.Readable(name, nil)
 	if name == nil then
@@ -417,31 +418,55 @@ function Row.OpenMenu(row, name, fields, addEntries)
 	return true
 end
 
---- Grey out the one entry that cannot work from an addon.
+--- Make the one entry that cannot work from an addon open WildGroups's copy
+--- popup instead.
 ---
---- CopyToClipboard is HasRestrictions (OsDocumentation.lua:12) and the menu is
---- built in OUR tainted stack, so clicking Copy Character Name raises
---- ADDON_ACTION_FORBIDDEN naming this addon and copies nothing. It is the ONLY
---- entry taint actually breaks: C_FriendList.AddOrDelIgnore and
+--- BLIZZARD'S CLICK IS REFUSED HERE. It calls CopyToClipboard
+--- (UnitPopupCopyCharacterNameButtonMixin:OnClick,
+--- UnitPopupSharedButtonMixins.lua:1525-1527), which is HasRestrictions
+--- (OsDocumentation.lua:12), and the menu is built in OUR tainted stack, so the
+--- click raises ADDON_ACTION_FORBIDDEN naming this addon and copies nothing. It
+--- is the ONLY entry taint actually breaks: C_FriendList.AddOrDelIgnore and
 --- C_PartyInfo.InviteUnit carry no restriction at all, and Whisper only opens
 --- an edit box.
 ---
---- DISABLED, NOT REMOVED, because removing is not on offer. Blizzard's own
---- guide describes Menu.ModifyMenu as appending -- "a function that appends
---- elements to the menu" (11_0_0_MenuImplementationGuide.lua:402) -- and the
---- description mixin has an Insert (Menu.lua:427) with no matching Remove.
---- SetEnabled (:830) is the supported lever, so the entry stays visible and
---- greyed rather than firing an error.
+--- A NEW RESPONDER, not a new entry. Blizzard's own guide describes
+--- Menu.ModifyMenu as appending -- "a function that appends elements to the
+--- menu" (11_0_0_MenuImplementationGuide.lua:402) -- and the description mixin
+--- has an Insert (Menu.lua:427) with no matching Remove. SetResponder
+--- (Menu.lua:858-860) is the supported lever: a click's Pick calls the
+--- responder it holds (SecureCallResponder), so the entry keeps Blizzard's
+--- words, its place and its CanShow (not shown for yourself or a Battle.net
+--- account, UnitPopupSharedButtonMixins.lua:1529-1536), and opens our popup
+--- (LFGF.ShowCopyCharacterName, core/main.lua) with the name in a box, for the
+--- player's own Ctrl+C. The popup is the same kind Set Note opens from this
+--- menu, and nothing new is written on Blizzard's side: the description was
+--- built in our call, and the entry was greyed out the same way before
+--- (SetEnabled, :830).
+---
+--- THE NAME IS THE ONE THE LIST HANDED OVER (MENU_FULL_NAME), not
+--- contextData.name, which Blizzard's OpenMenu splits while regional unique
+--- names are off (UnitPopupShared.lua:44-46). With no name to show (never
+--- expected: Row.OpenMenu refuses one it cannot read), the entry is greyed out
+--- instead, the one state that cannot misfire. The menu closes on the click
+--- (MenuResponse.Close), as on Blizzard's.
 ---
 --- Matched on the LABEL because the description does not carry the mixin that
 --- made it -- CreateMenuDescription captures it in closures
 --- (UnitPopupSharedButtonMixins.lua:187-193) -- and MenuUtil.GetElementText
 --- (MenuUtil.lua:176-178) is the supported way to read one back. The label is
 --- the same global the entry is built from, so it stays localised.
-local function DisableCopyCharacterName(rootDescription)
+local function OfferCopyCharacterName(rootDescription, name)
 	for _, elementDescription in rootDescription:EnumerateElementDescriptions() do
 		if MenuUtil.GetElementText(elementDescription) == COPY_CHARACTER_NAME then
-			elementDescription:SetEnabled(false)
+			if LFGF.PlayerKey(name) == nil then
+				elementDescription:SetEnabled(false)
+			else
+				elementDescription:SetResponder(function()
+					LFGF.ShowCopyCharacterName(name)
+					return MenuResponse.Close
+				end)
+			end
 			return
 		end
 	end
@@ -486,8 +511,8 @@ local function AddWoWFriend(rootDescription, name)
 	end), 2)
 end
 
---- The one modifier: grey out Copy Character Name, put Add WoW Friend first,
---- then add the entries the list asked for.
+--- The one modifier: Copy Character Name opens our copy popup, Add WoW Friend
+--- goes first, then the entries the list asked for.
 ---
 --- SCOPED BY THE MARKER, and that is the important part. A modifier registered
 --- for this tag fires for EVERY FRIEND menu in the game -- the friends list, a
@@ -498,7 +523,7 @@ local function ModifyOurMenu(_, rootDescription, contextData)
 	if not (contextData and contextData[MENU_MARKER]) then
 		return
 	end
-	DisableCopyCharacterName(rootDescription)
+	OfferCopyCharacterName(rootDescription, contextData[MENU_FULL_NAME])
 	AddWoWFriend(rootDescription, contextData[MENU_FULL_NAME])
 	local addEntries = contextData[MENU_ENTRIES]
 	if addEntries then

@@ -120,6 +120,13 @@ LFGF.SAVED_KEYS = {
 	-- declared in the TOC and is not governed by this: it is Blizzard's menu.
 	{ key = "showMinimapButton", scope = ACCOUNT, variable = "LFGFOREVER_SHOW_MINIMAP_BUTTON",
 		type = "boolean", default = true },
+	-- ENABLE CHAT MESSAGES: while off, WildGroups writes nothing in the
+	-- player's chat window, the load greeting included (LFGF.Print and
+	-- LFGF.PrintSystemMessage, core/main.lua). Whispers and raid lines sent to
+	-- other players are not affected. On by default, account-wide, by the
+	-- author's decisions. .claude/rules/enable-chat-messages.md
+	{ key = "showChatMessages", scope = ACCOUNT, variable = "LFGFOREVER_SHOW_CHAT_MESSAGES",
+		type = "boolean", default = true },
 	-- PLAYER RATINGS: the window's third tab, listing Blizzard's Recent Allies
 	-- with one to three stars each (core/playerratings.lua), the marks in the
 	-- lists, the rating order, the "Do you want to rate them?" chat line and
@@ -127,12 +134,61 @@ LFGF.SAVED_KEYS = {
 	-- saved off stays off. .claude/rules/player-ratings.md
 	{ key = "showPlayerRatings", scope = ACCOUNT, variable = "LFGFOREVER_SHOW_PLAYER_RATINGS",
 		type = "boolean", default = true },
+	-- ASK FOR A NOTE WHEN RATING: a star click on the Player ratings tab opens
+	-- the note popup for that player (core/playerratings.lua). ON by default,
+	-- by the author's decision; a saved off stays off.
+	-- .claude/rules/player-notes.md
+	{ key = "askForPlayerNote", scope = ACCOUNT, variable = "LFGFOREVER_ASK_FOR_PLAYER_NOTE",
+		type = "boolean", default = true },
+	-- ENABLE RAID MANAGER: the window's fourth tab, where a player plans the
+	-- raid, leader or not (core/raidmanager.lua). ON by default, account-wide, in a
+	-- settings section of its own, by the author's decisions.
+	-- .claude/rules/raid-manager.md
+	{ key = "showRaidManager", scope = ACCOUNT, variable = "LFGFOREVER_SHOW_RAID_MANAGER",
+		type = "boolean", default = true },
+	-- My templates, the Raid manager's named setups, in save order (core/main.lua,
+	-- LFGF.RaidTemplates). Account-wide, by the author's decision 30.
+	-- .claude/rules/raid-manager.md, "My templates"
+	{ key = "raidTemplates", scope = ACCOUNT, type = "table" },
+	-- The Raid groups grid's cells (core/raidmanager_cells.lua): what each cell
+	-- wants, per size, only where it differs from the default. PER CHARACTER,
+	-- by the author's decision of 2026-12-01 (G12 had it account-wide): each
+	-- character's raid plan is its own; only My templates are shared.
+	-- .claude/rules/raid-manager.md, "Keeping the plan across a reload"
+	{ key = "raidManagerCells", scope = CHARACTER, type = "table" },
+	-- The Raid settings section's Raid size, loot rules and Auto-response
+	-- (core/raidlootrules.lua): the four ticks, the soft reserve count and
+	-- link, the hard reserved items, the loot council's rules, the note (the
+	-- Auto-response) and raidSize (5, 10, 20 or 40; nil for Auto), which sizes
+	-- the Raid groups grid. Per character, by the same decision (decision 30
+	-- had it account-wide).
+	{ key = "raidLootRules", scope = CHARACTER, type = "table" },
+	-- Where each member sits in this character's plan (core/raidmanager_placement.lua):
+	-- player key -> { slot, bench, guid }. Per character: it is this
+	-- character's own raid.
+	{ key = "raidManagerMembers", scope = CHARACTER, type = "table" },
+	-- The size of this character's last Group Finder listing (5, 10, 20 or
+	-- 40), which Raid size's Auto keeps once the listing ends
+	-- (core/raidmanager_placement.lua, LFGF.RaidLastListingSize; decision R4,
+	-- raid-manager-grid.md, "A new size places everyone again"). Blizzard's
+	-- Defaults forgets it.
+	{ key = "raidListingSize", scope = CHARACTER, type = "number" },
+	-- Auto-respond left ON (core/raidautorespond.lua), so it is ON again after
+	-- a /reload or login; cleared whenever it turns OFF. Per character, by the
+	-- author's decision of 2026-12-01 (AR3 had it in memory only).
+	{ key = "raidAutoRespond", scope = CHARACTER, type = "boolean" },
 
+	-- The search row's category and ticked activities
+	-- (core/filterpanel_search.lua): { category, activities = { id, ... } },
+	-- saved on every change and restored when the window is built. PER
+	-- CHARACTER, by the author's decision of 2026-12-01 (saved-filters.md
+	-- decisions 1 and 19 had them unsaved); Blizzard's Defaults forgets it.
+	{ key = "searchSelection", scope = CHARACTER, type = "table" },
 	-- The Filters tab as last searched, reset or applied from My filters
 	-- (core/main.lua, LFGF.SavedFilters; .claude/rules/saved-filters.md). PER
 	-- CHARACTER, by the author's decision: a level-60 main and a level-20 alt
-	-- want different filters. A character's first load copies the account-wide
-	-- record older versions wrote (LFGF.CopyAccountFiltersToCharacter, below).
+	-- want different filters. The account-wide record older versions wrote is
+	-- never read.
 	{ key = "filters", scope = CHARACTER, type = "table" },
 	-- My filters, in save order (core/main.lua, LFGF.MyFilters; my-filters.md).
 	-- Account-wide, by the author's decision: every character can apply them.
@@ -140,12 +196,8 @@ LFGF.SAVED_KEYS = {
 	-- The Filters tab sections the player collapsed, a set of section keys
 	-- (core/main.lua, LFGF.CollapsedFilterSections;
 	-- .claude/rules/collapsible-filter-sections.md). Per character, like the
-	-- filters, and copied from the old account-wide record the same way.
+	-- filters.
 	{ key = "collapsedFilterSections", scope = CHARACTER, type = "table" },
-	-- Set once a character's first load has copied the old account-wide
-	-- filters and collapsed sections (LFGF.CopyAccountFiltersToCharacter), so a
-	-- later nil is never filled from the old record again.
-	{ key = "copiedAccountFilters", scope = CHARACTER, type = "boolean" },
 	-- The activity menu's favorite dungeons and raids, activity ID -> true
 	-- (core/filterpanel_search.lua). Per character, by the author's decision;
 	-- Blizzard's Defaults forgets them (core/settings.lua).
@@ -155,6 +207,12 @@ LFGF.SAVED_KEYS = {
 	-- .claude/rules/player-ratings.md). Kept when the Player ratings setting is
 	-- off, and when the player is no longer a recent ally.
 	{ key = "playerRatings", scope = ACCOUNT, type = "table" },
+	-- The players' notes, up to 127 letters each, keyed like the ratings and
+	-- account-wide like them, but apart from them: a note needs no rating
+	-- (core/playernotes.lua, LFGF.PlayerNote; added in 2.10.0-dev.1,
+	-- .claude/rules/player-notes.md). A removed setting once saved a boolean
+	-- under this name; anything but a table reads as no notes.
+	{ key = "playerNotes", scope = ACCOUNT, type = "table" },
 	-- The last five players who joined your party, newest first, each with
 	-- their name, class, level, GUID, your zone and the time they joined
 	-- (core/recentparty.lua; added in 1.5.0-dev.14,
@@ -257,44 +315,6 @@ function LFGF.SavedSetting(key)
 		return entry.default
 	end
 	return value
-end
-
--- THE FILTERS, PER CHARACTER. Each character keeps its own Filters tab and
--- collapsed sections. Older versions kept one account-wide record for every
--- character, so a character's first load starts from a copy of it, all of it,
--- the level range too, by the author's decisions. .claude/rules/saved-filters.md
-local COPIED_FROM_ACCOUNT = { "filters", "collapsedFilterSections" }
-
---- Copy the old account-wide filters and collapsed sections into this
---- character's table, once per character. Called on ADDON_LOADED
---- (core/settings.lua), after both tables exist.
----
---- ONCE, not "whenever the character has none": nil is a normal state for
---- both keys (Blizzard's Defaults forgets the filters, and expanding every
---- section clears its key), and filling it again on the next login would
---- bring the old record back. So the copy sets `copiedAccountFilters`, even
---- when there was nothing to copy, and only a saved `true` counts as done.
----
---- Never replaces what the character already holds, copies only a table (a
---- deep copy, CopyTable, TableUtil.lua:218-228, so the two records never
---- share a table), and NEVER WRITES THE ACCOUNT TABLE: every character still
---- to log in needs it. The account keys stay on disk, unread by anything else,
---- until a later release drops this copy (CLAUDE.md, Next Release Reminders).
---- .claude/rules/saved-filters.md
-function LFGF.CopyAccountFiltersToCharacter()
-	if LFGF.SavedValue("copiedAccountFilters") == true then
-		return
-	end
-	local account = _G[GLOBAL_NAMES[ACCOUNT]]
-	if type(account) == "table" then
-		for _, key in ipairs(COPIED_FROM_ACCOUNT) do
-			local old = account[key]
-			if LFGF.SavedValue(key) == nil and type(old) == "table" then
-				LFGF.SaveValue(key, CopyTable(old))
-			end
-		end
-	end
-	LFGF.SaveValue("copiedAccountFilters", true)
 end
 
 -- THE OLD DEFAULT CONSTANTS, kept as names (settings.lua and the specs read
