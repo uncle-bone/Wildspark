@@ -1,10 +1,10 @@
 # WildSpark
 
-> **[Download WildSpark 2.2.80 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/latest)**
+> **[Download WildSpark 2.2.82 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/tag/v2.2.82)**
 
-**Latest stable release: 2.2.80 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever data, and WildInfo's quest-drop datasets are embedded and load automatically with WildSpark.
+**Latest stable release: 2.2.82 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever data, and WildInfo's quest-drop datasets are embedded and load automatically with WildSpark.
 
-WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, buffs, the WildMaps minimap lens, WildFire camping, auctions, group finding, and WildInfo respawn estimates.
+WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, buffs, the WildMaps minimap lens, WildFire camping, auctions, group finding, and WildInfo respawn estimates. Version 2.2.82 bundles LFG Forever 3.7.0 for WildGroups, auxForever 0.10.1 for WildAuctions, ForeverLootRollMover 1.3.11 for WildRolls, and Camping Kit 1.12.1 for WildFire Kit.
 
 Install the single `WildSpark` folder from the ZIP into `Interface/AddOns`. WildMaps keeps the integrated Minimap Lens based on the authorized Quantum Dungeon Tools lens source. The dungeon atlas and WildGear are saved on the GitHub archive branch `archive/wildgear-2.2.59` for possible future work.
 
