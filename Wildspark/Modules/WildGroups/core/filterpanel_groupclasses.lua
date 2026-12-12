@@ -2,11 +2,11 @@
 --
 -- The Groups section's two class filters, one dropdown each:
 --
---   "No groups with..."   in the free cell after "Has healer": hides, on
---                         Search, every group with a player of a class
+--   "Has class"           in the free cell after "Has healer": keeps, on
+--                         Search, only groups with a player of EVERY class
 --                         selected in it;
---   "Show groups with..." right under it, in a third row: keeps only groups
---                         with a player of EVERY class selected in it.
+--   "No groups with..."   right under it, in a third row: hides every group
+--                         with a player of a class selected in it.
 --
 -- Solo players and your own listing are left alone; the list applies both
 -- (core/listpanel.lua, GroupMatchesClassFilter). Nothing stops a class being
@@ -26,22 +26,17 @@ local _, root = ...
 local LFGF = root.WildGroups
 -- Every word this file shows, from core/locale.lua (loaded first).
 local L = LFGF.L
-
--- The class icon written into each menu row's text, the size Blizzard gives an
--- icon on a menu row (WorldMapBountyBoard.lua:668, RaidFinder.lua:261).
-local MENU_ICON_SIZE = 16
+-- The menu rows and the joined class names, from core/filterpanel_shared.lua
+-- (loaded first).
+local Shared = LFGF.FilterShared
 
 -- How far into its cell each dropdown's frame starts. BY EYE, from the client:
 -- the template draws its background 8 past the frame
 -- (Mainline/MenuTemplates.xml:9-10), but that art has a transparent margin of
 -- its own, and 8 in put the visible edge to the right of the "Damage role
 -- available" box above. 4 lines it up. No source states the margin.
+-- Published for MeasureLayout (core/filterpanel.lua).
 LFGF.GROUP_CLASS_DROPDOWN_INSET = 4
-
--- The template's text runs from 8 in to the left of its 27-wide arrow, which
--- sits 1 past the right edge (:14-24): 34 of the frame's width is never text.
--- Both published for MeasureLayout (core/filterpanel.lua).
-LFGF.GROUP_CLASS_DROPDOWN_TEXT_INSETS = 34
 
 -------------------------------------------------------
 ---------- The two kinds
@@ -75,7 +70,7 @@ local EXCLUDED = {
 	Listing = function(names) return L.GROUP_CLASSES_EXCLUDED_TOOLTIP_FORMAT:format(names) end,
 }
 
---- "Show groups with...": keeps only a group with a player of every selected
+--- "Has class": keeps only a group with a player of every selected
 --- class, so its tooltip joins the classes with "and" rather than "or".
 local REQUIRED = {
 	tag = "MENU_LFGF_GROUP_WITH_CLASSES",
@@ -140,17 +135,7 @@ end
 --- language's own separators.
 local function JoinColoured(kind, classes)
 	local words = kind.Words()
-	local names = {}
-	for index, classFilename in ipairs(classes) do
-		local name = kind.ListName(classFilename)
-		local color = LFGF.ClassColor(classFilename)
-		names[index] = color and color:WrapTextInColorCode(name) or name
-	end
-	if #names == 1 then
-		return names[1]
-	end
-	return table.concat(names, words.separator, 1, #names - 1)
-		.. words.lastSeparator .. names[#names]
+	return Shared.JoinClassNames(classes, kind.ListName, words.separator, words.lastSeparator, true)
 end
 
 --- A dropdown's tooltip, one gold line that wraps: what it does while it
@@ -181,22 +166,9 @@ end
 ---------- The menu
 -------------------------------------------------------
 
---- A menu row: the class's icon, then its name, written into the row's own
---- text as Blizzard's menus write an icon (Blizzard_GuildControlUI.lua:74-75,
---- WorldMapBountyBoard.lua:668-671). The name is the one the class filter's
---- boxes show, the same in both menus.
-local function MenuText(classFilename)
-	local name = L["CLASS_" .. classFilename]
-	local atlas = LFGF.ClassIconAtlas(classFilename)
-	if atlas then
-		return CreateAtlasMarkup(atlas, MENU_ICON_SIZE, MENU_ICON_SIZE) .. " " .. name
-	end
-	return name
-end
-
---- The menu: Select all and Unselect all first, the words of the class
---- filter's links, each answering Refresh so the menu stays open, as the
---- Languages menu's do; then the classes, in the class filter's order. A tick
+--- The menu: Select all and Unselect all first, each answering Refresh so the
+--- menu stays open, as the Languages menu's do; then the classes, each row its
+--- icon and name (Shared.ClassMenuText), in the client's order. A tick
 --- keeps the menu open too: a checkbox's default response is Refresh
 --- (MenuTemplates.lua:369-382). Every class selected is no filter, so Select
 --- all leaves the dropdown saying NONE. Each menu changes its own selection
@@ -223,7 +195,7 @@ local function SetupMenu(section, kind)
 		rootDescription:CreateButton(L.SELECT_ALL, SetAll, true)
 		rootDescription:CreateButton(L.UNSELECT_ALL, SetAll, false)
 		for _, classFilename in ipairs(CLASS_SORT_ORDER) do
-			rootDescription:CreateCheckbox(MenuText(classFilename), IsSelected, SetSelected, classFilename)
+			rootDescription:CreateCheckbox(Shared.ClassMenuText(classFilename), IsSelected, SetSelected, classFilename)
 		end
 	end)
 end
@@ -278,13 +250,13 @@ local function BuildClassDropdown(panel, section, kind, left, rowCentre)
 end
 
 --- Build both class filters into `section` (the Groups section), their cell
---- starting `x` into the content: "No groups with..." centred on
---- `excludedRowCentre`, "Show groups with..." right under it on
---- `requiredRowCentre`.
-function LFGF.BuildGroupClassFilters(panel, section, x, excludedRowCentre, requiredRowCentre)
+--- starting `x` into the content: "Has class" centred on
+--- `requiredRowCentre`, "No groups with..." right under it on
+--- `excludedRowCentre`.
+function LFGF.BuildGroupClassFilters(panel, section, x, requiredRowCentre, excludedRowCentre)
 	local left = x + LFGF.GROUP_CLASS_DROPDOWN_INSET
-	BuildClassDropdown(panel, section, EXCLUDED, left, excludedRowCentre)
 	BuildClassDropdown(panel, section, REQUIRED, left, requiredRowCentre)
+	BuildClassDropdown(panel, section, EXCLUDED, left, excludedRowCentre)
 
 	--- FilterSnapshot's `groupExcludedClasses` and `groupRequiredClasses`: a
 	--- fresh table each, naming every class the client has.

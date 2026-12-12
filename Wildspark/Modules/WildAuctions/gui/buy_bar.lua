@@ -12,15 +12,24 @@ local money = require 'aux.util.money'
 -- always holds the number being bought (the buttons fill it in, typing changes it; FB-001):
 --   1. Buy asks the server for the real price (the click the game needs to start a purchase)
 --   2. a server price at or below the cost on the button is bought at once (0.8.2.1 build 7,
---      Tyler: players did not like the Confirm click; it added no safety, see below)
+--      Tyler: players did not like the Confirm click; it added no safety, see below), or, with
+--      "Confirm before buying" on (0.8.2.2), shown on a Confirm button that a second click presses
 --   3. a server price above the shown cost is cancelled and the item's listings are re-read
+-- The bar starts at 1 (0.8.2.2, FB-050, Tyler): it started at a full stack, and with one click
+-- buying, players bought far more than they meant to.
 -- Why no Confirm: the safety is step 3, a check aux makes on the server's price before paying,
 -- not the second click. The game needs a click to ask for the price (StartCommoditiesPurchase is
 -- restricted) but not to confirm it (ConfirmCommoditiesPurchase is not: Blizzard's generated
 -- documentation, branch forever), so the confirm is sent when the price arrives.
 --
 -- Items (gear, bags, ...) are bought one at a time at the price shown on the button, as in
--- Classic aux; a Bid button appears when the auction takes bids.
+-- Classic aux; a Bid button appears when the auction takes bids. With "Confirm before buying" on,
+-- Buy turns into Confirm (and Cancel) and a second click buys.
+--
+-- After any purchase Buy stays faded for HOLD_SECONDS (0.8.2.2, FB-051, Tremulent: "sometimes
+-- getting double buys"). The likely cause (from the code, not seen in game): players used to Buy,
+-- then Confirm click twice; once the first click's purchase is done, the second finds Buy lit
+-- again and buys a second time.
 
 M.HEIGHT = 58
 
@@ -32,7 +41,17 @@ local CONFIRM_TEXT = nil
 local INPUT_HOVER = {.42, .42, .42}
 
 local NONE, COMMODITY, ITEM = aux.enum(3)
-local IDLE, QUOTING, BUYING = aux.enum(3)
+local IDLE, QUOTING, QUOTED, BUYING = aux.enum(4)
+
+-- a quarter second since 0.8.2.2 build 3 (1 in build 1, half a second in build 2, which Tyler
+-- found "still feels too long"). A habitual second click mostly lands while the purchase is still on
+-- its way, when Buy is faded anyway; the rest only covers the moment just after it is done.
+M.HOLD_SECONDS = .25
+local hold_until = 0
+-- gear waiting for its Confirm click (0.8.2.2): the record and the price the Confirm button shows
+local item_confirm
+-- the item a "Bought" message is about: it stays when the next auction of that item is selected
+local message_item
 
 local mode = NONE
 local state = IDLE
@@ -70,6 +89,23 @@ end
 local function show_message(text, color, seconds)
     message, message_color = text, color or aux.color.text.enabled
     message_until = GetTime() + (seconds or 6)
+    message_item = nil
+end
+
+-- "Confirm before buying" (Settings, /aux buy confirm), off unless the player turns it on
+local function confirm_wanted()
+    return aux.account_data and aux.account_data.buy_confirm and true or false
+end
+
+local function held()
+    return GetTime() < hold_until
+end
+
+-- a purchase went through: say so, and keep Buy faded for a moment against a second click
+local function bought_message(text1, text2, item_name)
+    show_message({text1, text2}, aux.color.green)
+    message_item = item_name or current and current.name
+    hold_until = GetTime() + HOLD_SECONDS
 end
 
 -- runs up to ten times a second; the look is only redrawn when it or the button's state changed
@@ -206,8 +242,13 @@ local function update_commodity()
     -- the bar redraws every frame: a button hidden and shown again each frame drops any click
     -- that started before the hide, so Cancel is only shown or hidden when that changes
     -- no Cancel since build 7: a price that may be paid is bought the moment it arrives (Escape
-    -- in the quantity box still cancels while the price is asked for)
-    cancel_button:Hide()
+    -- in the quantity box still cancels while the price is asked for); with Confirm before buying
+    -- on, Cancel stands next to Confirm (0.8.2.2)
+    if state == QUOTED then
+        if not cancel_button:IsShown() then cancel_button:Show() end
+    elseif cancel_button:IsShown() then
+        cancel_button:Hide()
+    end
     bid_button:Hide()
     if state == IDLE then
         if message and GetTime() < message_until then
@@ -218,6 +259,8 @@ local function update_commodity()
             set_lines('Choose how many to buy')
         elseif count < n then
             set_lines('Only ' .. count .. ' for sale', 'Choose a smaller quantity', aux.color.red)
+        elseif current.note then
+            set_lines(current.note[1], current.note[2], current.note[3])
         else
             set_lines(n .. ' × ' .. current.name .. ' for ' .. money.to_string(total, true), 'Cheapest first · avg ' .. money.to_string(ceil(total / n), true) .. ' · highest ' .. money.to_string(max_unit, true) .. ' each')
         end
@@ -227,12 +270,17 @@ local function update_commodity()
             set_lines(n .. ' × ' .. current.name .. ' for ' .. money.to_string(total, true), 'Not enough money', aux.color.red)
         end
         primary_button:SetText(can_buy and ('Buy ' .. n .. ' for ' .. plain_money(total)) or 'Buy')
-        style_button(primary_button, ACCENT, ACCENT_TEXT, can_buy)
+        style_button(primary_button, ACCENT, ACCENT_TEXT, can_buy and not held())
         shown.item_id, shown.quantity, shown.total, shown.quote, shown.record = current.item_id, n, total, nil, nil
     elseif state == QUOTING then
         set_lines('Asking the auction house for the price...', 'Nothing is bought yet')
         primary_button:SetText('Getting price...')
         style_button(primary_button, ACCENT, ACCENT_TEXT, false)
+    elseif state == QUOTED then
+        set_lines('Server price: ' .. money.to_string(current.quote_total, true) .. ' for ' .. current.quote_quantity, 'Nothing is bought until you confirm', aux.color.green)
+        primary_button:SetText('Confirm ' .. plain_money(current.quote_total))
+        style_button(primary_button, CONFIRM, CONFIRM_TEXT, current.quote_total <= GetMoney())
+        shown.item_id, shown.quantity, shown.quote, shown.record = current.item_id, current.quote_quantity, current.quote_total, nil
     elseif state == BUYING then
         set_lines('Buying...', 'Waiting for the auction house')
         primary_button:SetText('Buying...')
@@ -243,10 +291,11 @@ end
 
 local function reset(text, color)
     kill_listeners()
-    if mode == COMMODITY and state == QUOTING then
+    if mode == COMMODITY and (state == QUOTING or state == QUOTED) then
         C_AuctionHouse.CancelCommoditiesPurchase()
     end
     state = IDLE
+    item_confirm = nil
     if text then
         show_message(text, color)
     end
@@ -255,25 +304,35 @@ end
 local function request_quote()
     local n = quantity()
     local total, _, count = estimate(n)
-    if n < 1 or count < n or total > GetMoney() then return end
+    if n < 1 or count < n or total > GetMoney() or held() then return end
     current.quote_quantity, current.estimate = n, total
     state = QUOTING
     t0 = GetTime()
     message = nil
 
     listen('COMMODITY_PRICE_UPDATED', function(_, quote_total)
-        if state ~= QUOTING then return end
+        -- QUOTED too: the game can send the price again while Confirm is shown (the old two-click
+        -- flow, 0.8.2 and earlier)
+        if state ~= QUOTING and state ~= QUOTED then return end
         -- never more than the player saw: the button showed current.estimate when it was pressed
         if quote_total > current.estimate then
             reset({'The price went up to ' .. money.to_string(quote_total, true), 'Nothing was bought. Listings refreshed.'}, aux.color.red)
+            update()
             do (current.on_refresh or pass)() end
             return
         elseif quote_total > GetMoney() then
             reset({'Not enough money for ' .. money.to_string(quote_total, true), 'Nothing was bought'}, aux.color.red)
+            update()
+            return
+        end
+        current.quote_total = quote_total
+        if confirm_wanted() then
+            -- Confirm before buying (0.8.2.2): the price waits on the Confirm button
+            state = QUOTED
+            update()
             return
         end
         -- at or below the price on the button: bought now, with no second click (build 7)
-        current.quote_total = quote_total
         state = BUYING
         t0 = GetTime()
         update()
@@ -281,14 +340,17 @@ local function request_quote()
     end)
     listen('COMMODITY_PRICE_UNAVAILABLE', function()
         reset({'That price is no longer available', 'Nothing was bought. Listings refreshed.'}, aux.color.red)
+        update()
         do (current.on_refresh or pass)() end
     end)
     listen('COMMODITY_PURCHASE_FAILED', function()
         reset({'The purchase failed', 'Nothing was bought'}, aux.color.red)
+        update()
     end)
     listen('AUCTION_HOUSE_SHOW_ERROR', function()
         if state ~= IDLE then
             reset({'The auction house refused the purchase', 'Nothing was bought'}, aux.color.red)
+            update()
         end
     end)
     -- 0.8.2.1 (outside review, R-20): the game drops a request sent too soon after another one. The
@@ -296,18 +358,23 @@ local function request_quote()
     listen('AUCTION_HOUSE_THROTTLED_MESSAGE_DROPPED', function()
         if state == QUOTING then
             reset({'The auction house was busy', 'Nothing was bought. Press Buy again.'}, aux.color.red)
+            update()
         end
     end)
     listen('COMMODITY_PURCHASE_SUCCEEDED', function()
         if state ~= BUYING then return end
-        local bought, paid, on_success = current.quote_quantity, current.quote_total, current.on_success
+        local bought, paid, on_success, item_id = current.quote_quantity, current.quote_total, current.on_success, current.item_id
         kill_listeners()
         state = IDLE
-        show_message({'Bought ' .. bought .. ' × ' .. current.name .. ' for ' .. money.to_string(paid, true), 'On the way to your mailbox'}, aux.color.green)
+        bought_message('Bought ' .. bought .. ' × ' .. current.name .. ' for ' .. money.to_string(paid, true), 'On the way to your mailbox')
+        if item_id then
+            require('aux.core.ledger').record_ah_buy(item_id .. ':0', bought, paid)
+        end
         do (on_success or pass)(bought) end
         -- the purchase can change the selection, which may already have moved the bar on
         if mode == COMMODITY and current then
             current.tier_list = current.tiers()
+            update()
         end
     end)
 
@@ -331,14 +398,27 @@ local function update_item()
     local busy = current.busy()
     -- a row of several sellers at one price holds group_count auctions (0.8, review H-004, finding 5)
     local at_price = record.group_count or record.auction_count or 1
-    sub_label:SetText(at_price .. ' for sale at this price')
+    sub_label:SetText(at_price .. ' at this price')
     for _, chip in ipairs(chips) do chip:Hide() end
-    cancel_button:Hide()
+    -- a Confirm is only for the auction and price it showed
+    if item_confirm and (item_confirm.record ~= record or item_confirm.price ~= record.buyout_price) then
+        item_confirm = nil
+    end
+    -- shown or hidden only when that changes (a button hidden every frame drops clicks)
+    if item_confirm then
+        if not cancel_button:IsShown() then cancel_button:Show() end
+    elseif cancel_button:IsShown() then
+        cancel_button:Hide()
+    end
 
-    if message and GetTime() < message_until then
+    if item_confirm then
+        set_lines('1 × ' .. current.name .. ' for ' .. money.to_string(record.buyout_price, true), 'Nothing is bought until you confirm', aux.color.green)
+    elseif message and GetTime() < message_until then
         set_lines(message[1], message[2], message_color)
     elseif record.own or current.own then
         set_lines('This is your own auction', 'It cannot be bought or bid on')
+    elseif current.note then
+        set_lines(current.note[1], current.note[2], current.note[3])
     elseif record.buyout_price > 0 then
         set_lines('1 × ' .. current.name .. ' for ' .. money.to_string(record.buyout_price, true), at_price > 1 and 'The next one at this price is selected after buying' or 'The last one at this price')
     else
@@ -346,12 +426,21 @@ local function update_item()
     end
 
     local can_buy = can_buy_item()
-    primary_button:SetText(record.buyout_price > 0 and ('Buy for ' .. plain_money(record.buyout_price)) or 'Buy')
     shown.record, shown.buyout, shown.bid, shown.item_id, shown.quote = record, record.buyout_price, record.bid_price, nil, nil
-    style_button(primary_button, ACCENT, ACCENT_TEXT, can_buy)
+    shown.confirm = item_confirm and true or false
+    if item_confirm then
+        primary_button:SetText('Confirm ' .. plain_money(record.buyout_price))
+        style_button(primary_button, CONFIRM, CONFIRM_TEXT, can_buy)
+    else
+        primary_button:SetText(record.buyout_price > 0 and ('Buy for ' .. plain_money(record.buyout_price)) or 'Buy')
+        style_button(primary_button, ACCENT, ACCENT_TEXT, can_buy and not held())
+    end
     fit_width(primary_button, 130)
 
-    if can_bid_item() then
+    if item_confirm then
+        -- Cancel takes the Bid button's place while Confirm is shown
+        bid_button:Hide()
+    elseif can_bid_item() then
         bid_button:Show()
         bid_button:SetText('Bid ' .. plain_money(record.bid_price))
         fit_width(bid_button, 90)
@@ -418,21 +507,47 @@ local function show_common(params)
 end
 
 -- params: item_id, name, texture, quality, max_stack, tiers() (the tiers the player can buy,
--- cheapest first), on_success(n), on_refresh()
+-- cheapest first), on_success(n), on_refresh(), whole_deal (start at all units offered, up to a stack),
+-- start_quantity (0.9.1 Shopping List: start at exact quantity needed, capped by available),
+-- note ({line1, line2, color} shown while idle), keep_message (keep fresh bought banner on auto-advance)
 function M.show_commodity(params)
     if mode == COMMODITY and current and current.item_id == params.item_id then
-        -- same item (e.g. the table refreshed after a purchase): keep the quantity and any message
-        current.tiers, current.on_success, current.on_refresh = params.tiers, params.on_success, params.on_refresh
+        -- same item (e.g. the table refreshed after a purchase): keep the quantity and any message,
+        -- unless a caller (Shopping List craft count change) explicitly requests a new start_quantity
+        current.tiers, current.on_success, current.on_refresh, current.note = params.tiers, params.on_success, params.on_refresh, params.note
         current.tier_list = params.tiers()
+        if params.start_quantity and state == IDLE then
+            local cap = available()
+            local start = cap > 0 and max(1, min(params.start_quantity, cap)) or max(1, params.start_quantity)
+            current.quantity = start
+            other_input:SetText(tostring(start))
+            other_input.overlay:SetText(other_input.formatter(other_input:GetText()))
+        end
+        update()
         return
     end
     reset()
-    message = nil
+    if not params.keep_message then
+        message = nil
+    end
     mode = COMMODITY
     current = params
     current.tier_list = params.tiers()
     current.quantities = quantities(params.max_stack)
-    local start = max(1, min(params.max_stack or 1, available()))
+    local last_chip = chips[max(1, min(#chips, #current.quantities))]
+    other_input:ClearAllPoints()
+    other_input:SetPoint('LEFT', last_chip, 'RIGHT', 6, 0)
+    -- 1 by default (0.8.2.2, FB-050), or full stack when Settings > Buying > Default quantity is
+    -- set to 'stack' (0.9 build 4, FB-066, user_ivpyccljovcjne72). The Sniper always starts at the
+    -- deal's own units (params.whole_deal), up to a stack; Shopping List passes start_quantity.
+    local start
+    if params.start_quantity then
+        local cap = available()
+        start = cap > 0 and max(1, min(params.start_quantity, cap)) or max(1, params.start_quantity)
+    else
+        local want_stack = params.whole_deal or (aux.account_data and aux.account_data.buy_default == 'stack')
+        start = want_stack and max(1, min(params.max_stack or 1, available())) or 1
+    end
     current.quantity = start
     other_input:Show()
     other_input:SetText(tostring(start))
@@ -442,13 +557,17 @@ function M.show_commodity(params)
     update()
 end
 
--- params: record, name, texture, quality, own, busy(), on_buy(), on_bid()
+-- params: record, name, texture, quality, own, busy(), on_buy(), on_bid(), note, keep_message
 function M.show_item(params)
     if mode == COMMODITY then
         reset()
     end
     if not (mode == ITEM and current and current.record == params.record) then
-        message = nil
+        item_confirm = nil
+        -- "Bought ..." stays when the next auction of the same item is selected after a purchase
+        if not params.keep_message and not (message_item and message_item == params.name) then
+            message = nil
+        end
     end
     mode = ITEM
     current = params
@@ -477,7 +596,20 @@ function M.clear()
     line1:SetText('Select a row to buy it')
     line2:Show()
     line2:SetTextColor(aux.color.label.enabled())
-    line2:SetText('Gear is bought one at a time. Trade goods are bought cheapest first, in the amount you pick.')
+    line2:SetText('Gear: one at a time. Trade goods: cheapest first.')
+end
+
+-- 0.9: clear selection and buttons while keeping a fresh bought/status message visible (used when
+-- Sniper auto-deselects a bought deal so rounds can resume without wiping "Bought ...").
+function M.clear_keeping_message()
+    local saved, saved_color = message, message_color
+    local keep = saved and GetTime() < message_until
+    clear()
+    if keep then
+        line1:SetText(saved[1] or '')
+        line2:SetText(saved[2] or '')
+        line2:SetTextColor((saved_color or aux.color.label.enabled)())
+    end
 end
 
 -- auxForever: a note while there is nothing to buy yet, e.g. while an item's auctions are read
@@ -492,6 +624,14 @@ function M.busy()
     return state ~= IDLE
 end
 
+-- buys the selected auction at the price on the button; the tab says when it went through
+local function buy_item()
+    local name, price = current.name, current.record.buyout_price
+    current.on_buy(function()
+        bought_message('Bought 1 × ' .. name .. ' for ' .. money.to_string(price, true), 'On the way to your mailbox', name)
+    end)
+end
+
 -- whether the button shows what a click would do now (see `shown`, at the top)
 local function shows_quantity()
     local n = quantity()
@@ -502,9 +642,26 @@ function M.primary_click()
     if mode == COMMODITY then
         if state == IDLE and shows_quantity() then
             request_quote()
+        elseif state == QUOTED and current.quote_total <= GetMoney() and shown.quote == current.quote_total
+                and shown.quantity == current.quote_quantity then
+            -- the Confirm click (Confirm before buying on): only the price the button showed
+            state = BUYING
+            t0 = GetTime()
+            C_AuctionHouse.ConfirmCommoditiesPurchase(current.item_id, current.quote_quantity)
         end
     elseif mode == ITEM and can_buy_item() and shown.record == current.record and shown.buyout == current.record.buyout_price then
-        current.on_buy()
+        if item_confirm then
+            if shown.confirm then
+                item_confirm = nil
+                buy_item()
+            end
+        elseif not held() and not shown.confirm then
+            if confirm_wanted() then
+                item_confirm = {record = current.record, price = current.record.buyout_price}
+            else
+                buy_item()
+            end
+        end
     end
     update()
 end
@@ -515,6 +672,77 @@ function M.bid_click()
         current.on_bid()
     end
     update()
+end
+
+function M.cancel_click()
+    if cancel_button and cancel_button:IsShown() and cancel_button:IsEnabled() then
+        reset({'Cancelled', 'Nothing was bought'}, aux.color.label.enabled)
+        update()
+        return true
+    end
+    return false
+end
+
+-- 0.9 (FB-063, khorrs): keybinds registered in auxForever/Bindings.xml (Options > Keybindings >
+-- auxForever). Acts on whichever buy bar (Search or Sniper) is visible while aux is open, ignores
+-- presses while typing in an edit box, and keeps Buy and Confirm separate so mashing Buy never
+-- accidentally confirms when "Confirm before buying" is on.
+_G.BINDING_HEADER_AUXFOREVER = 'WildAuctions'
+_G.BINDING_NAME_AUXFOREVER_BUY = 'Buy'
+_G.BINDING_NAME_AUXFOREVER_CONFIRM = 'Confirm purchase'
+_G.BINDING_NAME_AUXFOREVER_CANCEL = 'Cancel / decline purchase'
+_G.BINDING_NAME_AUXFOREVER_BUY_OR_CONFIRM = 'Buy or confirm'
+
+local function binding_bar_active()
+    if not (aux.frame and aux.frame:IsShown() and bar and bar:IsVisible()) then
+        return false
+    end
+    local p = bar:GetParent()
+    while p and p ~= aux.frame do
+        if p.IsShown and not p:IsShown() then
+            return false
+        end
+        p = p.GetParent and p:GetParent()
+    end
+    if GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus() then
+        return false
+    end
+    return true
+end
+
+function M.run_binding(action)
+    if not binding_bar_active() then
+        return false
+    end
+    if action == 'cancel' then
+        return cancel_click()
+    end
+    if not (primary_button and primary_button:IsShown() and primary_button:IsEnabled()) then
+        return false
+    end
+    local in_confirm = (mode == COMMODITY and state == QUOTED) or (mode == ITEM and item_confirm ~= nil)
+    if action == 'buy' then
+        if in_confirm then
+            return false
+        end
+        if (mode == COMMODITY and state == IDLE) or (mode == ITEM and not item_confirm) then
+            primary_click()
+            return true
+        end
+    elseif action == 'confirm' then
+        if in_confirm then
+            primary_click()
+            return true
+        end
+    elseif action == 'buy_or_confirm' then
+        primary_click()
+        return true
+    end
+    return false
+end
+
+_G.AuxForever_RunBinding = function(action)
+    return run_binding(action)
 end
 
 function M.primary_label()
@@ -570,7 +798,10 @@ function M.create(parent)
         if mode == NONE or GetTime() < next_update then return end
         next_update = GetTime() + .1
         -- a quote only lasts a short time; a lost server answer must not leave the bar stuck
-        if mode == COMMODITY and state == QUOTING and GetTime() - t0 > 10 then
+        if mode == COMMODITY and state == QUOTED and C_AuctionHouse.GetQuoteDurationRemaining() == 0 then
+            -- the server's price only holds for a short time (Confirm before buying on)
+            reset({'The price quote expired', 'Nothing was bought'}, aux.color.red)
+        elseif mode == COMMODITY and state == QUOTING and GetTime() - t0 > 10 then
             reset({'No answer from the auction house', 'Nothing was bought'}, aux.color.red)
         elseif mode == COMMODITY and state == BUYING and GetTime() - t0 > 10 then
             -- the purchase was confirmed and may still go through on a slow server: saying nothing
@@ -620,7 +851,7 @@ function M.create(parent)
         highlight:SetAllPoints()
         highlight:SetColorTexture(1, 1, 1, .06)
         chip:SetScript('OnClick', function()
-            if current and current.quantities and current.quantities[i] then
+            if state == IDLE and current and current.quantities and current.quantities[i] then
                 set_quantity(current.quantities[i])
                 other_input:SetText(tostring(current.quantities[i]))
                 other_input.overlay:SetText(other_input.formatter(other_input:GetText()))
@@ -663,15 +894,19 @@ function M.create(parent)
     other_input.formatter = function(text)
         return text == '' and aux.color.label.enabled'type' or text
     end
-    M.other_input, M.chips = other_input, chips
+    M.other_input, M.chips, M.sub_label = other_input, chips, sub_label
     other_input.change = function(self)
         if state == IDLE and self:GetText() ~= '' then
             set_quantity(self:GetNumber())
             update()
         end
     end
-    -- Enter buys, as the button does
-    other_input.enter = function() primary_click() end
+    -- Enter buys, as the button does (unless the player cleared the box while idle)
+    other_input.enter = function()
+        if state ~= IDLE or other_input:GetText() ~= '' then
+            primary_click()
+        end
+    end
     other_input.escape = function()
         if state ~= IDLE then
             reset({'Cancelled', 'Nothing was bought'}, aux.color.label.enabled)

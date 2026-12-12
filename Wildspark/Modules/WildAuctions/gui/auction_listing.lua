@@ -164,14 +164,15 @@ end
 function M.item_level_column()
     return {
         title = 'iLvl',
+        dynamic_slots = true,
         width = .03,
         align = 'CENTER',
         fill = function(cell, record)
-            local item_level = record.item_level or ''
-            cell.text:SetText(record.deal_gone and aux.color.label.disabled(item_level) or item_level)
+            local val = record.item_level or record.bag_slots or ''
+            cell.text:SetText(record.deal_gone and aux.color.label.disabled(val) or val)
         end,
         cmp = function(record_a, record_b, desc)
-            return sort_util.compare(record_a.item_level or 0, record_b.item_level or 0, desc)
+            return sort_util.compare(record_a.item_level or record_a.bag_slots or 0, record_b.item_level or record_b.bag_slots or 0, desc)
         end,
     }
 end
@@ -552,26 +553,32 @@ local methods = {
         local rt = self:GetParent().row.rt
         local row = self:GetParent().row
         if row.record then
-	        GameTooltip:SetOwner(self, 'ANCHOR_RIGHT')
-            local key = row.record.browse_key
-            -- 0.8.2.1 build 7 (FB-045, karrier_user_slouyac50poxg707: "of shadow protection" and
-            -- "of healing" without their stat): a fast row has no link of its own. As Blizzard's
-            -- item display does (Code, Blizzard_AuctionHouseSharedTemplates.lua, branch forever), a
-            -- real link of one of the item key's auctions comes first when the game has one, then
-            -- the item key, which shows the suffix of most endings
-            local sample = key and C_AuctionHouse.GetItemKeySampleLink and C_AuctionHouse.GetItemKeySampleLink(key)
-            if type(sample) == 'string' and sample ~= '' then
-                GameTooltip:SetHyperlink(sample)
-            elseif key and GameTooltip.SetItemKey then
-                -- auxForever: a fast mode row has no link of its own; this shows its suffix too
-                GameTooltip:SetItemKey(key.itemID, key.itemLevel or 0, key.itemSuffix or 0, row.record.requirement or 0)
-            else
-                GameTooltip:SetHyperlink(row.record.link)
-            end
-            GameTooltip_ShowCompareItem()
-            gui.add_click_hint(GameTooltip, rt:ClickHint(row))
+            GameTooltip:SetOwner(self, 'ANCHOR_RIGHT')
+            rt:ItemTooltip(row)
             GameTooltip:Show()
+            GameTooltip_ShowCompareItem()
         end
+    end,
+
+    -- auxForever (PR #41, nokkty): the row's item and its click hint in GameTooltip, which the
+    -- caller owns, places and shows (the icon hover above, the gamepad focus in gamepad.lua)
+    ItemTooltip = function(self, row)
+        local key = row.record.browse_key
+        -- 0.8.2.1 build 7 (FB-045, karrier_user_slouyac50poxg707: "of shadow protection" and
+        -- "of healing" without their stat): a fast row has no link of its own. As Blizzard's
+        -- item display does (Code, Blizzard_AuctionHouseSharedTemplates.lua, branch forever), a
+        -- real link of one of the item key's auctions comes first when the game has one, then
+        -- the item key, which shows the suffix of most endings
+        local sample = key and C_AuctionHouse.GetItemKeySampleLink and C_AuctionHouse.GetItemKeySampleLink(key)
+        if type(sample) == 'string' and sample ~= '' then
+            GameTooltip:SetHyperlink(sample)
+        elseif key and GameTooltip.SetItemKey then
+            -- auxForever: a fast mode row has no link of its own; this shows its suffix too
+            GameTooltip:SetItemKey(key.itemID, key.itemLevel or 0, key.itemSuffix or 0, row.record.requirement or 0)
+        else
+            GameTooltip:SetHyperlink(row.record.link)
+        end
+        gui.add_click_hint(GameTooltip, self:ClickHint(row))
     end,
 
     -- auxForever (0.5, docs/clicks.md): the clicks of a row, for the gray line at the bottom of its
@@ -682,8 +689,12 @@ local methods = {
             record.price_group, record.group_sellers, record.group_count = row_group(record), nil, nil
         end
         -- within one price, the auction kept for the row is the one with the lowest starting bid, by
-        -- value (review H-004, finding 3: compared as text, "1200" came before "200")
+        -- value (review H-004, finding 3: compared as text, "1200" came before "200").
+        -- 0.9: sort by group(record) first so bid-only auctions (whose price_group is search_signature)
+        -- stay adjacent to buyout auctions of the same gear ending instead of splitting into two rows.
         sort(records, function(a, b)
+            local ga, gb = group(a), group(b)
+            if ga ~= gb then return ga < gb end
             if a.price_group ~= b.price_group then return a.price_group < b.price_group end
             if (a.bid_price or 0) ~= (b.bid_price or 0) then return (a.bid_price or 0) < (b.bid_price or 0) end
             return a.search_signature < b.search_signature or a.search_signature == b.search_signature and tostring(a) < tostring(b)
@@ -787,13 +798,28 @@ local methods = {
 
 	    -- auxForever: trade goods cannot be bid on, so the Bid column hides when every row is one
 	    local all_commodities = #records > 0
+	    local has_container, has_ilvl = false, false
 	    for _, record in ipairs(records) do
 	        if not (record.commodity or record.is_commodity) then
 	            all_commodities = false
-	            break
+	        end
+	        if record.is_container or record.bag_slots then
+	            has_container = true
+	        end
+	        if record.item_level ~= nil then
+	            has_ilvl = true
 	        end
 	    end
 	    self.hide_bid = all_commodities
+	    for _, cell in pairs(self.headCells) do
+	        if cell.info and cell.info.dynamic_slots then
+	            local title = (has_container and not has_ilvl) and 'Slots' or 'iLvl'
+	            if cell.current_title ~= title then
+	                cell.current_title = title
+	                cell:SetText(title)
+	            end
+	        end
+	    end
     end,
 
     UpdateRows = function(self)
@@ -955,6 +981,15 @@ local methods = {
 
         if not silent and self.handlers.OnSelectionChanged then
             self.handlers.OnSelectionChanged(self, selectedData or nil)
+        end
+        if selectedData and selectedData.record then
+            local key = selectedData.record.price_key or selectedData.record.item_key
+            if key then
+                local hf = require 'aux.gui.history_frame'
+                if hf and hf.on_ah_selection then
+                    hf.on_ah_selection(key)
+                end
+            end
         end
     end,
 
@@ -1238,7 +1273,7 @@ function M.new(parent, row_height, columns)
         gui.add_sheen(cell, .26)
         gui.add_highlight(cell, 0)
         local arrow = cell:CreateTexture(nil, 'OVERLAY')
-        arrow:SetTexture([[Interface\AddOns\auxForever\textures\chevron.tga]])
+        arrow:SetTexture([[Interface\AddOns\WildSpark\Modules\WildAuctions\textures\chevron.tga]])
         arrow:SetSize(9, 9)
         gui.vertex_color(arrow, aux.color.accent.background)
         arrow:Hide()

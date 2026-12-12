@@ -1,5 +1,39 @@
 # Changelog
 
+## 3.7.0
+
+- Changed: Player class is back to nine checkboxes, in their own section, Find players by class. Players liked them better than the dropdown.
+- New: "Enable advanced messaging", the last row of the Whispers section in LFG Forever's settings, off by default. Turn it on to show the two boxes under Playstyle and Languages on the Filters tab; text you type there is added to the end of your Ask to Join and Invite whispers, as before.
+- Changed: the two "Add to ... whisper" boxes on the Filters tab are now hidden until you turn on Enable advanced messaging, and nothing is added to your whispers while it is off. Turning it off empties both boxes.
+- New: "Dungeon distance" in the Filters tab's Find players section, under Player level range. Pick "Near the dungeon", "Within 3 zones" or "Same continent" to show only players that close to the dungeon's entrance, counted in zones along land borders. The dungeon is the one you listed for, else the activities you ticked, else the one each player listed for. A capital counts as its zone (Orgrimmar as Durotar), and a player inside a dungeon counts as at its entrance. Players whose location is unknown stay shown, and groups are not affected. "Anywhere", the default, shows everyone.
+- Changed: the full LFG Forever window opens taller again (it was 610), so the class section and Dungeon distance fit: 692 tall, or 728 with Enable advanced messaging on. Compact mode can still be made as short as 610. A window you made taller keeps its size.
+- Changed: %dungeon_en% now knows Hyjal Summit and The Barrow Deeps.
+
+## 3.6.0
+
+- New: "Hide this player" and "Hide this group", the last entry of the right-click menu in the LFG list. Click it and that player or group leaves the list at once and stays out of every search, in every category, until your next /reload or logout. A player is hidden by name, so they stay hidden when they list again, but a group they lead still shows. A group stays hidden even if its leader changes, but a new group by the same leader still shows. Your own listing is never hidden.
+- New: "View character armory" in the right-click menu of the LFG list, the Whispers tab and the Player ratings tab, right before Rate a player. It opens a popup with a link to that player's page on Blizzard's armory site, selected and ready to copy with Ctrl+C, so you can paste it into your browser. For a group in the LFG list it links the group's leader.
+- Changed: the right-click menu in the LFG list no longer has "Report Group". "Report Advertisement" is now its only report entry, in groups and players alike, and also while a boss fight hides the leader's name.
+- Changed: while the Raid manager is ON, the + button's invite whisper ends with your loot rules only. The text in the Filters tab's "Add to Invite whisper" box is no longer added to it then, even with no loot rule ticked; it is added again once the Raid manager is OFF. The "Add to Ask to Join whisper" box works as before.
+- New: "Armory region", under Miscellaneous in LFG Forever's settings, right after Enable chat messages: which armory the link goes to. Auto, the default, uses your game's region; pick Americas, Europe, Korea or Taiwan if Auto gets it wrong.
+
+## 3.5.0
+
+- Changed: in the Filters tab's "Find players" section, Player class and Player level range have swapped places. Player class now sits right under the role boxes, and Player level range under it. Both work as before.
+
+## 3.4.0
+
+- Changed: in the Filters tab's "Find groups by role" section, the two class dropdowns have swapped places. "Has class" (it said "Show groups with...") now sits right after Has healer, and "No groups with..." is under it. Both work as before, and their tooltips are unchanged.
+- Changed: the Raid manager tab no longer says it is an experimental feature.
+- Changed: in the Filters tab, the nine class boxes of "Find players by class" are now one "Player class" dropdown, right under Player level range, in the section now called "Find players". It works like the group class dropdowns: Select all and Unselect all at the top, then each class. It says "All" while every class is picked, "Only Mage or Warlock" for up to three classes, "No Mage" for all but up to three, and "4 selected" in between; its tooltip names the classes. Your saved filters and My filters keep their classes.
+- Changed: the Filters tab's "Find groups by role" section is now called "Find groups", like "Find players" under it.
+- Changed: in LFG Forever's settings, Whisper log size and the two auto-whispers with their messages now sit under a "Whispers" header at the top of the page, like Search and Raid manager below them. Nothing else about them changed.
+- Changed: in LFG Forever's settings, the player ratings rows have a section of their own, "Player ratings", right after Raid manager: the on/off checkbox, now called "Enable player ratings", then "Ask for a note when rating" and "Player ratings and notes". They are no longer under Miscellaneous. Your choices are kept.
+- New: "Player ratings and notes", in LFG Forever's settings, the last row of the new Player ratings section. Its Reset button asks "Delete all player ratings and notes?" and says how many of each you have; Okay deletes every rating and every note you gave to other players, for all your characters, and says so in chat. Cancel keeps them. It can't be undone. The settings page's Defaults button still keeps your ratings and notes.
+- Changed: the LFG Forever window can now be made shorter: it opens 610 tall (it was 692) and can be dragged down to that, in the full window and in Compact mode. The Filters tab still fits, with room for more. A window you made bigger keeps its size.
+- New: "Rate a player" at the end of the right-click menu in the LFG list, the Whispers tab and the Player ratings tab, in place of "Set Note". It opens one popup with the player's three rating stars and your note about them: click a star to pick a rating, write a note if you like, and press Okay to save both. Cancel saves nothing. For a group in the LFG list it rates the group's leader. A star clicked on the Player ratings tab still saves at once, and with "Ask for a note when rating" on, the same popup then opens with that rating already lit.
+- Changed: the LFG list now moves a player as soon as you rate them, clear their rating, reset all ratings or switch player ratings on or off, without a new search. A player you give 1 star drops to the bottom at once. Collapsed lists stay collapsed, and the list keeps its scroll.
+
 ## 2.12.0
 
 - New: "Enable chat messages", under Miscellaneous in LFG Forever's settings, right after Show minimap button. On by default; untick it and LFG Forever writes nothing in your chat, not even the load message. Whispers, Auto-respond replies and loot rules you send to other players are still sent.

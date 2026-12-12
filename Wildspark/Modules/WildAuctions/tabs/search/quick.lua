@@ -10,7 +10,7 @@ local gui = require 'aux.gui'
 -- item's icon, the cheapest price the last search found and when. One click searches again; the
 -- pin on a row pins or unpins it.
 
-local TEXTURES = [[Interface\AddOns\auxForever\textures\]]
+local TEXTURES = [[Interface\AddOns\WildSpark\Modules\WildAuctions\textures\]]
 local MENU_WIDTH = 380
 local ROW_HEIGHT = 36
 local MAX_PINNED_ROWS = 5

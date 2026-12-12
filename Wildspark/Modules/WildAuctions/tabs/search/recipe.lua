@@ -221,13 +221,13 @@ end
 function M.recipe_usual_cost(parts)
     local total, missing, rows = 0, 0, {}
     for _, part in ipairs(parts.reagents) do
-        local usual, age = history.latest(part.item_id .. ':0')
+        local usual, age, age_seconds = history.latest(part.item_id .. ':0')
         local vendor, limited = info.merchant_buy_info(part.item_id)
         local row = {item_id = part.item_id, count = part.count}
         if vendor and not limited and (not usual or vendor <= usual) then
             row.cost, row.source = ceil(vendor) * part.count, 'vendor'
         elseif usual then
-            row.cost, row.source, row.age = ceil(usual) * part.count, 'latest', age
+            row.cost, row.source, row.age, row.age_seconds = ceil(usual) * part.count, 'latest', age, age_seconds
             row.latest = usual
         end
         if row.cost then
@@ -248,10 +248,10 @@ end
 function M.recipe_sale(parts)
     local output = parts.output
     if not output then return end
-    local price, age = history.latest(output.item_id .. ':0')
+    local price, age, age_seconds = history.latest(output.item_id .. ':0')
     if not price then return end
     local gross = ceil(price) * output.count
-    return floor(gross * (1 - AUCTION_CUT)), gross, age
+    return floor(gross * (1 - AUCTION_CUT)), gross, age, age_seconds
 end
 
 -- "Profit" and "7s 6c" in green, or "Loss" and "1s 10c" in red; "at most" / "at least" when a
@@ -307,7 +307,7 @@ end
 function M.recipe_cost_tooltip(tooltip, parts)
     local total, missing, rows = recipe_usual_cost(parts)
     tooltip:AddLine('Materials for 1 craft', 1, 1, 1)
-    tooltip:AddLine('Prices from your latest scans', aux.color.label.enabled())
+    tooltip:AddLine('From your latest scans', aux.color.label.enabled())
     for _, row in ipairs(rows) do
         local item_info = info.item(row.item_id)
         if not item_info then info.request_item(row.item_id) end
@@ -316,10 +316,17 @@ function M.recipe_cost_tooltip(tooltip, parts)
         if not row.cost then
             right = aux.color.label.disabled('no price yet')
         else
-            local source = row.source == 'vendor' and 'vendor' or ('seen ' .. (history.age_text(row.age) or '?'))
-            local dim = row.source == 'latest' and row.age and row.age >= history.OLD_DAYS
+            -- 0.9 build 3 (Tyler): put source/age and % in front of costs so all prices line up on the right.
+            -- 0.10.0.1: AH scan ages use granular minutes/hours/days and 5-tier freshness colors; vendor stays gray.
+            local tag
+            if row.source == 'vendor' then
+                tag = aux.color.label.enabled('vendor')
+            else
+                local age_str = history.short_age_text(row.age, row.age_seconds)
+                tag = age_str and history.age_color(row.age, row.age_seconds)(age_str) or aux.color.label.enabled('?')
+            end
             local share = row.source == 'latest' and share_of_usual(row.latest, row.item_id .. ':0') or ''
-            right = money.to_string(row.cost, true) .. share .. '  ' .. (dim and aux.color.label.disabled or aux.color.label.enabled)(source)
+            right = tag .. share .. '  ' .. money.to_string(row.cost, true)
         end
         -- white on both sides, like aux's tables: the game's default right color is gold, which
         -- colored every price (Tyler, build 2)
@@ -338,18 +345,19 @@ function M.recipe_cost_tooltip(tooltip, parts)
         local item_info = info.item(output.item_id)
         if not item_info then info.request_item(output.item_id) end
         local name = (item_info and item_info.name or ('item ' .. output.item_id)) .. (output.count > 1 and (' ×' .. output.count) or '')
-        local net, gross, age = recipe_sale(parts)
+        local net, gross, age, age_seconds = recipe_sale(parts)
         local r, g, b = aux.color.label.enabled()
         tooltip:AddLine(' ')
         if not net then
-            tooltip:AddDoubleLine(name .. ' sells for', aux.color.label.disabled('no price yet'), 1, 1, 1, 1, 1, 1)
+            tooltip:AddDoubleLine(name, aux.color.label.disabled('no price yet'), 1, 1, 1, 1, 1, 1)
             tooltip:AddLine('Search for it at the auction house to learn its price.', r, g, b)
             return
         end
-        local dim = age and age >= history.OLD_DAYS
+        local age_str = history.short_age_text(age, age_seconds)
+        local tag = age_str and history.age_color(age, age_seconds)(age_str) or aux.color.label.enabled('?')
         local share = share_of_usual(gross / output.count, output.item_id .. ':0')
-        tooltip:AddDoubleLine(name .. ' sells for', money.to_string(gross, true) .. share .. '  ' .. (dim and aux.color.label.disabled or aux.color.label.enabled)('seen ' .. (history.age_text(age) or '?')), 1, 1, 1, 1, 1, 1)
-        tooltip:AddDoubleLine('After the ' .. AUCTION_CUT * 100 .. '% auction house cut', money.to_string(net, true), r, g, b, 1, 1, 1)
+        tooltip:AddDoubleLine(name, tag .. share .. '  ' .. money.to_string(gross, true), 1, 1, 1, 1, 1, 1)
+        tooltip:AddDoubleLine('After ' .. AUCTION_CUT * 100 .. '% AH cut', money.to_string(net, true), r, g, b, 1, 1, 1)
         local label, amount = profit_parts(parts, total, missing)
         tooltip:AddDoubleLine(label, amount, 1, 1, 1, 1, 1, 1)
     end
@@ -361,6 +369,15 @@ do
     local line, line_parts
 
     local function update_line(form)
+        -- 0.9 (FB-061, LLanwrst): allow hiding the Materials / profit line without affecting Search in aux
+        if aux.account_data and aux.account_data.crafting_cost == false then
+            line_parts = nil
+            if line then
+                line:Hide()
+                if GameTooltip:IsOwned(line) then GameTooltip:Hide() end
+            end
+            return
+        end
         local recipe = form.GetRecipeInfo and form:GetRecipeInfo()
         line_parts = recipe and recipe.recipeID and recipe_parts(recipe.recipeID)
         local reagents = type(form.Reagents) == 'table' and form.Reagents
@@ -377,6 +394,18 @@ do
     end
 
     M.update_cost_line = update_line
+
+    function M.refresh_cost_line()
+        if not line then return end
+        local form = ProfessionsFrame and ProfessionsFrame.CraftingPage and ProfessionsFrame.CraftingPage.SchematicForm
+        if aux.account_data and aux.account_data.crafting_cost == false then
+            line_parts = nil
+            line:Hide()
+            if GameTooltip:IsOwned(line) then GameTooltip:Hide() end
+        elseif type(form) == 'table' and form:IsShown() then
+            update_line(form)
+        end
+    end
 
     function M.create_cost_line()
         local form = ProfessionsFrame and ProfessionsFrame.CraftingPage and ProfessionsFrame.CraftingPage.SchematicForm

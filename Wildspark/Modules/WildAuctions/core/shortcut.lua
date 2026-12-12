@@ -1,3 +1,4 @@
+-- WildSpark: the module switch. Bag click shortcuts work only while WildAuctions is enabled.
 local function wild_auctions_enabled()
     return not (_G.WildAuctions and _G.WildAuctions.IsEnabled and not _G.WildAuctions.IsEnabled())
 end
@@ -31,6 +32,9 @@ function M.use_item(item_id, suffix_id, _, _, name)
 end
 
 function M.on_modified_click(item_link)
+    if not wild_auctions_enabled() then
+        return
+    end
     if not item_link or not aux.frame:IsShown() then
         return
     end
@@ -85,6 +89,14 @@ function M.on_post_item(item_location)
             AuctionHouseFrame:ClearPostItem()
         elseif C_Item.UnlockItem then
             C_Item.UnlockItem(item_location)
+        end
+        -- 0.9 (FB-062, rokstar8872, deep_structure): optional default-AH habit where right-clicking
+        -- a bag item always switches to Post and loads it (Shift-click and Alt-click stay tab-aware).
+        if aux.account_data and aux.account_data.right_click_post then
+            local post_tab = aux.tab_index_by_name and aux.tab_index_by_name('Post')
+            if post_tab then
+                aux.set_tab(post_tab)
+            end
         end
         use_item(info.parse_link(link))
     end

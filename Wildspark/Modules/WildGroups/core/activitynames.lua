@@ -25,6 +25,12 @@
 -- or a returning dungeon needs no new dump. An ID the Group Finder never
 -- offers is never looked up.
 --
+-- ADDED BY HAND, after the dump: Hyjal Summit (1987) and The Barrow Deeps
+-- (1988), two raids Forever opened later, printed by the author's English
+-- client in the Dungeon distance probe (P2,
+-- .claude/rules/dungeon-distance-filter.md). The probe printed full names
+-- only, so these are the full names.
+--
 -- WHEN FOREVER ADDS A DUNGEON, this file goes stale for it: the whisper then
 -- sends that one in the client's language until the table is dumped again.
 -- How: .claude/rules/dungeon-en-placeholder.md, *Refreshing the table*.
@@ -92,4 +98,6 @@ LFGF.ENGLISH_ACTIVITY_NAMES = {
 	[1614] = "Ahn'Qiraj Temple",
 	[1615] = "Ahn'Qiraj Ruins",
 	[1710] = "Scarlet Enclave",
+	[1987] = "Hyjal Summit",
+	[1988] = "The Barrow Deeps",
 }

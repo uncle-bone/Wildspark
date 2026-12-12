@@ -10,6 +10,12 @@ Install the single `WildSpark` folder from the ZIP into `Interface/AddOns`. Wild
 
 WildMaps enlarges the current minimap in place and restores its original size, position, shape, tracking and zoom when closed. The separate dungeon atlas has been removed from the active package.
 
+## What's new in 2.2.82
+- Update WildGroups to upstream LFG Forever 3.7.0: dungeon distance filter, players-by-class filter, shared rating stars, and the newer raid manager and settings.
+- Update WildAuctions to upstream auxForever 0.10.1, with the new Ledger and 30-day price history window.
+- Update WildRolls to upstream ForeverLootRollMover 1.3.11.
+- Package checks passed; live in-game behavior was not tested.
+
 ## What's new in 2.2.78
 - Refresh WildInfo with QuestDB 0.2.1, QuestieDB Forever 1.1.10, QuestDropRates 1.4.10 rates (764 items / 1,469 creature records), and Everloot crowd data (2,241 NPC/item rates, snapshot 2026-12-03).
 - New quest and spawn records add quest content and locations; respawn-duration estimates remain Classic references and are not verified for WoW Forever.

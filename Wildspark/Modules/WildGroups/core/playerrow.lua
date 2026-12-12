@@ -393,8 +393,8 @@ local menuModifierRegistered = false
 ---
 --- ENTRIES OF A LIST'S OWN: addEntries, when given, is called with the menu's
 --- root description after Blizzard has built it, and may append to it (the
---- Player ratings tab's Set Note). Appended, because Menu.ModifyMenu runs after
---- Blizzard's generator (Menu.lua:2751-2764), so they come last.
+--- Player ratings tab's Rate a player). Appended, because Menu.ModifyMenu
+--- runs after Blizzard's generator (Menu.lua:2751-2764), so they come last.
 ---
 --- TAINT, stated rather than hidden: the menu is built in our tainted stack,
 --- as core/listpanel.lua's copy of Blizzard's search-entry menu is. The one
@@ -439,9 +439,9 @@ end
 --- words, its place and its CanShow (not shown for yourself or a Battle.net
 --- account, UnitPopupSharedButtonMixins.lua:1529-1536), and opens our popup
 --- (LFGF.ShowCopyCharacterName, core/main.lua) with the name in a box, for the
---- player's own Ctrl+C. The popup is the same kind Set Note opens from this
---- menu, and nothing new is written on Blizzard's side: the description was
---- built in our call, and the entry was greyed out the same way before
+--- player's own Ctrl+C. The popup is the same kind Rate a player opens from
+--- this menu, and nothing new is written on Blizzard's side: the description
+--- was built in our call, and the entry was greyed out the same way before
 --- (SetEnabled, :830).
 ---
 --- THE NAME IS THE ONE THE LIST HANDED OVER (MENU_FULL_NAME), not

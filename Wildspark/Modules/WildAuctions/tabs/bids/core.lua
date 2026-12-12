@@ -50,9 +50,10 @@ function place_bid(buyout)
     if not amount or amount <= 0 then
         return
     end
+    local meta = buyout and {item_key = record.price_key or record.item_key, quantity = record.count or 1} or nil
     aux.place_bid(record.auction_id, amount, function()
         aux.query_bids()
-    end)
+    end, nil, meta)
 end
 
 -- auxForever: the list follows the game's events; a slow refresh keeps time left current. aux used

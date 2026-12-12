@@ -38,7 +38,13 @@ do
 				characters[k] = nil
 			end
 		end
-		characters[UnitName'player'] = now
+		local full_name, first_name = aux.player_name()
+		if full_name ~= '' then
+			characters[full_name] = now
+		end
+		if first_name ~= '' and first_name ~= full_name then
+			characters[first_name] = now
+		end
 	end
 	function aux.event.AUX_LOADED()
 		update_characters()

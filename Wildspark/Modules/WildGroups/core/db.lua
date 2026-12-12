@@ -76,6 +76,13 @@ LFGF.SAVED_KEYS = {
 	-- (.claude/rules/dungeon-en-placeholder.md).
 	{ key = "inviteMessage", scope = CHARACTER, variable = "LFGFOREVER_INVITE_MESSAGE",
 		type = "string", default = "Hey! Want to join %dungeon_en%?" },
+	-- ENABLE ADVANCED MESSAGING: shows the Filters tab's two Add to whispers
+	-- boxes, under Playstyle and Languages, and lets their text reach the Ask
+	-- to Join and Invite whispers (LFGF.AdvancedMessaging, core/main.lua).
+	-- Off by default, account-wide, by the author's decisions.
+	-- .claude/rules/whisper-addition.md
+	{ key = "advancedMessaging", scope = ACCOUNT, variable = "LFGFOREVER_ADVANCED_MESSAGING",
+		type = "boolean", default = false },
 
 	-- SHOW ALL LEVEL ACTIVITIES: when on, the filter panel offers and searches
 	-- every activity, not only those whose suggested level range holds the
@@ -127,6 +134,13 @@ LFGF.SAVED_KEYS = {
 	-- author's decisions. .claude/rules/enable-chat-messages.md
 	{ key = "showChatMessages", scope = ACCOUNT, variable = "LFGFOREVER_SHOW_CHAT_MESSAGES",
 		type = "boolean", default = true },
+	-- ARMORY REGION: which of Blizzard's armories View character armory links
+	-- to, "auto" (the game's own region) or one of us / eu / kr / tw, saved by
+	-- name (LFGF.ARMORY_REGIONS, LFGF.ArmoryRegion, core/main.lua). Auto by
+	-- default, account-wide, by the author's decisions.
+	-- .claude/rules/armory-link.md
+	{ key = "armoryRegion", scope = ACCOUNT, variable = "LFGFOREVER_ARMORY_REGION",
+		type = "string", default = "auto" },
 	-- PLAYER RATINGS: the window's third tab, listing Blizzard's Recent Allies
 	-- with one to three stars each (core/playerratings.lua), the marks in the
 	-- lists, the rating order, the "Do you want to rate them?" chat line and

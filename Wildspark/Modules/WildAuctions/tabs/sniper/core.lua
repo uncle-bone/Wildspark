@@ -6,6 +6,7 @@ local money = require 'aux.util.money'
 local scan = require 'aux.core.scan'
 local history = require 'aux.core.history'
 local buy_bar = require 'aux.gui.buy_bar'
+local filter_util = require 'aux.util.filter'
 
 local tab = aux.tab 'Sniper'
 
@@ -19,7 +20,10 @@ local tab = aux.tab 'Sniper'
 
 AUCTION_CUT = aux.AUCTION_CUT -- the auction house cut, one number for every tab (aux-addon.lua)
 MIN_DAYS = 3 -- days of price history needed before a price can be a deal against the usual price
-ROUND_PAUSE = 2.5 -- seconds between rounds: less garbage and fewer requests than 1s, deals still quick (Tyler)
+-- seconds between rounds. 2.5 from 0.4.1 (Tyler's compromise between speed and memory garbage), 1
+-- since 0.8.2.2 (FB-055, Tyler): a round is mostly waiting on the auction house (20 to 50 ms of aux's
+-- own work for 8,000 items, measured in the test harness), and new deals were seen too late
+ROUND_PAUSE = 1
 MAX_DEALS = 100
 ALERT_GAP = 10 -- seconds: at most one sound per this long, however many deals turn up
 -- 0.8.2 (FB-028): a deal read this many seconds ago or less goes straight to the buy bar when
@@ -220,16 +224,33 @@ end
 history_days, history_days_known = 0, false
 STALE_SECONDS = 2 * 24 * 60 * 60
 
+function M.refresh_history_days()
+    if history.max_complete_days then
+        local days = history.max_complete_days() or 0
+        history_days = days
+        history_days_known = days >= MIN_DAYS
+    end
+end
+
 -- The line next to the deal count: a warning when the last Full scan is more than two days old
 -- (usual prices may be out of date), or, while the price history is too short for deals against
 -- the usual price, how far along it is. nil when all is well. A warning, not a lock: below vendor
 -- deals need no history, and the game allows a Full scan only once every 15 minutes (Tyler, build 9).
-function M.history_notice(now, last_scan, days, known)
-    if last_scan and last_scan > 0 and now - last_scan > STALE_SECONDS then
-        local ago = floor((now - last_scan) / (24 * 60 * 60))
-        return 'Your last Full scan was ' .. ago .. (ago == 1 and ' day' or ' days') .. ' ago. Usual prices may be out of date.', 'stale'
+function M.history_notice(now, last_scan, days, known, comp_status)
+    local comp_fresh = comp_status and comp_status.enabled and (comp_status.age_seconds or 0) <= STALE_SECONDS
+    local local_fresh = last_scan and last_scan > 0 and now - last_scan <= STALE_SECONDS
+    if not comp_fresh and not local_fresh then
+        if comp_status and comp_status.enabled and (comp_status.age_seconds or 0) > STALE_SECONDS then
+            local ago = floor(comp_status.age_seconds / (24 * 60 * 60))
+            return 'Your Companion data is ' .. ago .. (ago == 1 and ' day' or ' days') .. ' old. Run the Companion App or a Full scan.', 'stale'
+        end
+        if last_scan and last_scan > 0 then
+            local ago = floor((now - last_scan) / (24 * 60 * 60))
+            return 'Your last Full scan was ' .. ago .. (ago == 1 and ' day' or ' days') .. ' ago. Usual prices may be out of date.', 'stale'
+        end
     end
-    if (known or not last_scan or last_scan <= 0) and days < MIN_DAYS then
+    local has_source = (comp_status and comp_status.enabled) or (last_scan and last_scan > 0)
+    if (known or not has_source) and days < MIN_DAYS then
         return 'Deals against the usual price start after ' .. MIN_DAYS .. ' days of Full scans; you have ' .. days .. ' so far.', 'thin'
     end
 end
@@ -288,8 +309,23 @@ end
 
 -- Open one item (inside the round) and keep its cheapest auction when it is a deal. price: its
 -- lowest price on the list, which counts as judged once the item is open.
-function check_item(item_key, key, price, other_keys)
-    local records = scan.read_item(item_key)
+-- 0.9: round_reads caches each version read during the round so K versions of the same gear ending
+-- take K requests instead of K*K.
+function check_item(item_key, key, price, other_keys, round_reads, validator, round_scope_id)
+    local function read_cached(ik)
+        if not round_reads then
+            return scan.read_item(ik)
+        end
+        local k = scan.item_key_string(ik)
+        local cached = round_reads[k]
+        if cached ~= nil then
+            return cached or nil
+        end
+        local recs = scan.read_item(ik)
+        round_reads[k] = recs or false
+        return recs
+    end
+    local records = read_cached(item_key)
     if not records then
         known[key] = nil -- no answer: try again next round
         return
@@ -303,7 +339,16 @@ function check_item(item_key, key, price, other_keys)
         listed = {}
         for _, record in ipairs(records) do tinsert(listed, record) end
         for _, other_key in ipairs(other_keys) do
-            for _, record in ipairs(scan.read_item(other_key) or empty) do
+            if scan.is_throttled() then
+                known[key] = nil
+                return
+            end
+            local other_records = read_cached(other_key)
+            if scan.is_throttled() then
+                known[key] = nil
+                return
+            end
+            for _, record in ipairs(other_records or empty) do
                 tinsert(listed, record)
             end
         end
@@ -311,7 +356,7 @@ function check_item(item_key, key, price, other_keys)
     local cheapest
     local tiers = {}
     for _, record in ipairs(records) do
-        if not record.own and record.buyout_price > 0 then
+        if not record.own and record.buyout_price > 0 and (not validator or validator(record)) then
             tinsert(tiers, record)
             if not cheapest or record.unit_buyout_price < cheapest.unit_buyout_price then
                 cheapest = record
@@ -347,6 +392,7 @@ function check_item(item_key, key, price, other_keys)
     end
     cheapest.deal_key = key
     cheapest.deal_item_key = item_key -- to read the item again when the deal is selected
+    cheapest.deal_scope = round_scope_id
     cheapest.deal_reason = reason
     cheapest.deal_market = market
     cheapest.deal_read_at = GetTime()
@@ -454,7 +500,193 @@ local function other_versions(result, price_key)
     return keys
 end
 
-function check_list(results, seen)
+-- 0.9 build 4 (FB-055, khorrs; Tyler): Narrower Sniper scopes and minimum quality.
+-- Whole-AH browsing on Forever takes ~38s+ per round (Seen 2026-11-17); narrowing to a category,
+-- a minimum quality, or a Search Favorite drops rounds to ~1-3s.
+M.QUALITY_OPTIONS = {
+    {1, 'Common+'},
+    {2, 'Uncommon+'},
+    {3, 'Rare+'},
+    {4, 'Epic+'},
+}
+
+M.QUICK_SCOPES = {
+    {kind = 'all', label = 'All'},
+    {kind = 'category', name = 'Trade Goods', label = 'Trade Goods'},
+    {kind = 'category', name = 'Consumables', label = 'Consumables'},
+    {kind = 'category', name = 'Recipes', label = 'Recipes'},
+}
+
+local function strip_colors(text)
+    if type(text) ~= 'string' then return '' end
+    return gsub(gsub(text, '|c%x%x%x%x%x%x%x%x', ''), '|r', '')
+end
+
+local function find_category_index(name)
+    if not (AuctionCategories and type(name) == 'string' and name ~= '') then
+        return nil
+    end
+    local target = strlower(name)
+    for i, cat in ipairs(AuctionCategories) do
+        if not (cat.flags and cat.flags.WOW_TOKEN_FLAG) and type(cat.name) == 'string' and strlower(cat.name) == target then
+            return i
+        end
+    end
+end
+
+function M.available_categories()
+    local names = {}
+    for _, cat in ipairs(AuctionCategories or empty) do
+        if not (cat.flags and cat.flags.WOW_TOKEN_FLAG) and type(cat.name) == 'string' and cat.name ~= '' then
+            tinsert(names, cat.name)
+        end
+    end
+    return names
+end
+
+function M.favorite_scopes()
+    local list = {}
+    for _, entry in ipairs(aux.realm_data and aux.realm_data.favorite_searches or empty) do
+        if type(entry.filter_string) == 'string' and entry.filter_string ~= '' then
+            local clean = aux.trim(strip_colors(entry.prettified or entry.filter_string))
+            tinsert(list, {
+                kind = 'favorite',
+                name = clean ~= '' and clean or entry.filter_string,
+                filter_string = entry.filter_string,
+            })
+        end
+    end
+    return list
+end
+
+function M.get_scope()
+    local s = aux.account_data and aux.account_data.sniper_scope
+    if type(s) == 'table' and (s.kind == 'all' or s.kind == 'category' or s.kind == 'favorite') then
+        return s
+    end
+    return {kind = 'all'}
+end
+
+function M.get_quality()
+    local q = aux.account_data and tonumber(aux.account_data.sniper_quality) or 1
+    return max(1, min(4, floor(q)))
+end
+
+function M.quality_label(q)
+    q = max(1, min(4, floor(tonumber(q) or get_quality())))
+    return QUALITY_OPTIONS[q] and QUALITY_OPTIONS[q][2] or 'Common+'
+end
+
+function M.scope_label(scope)
+    scope = scope or get_scope()
+    if scope.kind == 'category' and type(scope.name) == 'string' and scope.name ~= '' then
+        return scope.name
+    elseif scope.kind == 'favorite' then
+        local label = aux.trim(strip_colors(scope.name or scope.filter_string or ''))
+        if label ~= '' then
+            return label
+        end
+    end
+    return 'Everything'
+end
+
+function M.scope_id(scope, q)
+    scope = scope or get_scope()
+    q = max(1, min(4, floor(tonumber(q) or get_quality())))
+    if scope.kind == 'category' and type(scope.name) == 'string' and scope.name ~= '' then
+        return 'cat:' .. strlower(scope.name) .. ':' .. q
+    elseif scope.kind == 'favorite' and type(scope.filter_string) == 'string' and scope.filter_string ~= '' then
+        return 'fav:' .. scope.filter_string .. ':' .. q
+    end
+    return 'all:' .. q
+end
+
+function M.watch_summary(scope, q)
+    scope = scope or get_scope()
+    q = max(1, min(4, floor(tonumber(q) or get_quality())))
+    if scope.kind == 'all' then
+        if q <= 1 then
+            return 'the whole auction house'
+        end
+        return 'all ' .. quality_label(q) .. ' items'
+    end
+    local label = scope_label(scope)
+    return q > 1 and (label .. ' (' .. quality_label(q) .. ')') or label
+end
+
+function M.scope_queries(scope, q)
+    scope = scope or get_scope()
+    q = max(1, min(4, floor(tonumber(q) or get_quality())))
+    if scope.kind == 'category' and type(scope.name) == 'string' and scope.name ~= '' then
+        local class_idx = find_category_index(scope.name)
+        if class_idx then
+            return {{blizzard_query = {class = class_idx, quality = q}}}, scope_id(scope, q)
+        end
+    elseif scope.kind == 'favorite' and type(scope.filter_string) == 'string' and scope.filter_string ~= '' then
+        local parsed = filter_util.queries(scope.filter_string)
+        if parsed and #parsed > 0 then
+            local queries = {}
+            for _, pq in ipairs(parsed) do
+                local bq = {}
+                for k, v in pairs(pq.blizzard_query or empty) do
+                    bq[k] = v
+                end
+                bq.quality = max(q, bq.quality or 1)
+                tinsert(queries, {blizzard_query = bq, validator = pq.validator})
+            end
+            return queries, scope_id(scope, q)
+        end
+    end
+    return {{blizzard_query = {quality = q}}}, 'all:' .. q
+end
+
+function M.same_scope(a, b)
+    a = a or {kind = 'all'}
+    b = b or {kind = 'all'}
+    if a.kind ~= b.kind then return false end
+    if a.kind == 'all' then return true end
+    if a.kind == 'category' then return strlower(a.name or '') == strlower(b.name or '') end
+    if a.kind == 'favorite' then return (a.filter_string or '') == (b.filter_string or '') end
+    return false
+end
+
+local function scope_changed()
+    aux.wipe(known)
+    aux.wipe(markets)
+    -- If currently running (mid-round or pausing between rounds), restart immediately so the player
+    -- does not wait ~35s for an Everything round to finish before their narrow scope starts.
+    if running then
+        if active then
+            scan.abort()
+        end
+        next_round_at = GetTime()
+    end
+    if update_scope_controls then
+        update_scope_controls()
+    end
+    update_deals()
+    update_controls()
+end
+
+function M.set_scope(scope)
+    local clean
+    if type(scope) == 'table' and scope.kind == 'category' and type(scope.name) == 'string' and scope.name ~= '' then
+        clean = {kind = 'category', name = scope.name}
+    elseif type(scope) == 'table' and scope.kind == 'favorite' and type(scope.filter_string) == 'string' and scope.filter_string ~= '' then
+        clean = {kind = 'favorite', name = strip_colors(scope.name or scope.filter_string), filter_string = scope.filter_string}
+    else
+        clean = {kind = 'all'}
+    end
+    aux.account_data.sniper_scope = clean
+    scope_changed()
+end
+
+function M.set_quality(q)
+    aux.account_data.sniper_quality = max(1, min(4, floor(tonumber(q) or 1)))
+    scope_changed()
+end
+
+function check_list(results, seen, validator, round_scope_id)
     local percent, min_profit = settings()
     local candidates, candidate_keys = {}, {}
     aux.wipe(versions)
@@ -511,23 +743,35 @@ function check_list(results, seen)
     -- each one is a request (and one per other version of a gear name): shown as "checking 12
     -- possible deals (3 done)" while it runs
     checking = {done = 0, total = #candidates}
+    local round_reads = {}
     for i, result in ipairs(candidates) do
+        if scan.is_throttled() then
+            break
+        end
         local key = scan.item_key_string(result.itemKey)
         -- selected while the round opened the ones before it
         if key ~= selected_live_key() then
-            check_item(result.itemKey, key, result.minPrice, other_versions(result, candidate_keys[i]))
+            check_item(result.itemKey, key, result.minPrice, other_versions(result, candidate_keys[i]), round_reads, validator, round_scope_id)
         end
         checking.done = checking.done + 1
     end
     checking = nil
 end
 
--- after a round: a deal whose item is gone from the list, or whose lowest price went up, sold
-local function mark_gone(seen)
+-- after a round: a deal whose item is gone from the list, or whose lowest price went up, sold.
+-- If an item IS seen at a higher price, always mark it gone; when missing from a narrow round,
+-- only mark deals from that scope (or all deals when watching Everything Common+) gone so narrowing
+-- to Trade Goods does not falsely mark earlier Armor deals gone.
+local function mark_gone(seen, round_scope_id)
     local was_gone = checked and checked.deal_gone
+    local sees_all = not round_scope_id or round_scope_id == 'all:1'
     for _, deal in ipairs(deals) do
         local price = seen[deal.deal_key]
-        if not price or price > ceil(deal.unit_buyout_price) then
+        if price then
+            if price > ceil(deal.unit_buyout_price) then
+                set_gone(deal)
+            end
+        elseif sees_all or not deal.deal_scope or deal.deal_scope == round_scope_id then
             set_gone(deal)
         end
     end
@@ -556,14 +800,20 @@ function start_round()
     local seen = seen_items
     forget_on_new_day(history.today())
     local got_list
+    local round_count = 0
+    local queries, round_scope_id = scope_queries()
     scan.start{
         type = 'list',
+        priority = scan.PRIORITY_WATCH,
         quiet = true,
-        queries = {{blizzard_query = {}}},
-        on_item_list = function(results)
+        -- 0.8.2.2 (FB-055, Tyler): common quality and up; 0.9 build 4 (FB-055): narrowable by
+        -- category, minimum quality, or Search Favorite.
+        queries = queries,
+        on_item_list = function(results, query)
             got_list = true
-            last_count = #results
-            check_list(results, seen)
+            round_count = round_count + #results
+            last_count = round_count
+            check_list(results, seen, query and query.validator, round_scope_id)
         end,
         on_complete = function(result)
             active = false
@@ -579,7 +829,7 @@ function start_round()
                 last_seconds = GetTime() - t0
             end
             if whole then
-                mark_gone(seen)
+                mark_gone(seen, round_scope_id)
             end
             next_round_at = GetTime() + ROUND_PAUSE
             deals_changed = true
@@ -593,6 +843,7 @@ function start_round()
 end
 
 function M.start()
+    refresh_history_days()
     running = true
     next_round_at = GetTime()
     update_controls()
@@ -664,18 +915,20 @@ end
 -- stay in place (pin_rows), so the mouse may rest there: Tyler, 0.8.2 build 7, "I can hear sounds
 -- like new entries should be popping up but they dont show up until I unselect" (the mouse stays on
 -- the row just clicked). A row below the selected one can still move, and waits.
-function mouse_on_moving_row()
+-- 0.10.0.1 (FB-082, user_vtclfg65t6y8kk7p): only pause table redraws when the mouse is actually
+-- over a visible deal row that could shift under the cursor. Previously `not checked` returned true
+-- for the entire `frame.listing.list` box, so hovering an empty table or empty space below rows
+-- hid newly found deals until the player moved the mouse out or switched tabs.
+function M.mouse_on_moving_row()
     if not frame.listing.list:IsMouseOver() then
         return false
-    elseif not checked then
-        return true
     end
     for _, row in pairs(listing.rows) do
         if row.record and row:IsVisible() and row:IsMouseOver() then
-            return not row.record.row_pin
+            return not (checked and row.record.row_pin)
         end
     end
-    return false -- the header or the empty space under the rows
+    return false -- empty table, the header, or the empty space under the rows
 end
 
 -- every frame while the tab is shown
@@ -724,6 +977,7 @@ function aux.event.CLOSE()
 end
 
 function tab.OPEN()
+    refresh_history_days()
     frame:Show()
     buy_bar.attach(frame.listing)
     if running and not active then
@@ -749,7 +1003,7 @@ end
 -- the status next to Start / Stop
 function M.status()
     if not running then
-        return 'Stopped', 'Start watches the whole auction house for deals'
+        return 'Stopped', 'Start watches ' .. watch_summary() .. ' for deals'
     end
     if buy_bar.busy() or aux.bid_in_progress() then
         return 'Watching', 'waits while you buy'
@@ -814,7 +1068,7 @@ local function refresh_deal(record)
                 tinsert(fresh, auction)
             end
         end,
-        on_complete = function()
+        on_complete = function(result)
             if refreshing ~= record then return end
             refreshing = nil
             if record.commodity then
@@ -867,6 +1121,13 @@ local function refresh_deal(record)
                     return
                 end
             end
+            -- 0.9: a timed-out or throttled read did not prove the deal sold; leave it clickable
+            if not scan.saw_everything(result) then
+                if checked == record then
+                    buy_bar.show_note(record.name, 'The auction house did not answer in time. Click the row to try again.', aux.color.red)
+                end
+                return
+            end
             set_gone(record)
             if checked == record then
                 buy_bar.show_note(record.name, 'Sold before you could buy it', aux.color.red)
@@ -879,6 +1140,8 @@ local function refresh_deal(record)
         end,
     }
 end
+
+local keep_bought_message
 
 function show_deal(record)
     if record.deal_gone then
@@ -896,6 +1159,8 @@ function show_commodity_bar(record)
             texture = record.texture,
             quality = record.quality,
             max_stack = item_info and item_info.max_stack or 1,
+            -- the bar starts at the deal's units, not at 1 as on the Search tab (0.8.2.2)
+            whole_deal = true,
             tiers = function() return record.deal_gone and {} or record.deal_tiers or {record} end,
             on_success = function(n)
                 -- the cheapest units went first; check the item again in the next round
@@ -915,6 +1180,7 @@ function show_commodity_bar(record)
                     record.deal_bought = true
                     set_gone(record)
                     if checked == record then
+                        keep_bought_message = true
                         listing:SetSelectedRecord()
                     end
                 end
@@ -938,15 +1204,17 @@ function show_item_bar(record)
             busy = function()
                 return record.deal_gone or record.deal_bought or aux.bid_in_progress() or refreshing ~= nil
             end,
-            on_buy = function()
+            on_buy = function(on_bought)
                 aux.place_bid(record.auction_id, record.buyout_price, function()
+                    do (on_bought or pass)() end
                     -- the next one at this price has a new auction ID: the next round finds it
                     record.deal_bought = true
                     known[record.deal_key] = nil
                     set_gone(record)
                     update_deals()
-                    -- bought: the rounds go on
+                    -- bought: the rounds go on, without wiping the green "Bought ..." message
                     if checked == record then
+                        keep_bought_message = true
                         listing:SetSelectedRecord()
                     end
                 end, function(error)
@@ -955,7 +1223,7 @@ function show_item_bar(record)
                     if error == 'timeout' then
                         buy_bar.show_message('No answer from the auction house yet', 'It may still go through: check your mail before buying again', aux.color.red)
                     end
-                end)
+                end, {item_key = record.price_key or record.item_key, quantity = record.count or 1})
             end,
             on_bid = function()
                 aux.place_bid(record.auction_id, record.bid_price, function()
@@ -971,6 +1239,21 @@ end
 function M.click_deal(record)
     if record and record == checked then
         listing:SetSelectedRecord()
+    end
+end
+
+-- 0.10.0.1 (FB-083, user_vtclfg65t6y8kk7p): Alt-click shortcut on the active selected Sniper deal
+-- (when /aux action shortcuts is enabled), matching Search, Auctions, and Bids. Guards on
+-- record == checked so Alt-clicking an unselected row selects and loads it into the buy bar first
+-- rather than acting on a previous selection.
+function M.alt_click_deal(record, button)
+    if not record or record ~= checked then
+        return
+    end
+    if button == 'LeftButton' then
+        buy_bar.primary_click()
+    elseif button == 'RightButton' then
+        buy_bar.bid_click()
     end
 end
 
@@ -997,6 +1280,7 @@ end
 function update_selection()
     local selection = listing:GetSelection()
     if selection and selection.record ~= checked then
+        keep_bought_message = nil
         checked = selection.record
         pin_rows(checked)
         show_deal(checked)
@@ -1004,7 +1288,12 @@ function update_selection()
         checked = nil
         pin_rows()
         deals_changed = true
-        buy_bar.clear()
+        if keep_bought_message then
+            keep_bought_message = nil
+            buy_bar.clear_keeping_message()
+        else
+            buy_bar.clear()
+        end
     end
 end
 

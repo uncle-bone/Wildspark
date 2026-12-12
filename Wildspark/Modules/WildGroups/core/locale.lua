@@ -101,6 +101,12 @@ local L = {
 		.. "%dungeon_en% becomes the dungeons of your listing in English, "
 		.. "or with no listing, the activities selected in the activity filter. "
 		.. "Up to 200 characters. Saved for this character.",
+	-- The last row of Whispers (.claude/rules/whisper-addition.md, decisions
+	-- W12-W16): shows the Filters tab's two Add to whispers boxes.
+	SETTINGS_ENABLE_ADVANCED_MESSAGING_LABEL = "Enable advanced messaging",
+	SETTINGS_ADVANCED_MESSAGING_TOOLTIP = "Adds two boxes under Playstyle and Languages on the "
+		.. "Filters tab. Text you type there is added to the end of your Ask to Join and Invite "
+		.. "whispers.",
 	SETTINGS_SEARCH_HEADER = "Search",
 	SETTINGS_SHOW_ALL_LEVELS_LABEL = "Show all level activities",
 	SETTINGS_SHOW_ALL_LEVELS_TOOLTIP = "Show activities for every dungeon and raid, not only the "
@@ -209,11 +215,6 @@ local L = {
 	RAID_NOTE_HELP_SR_NUMBER = "how many items each player may soft reserve, while Soft reserve is ticked",
 	RAID_NOTE_HELP_SR_LINK = "the soft reserve link, while Soft reserve is ticked",
 	RAID_NOTE_HELP_HR_ITEMS = "the hard reserved items, while Hard reserve is ticked",
-	-- The Raid manager tab's first line, above its sections
-	-- (core/raidmanager.lua), the author's words (2026-12-01); %s is the
-	-- window header's Report a bug button, named as the header shows it.
-	RAID_MANAGER_EXPERIMENTAL_NOTICE_FORMAT = "Raid manager is an experimental feature under active "
-		.. "development. Please report bugs and request features with the %s button at the top right.",
 	-- The Raid controls section's ON / OFF button, which answers whispers
 	-- with the Auto-response and adds the loot rules to invites
 	-- (core/raidmanager.lua, core/raidautorespond.lua, which call it
@@ -332,9 +333,12 @@ local L = {
 	BINDING_OPEN_WINDOW = "Open WildGroups",
 	KEYBINDINGS = Blizzard("SETTINGS_KEYBINDINGS_LABEL", "Keybindings"),
 	SETTINGS_KEYBINDING_TOOLTIP = "Set the key on Blizzard's Keybindings page.",
-	-- "Player ratings", the second row of Miscellaneous: one key for the row's
-	-- label and the tab's title (core/playerratings.lua), so the two read alike.
+	-- Player ratings: one key for the tab's title (core/playerratings.lua) and
+	-- the settings page's section header, so the two read alike; the
+	-- section's first row, its on/off checkbox, worded like Enable Raid
+	-- manager, and that row's tooltip.
 	PLAYER_RATINGS = "Player ratings",
+	SETTINGS_ENABLE_PLAYER_RATINGS_LABEL = "Enable player ratings",
 	SETTINGS_PLAYER_RATINGS_TOOLTIP = "Rate recent allies on how they behaved and played, "
 		.. "so next time you know who to invite and who to avoid.",
 	SETTINGS_MINIMAP_BUTTON_LABEL = "Show minimap button",
@@ -345,6 +349,18 @@ local L = {
 	SETTINGS_ENABLE_CHAT_MESSAGES_LABEL = "Enable chat messages",
 	SETTINGS_CHAT_MESSAGES_TOOLTIP = "Shows WildGroups's messages in your chat, "
 		.. "including the load message. Whispers you send are not affected.",
+	-- The row after Enable chat messages (.claude/rules/armory-link.md): which
+	-- armory View character armory links to, and its five options. Europe,
+	-- Korea and Taiwan are Blizzard's own words; Blizzard has none for the
+	-- Americas and Oceania region.
+	SETTINGS_ARMORY_REGION_LABEL = "Armory region",
+	SETTINGS_ARMORY_REGION_TOOLTIP = "Which armory View character armory links to. "
+		.. "Auto uses your game's region.",
+	ARMORY_REGION_AUTO = "Auto",
+	ARMORY_REGION_US = "Americas",
+	ARMORY_REGION_EU = Blizzard("EUROPE", "Europe"),
+	ARMORY_REGION_KR = Blizzard("KOREA", "Korea"),
+	ARMORY_REGION_TW = Blizzard("TAIWAN", "Taiwan"),
 	-- The settings page's sentence above Report a bug. %s is a language
 	-- pack's exact title, which stays English; the quote marks around it are
 	-- the translation's.
@@ -359,6 +375,10 @@ local L = {
 	-- core/main.lua: the popup the Whispers tab's Copy Character Name opens.
 	-- The player's name is in the box under it, selected.
 	COPY_CHARACTER_NAME_POPUP_TEXT = "Copy the name with Ctrl+C.",
+	-- core/main.lua: the three lists' right-click menu entry that opens a
+	-- popup with the player's armory link to copy; the popup says
+	-- REPORT_BUG_POPUP_TEXT.
+	VIEW_ARMORY = "View character armory",
 	-- core/window.lua: Compact mode's toggle, left of the Filters tab, and the
 	-- warning beside it while a hidden filter is set (its title is
 	-- COLLAPSED_FILTERS_TITLE). The toggle's titles are Blizzard's own words.
@@ -367,6 +387,10 @@ local L = {
 	COMPACT_EXPAND = Blizzard("CONTEXT_ACTION_LABEL_EXPAND", "Expand"),
 	COMPACT_EXPAND_TOOLTIP = "Show the filters, whispers and player ratings again.",
 	COMPACT_FILTERS_TOOLTIP = "The filters are hidden, but they are still used in your search.",
+	-- The settings page's Reset player ratings and notes row, the last of the
+	-- Player ratings section (core/settings.lua); its button is RESET.
+	SETTINGS_RESET_PLAYER_RATINGS_LABEL = "Player ratings and notes",
+	SETTINGS_RESET_PLAYER_RATINGS_TOOLTIP = "Delete every rating and note you gave to other players, on all your characters.",
 	SETTINGS_RESET_WINDOW_LABEL = "Window position and size",
 	SETTINGS_RESET_WINDOW_TOOLTIP = "Move the WildGroups window back to where it first opened, at its original size.",
 	MISCELLANEOUS = Blizzard("MISCELLANEOUS", "Miscellaneous"),
@@ -383,10 +407,13 @@ local L = {
 	-- Invite's place for a group member who cannot invite.
 	SEND_MESSAGE = Blizzard("SEND_MESSAGE", "Send Message"),
 	SUGGEST_INVITE = Blizzard("SUGGEST_INVITE", "Suggest Invite"),
-	REPORT_GROUP = Blizzard("LFG_LIST_REPORT_GROUP_FOR", "Report Group"),
 	REPORT_ADVERTISEMENT = Blizzard("REPORT_GROUP_FINDER_ADVERTISEMENT", "Report Advertisement"),
 	-- The chat line Suggest Invite prints instead when the party is full.
 	PARTY_FULL = Blizzard("ERR_GROUP_FULL", "Your party is full."),
+	-- The menu's last row, LFG Forever's own (.claude/rules/hide-listing.md):
+	-- on a player's listing, then on a group's.
+	HIDE_PLAYER = "Hide this player",
+	HIDE_GROUP = "Hide this group",
 	-- The tooltip of the x on your own listing's row, Blizzard's own word.
 	DELIST = Blizzard("LFG_LIST_UNLIST", "Delist"),
 	LEVEL_ABBR = Blizzard("LEVEL_ABBR", "Lvl"),
@@ -466,14 +493,23 @@ local L = {
 	CLEAR_PLAYER_RATING_EMPTY = "Type a player's name.",
 	CLEAR_PLAYER_RATING_UNKNOWN_FORMAT = 'No rating saved for "%s".',
 	PLAYER_RATING_CLEARED_FORMAT = 'rating for "%s" cleared.',
-	-- Player notes (.claude/rules/player-notes.md): the menus' entry and the
-	-- tooltips' label, Blizzard's own words in every client language; the
-	-- popup's label above the box, its %s the player's name as the note is
-	-- saved under it; and "Ask for a note when rating", the row after Player
-	-- ratings on the settings page.
-	SET_NOTE = Blizzard("SET_NOTE", "Set Note"),
+	-- Reset player ratings and notes (.claude/rules/reset-player-ratings.md):
+	-- the popup the settings page's Reset button opens, the question on its
+	-- first line, then how many ratings (the first %d) and notes (the second)
+	-- it will delete; and the chat line printed after "LFG Forever: " once
+	-- they are deleted.
+	RESET_PLAYER_RATINGS_CONFIRM_FORMAT = "Delete all player ratings and notes?\nRatings: %d. Notes: %d. This can't be undone.",
+	PLAYER_RATINGS_DELETED = "all player ratings and notes deleted.",
+	-- Player notes (.claude/rules/player-notes.md): the tooltips' label,
+	-- Blizzard's own words in every client language; and "Ask for a note when
+	-- rating", the row after Enable player ratings on the settings page.
 	NOTE_COLON = Blizzard("NOTE_COLON", "Note:"),
-	PLAYER_NOTE_PROMPT_FORMAT = "Note for %s (optional):",
+	-- Rate a player (.claude/rules/rate-a-player.md): the menus' entry; the
+	-- popup's first line, above the three stars, its %s the player's name as
+	-- the rating is saved under it; and the small label over the note box.
+	RATE_PLAYER = "Rate a player",
+	RATE_PLAYER_PROMPT_FORMAT = "Rate %s",
+	PLAYER_NOTE_OPTIONAL = "Note (optional):",
 	SETTINGS_ASK_FOR_PLAYER_NOTE_LABEL = "Ask for a note when rating",
 	SETTINGS_ASK_FOR_PLAYER_NOTE_TOOLTIP = "After you rate a player with the stars, open a box "
 		.. "to write a note about them.",
@@ -488,21 +524,34 @@ local L = {
 	RATE_LEAVERS_TURNED_OFF_FORMAT = "turn on %s in the settings to rate players.",
 
 	-- core/filterpanel.lua
-	ROLE_SECTION_TITLE = "Find players by role and level",
+	ROLE_SECTION_TITLE = "Find players",
+	GROUP_SECTION_TITLE = "Find groups",
+	-- core/filterpanel_playerclass.lua: the class boxes' section, under Find
+	-- players.
 	CLASS_SECTION_TITLE = "Find players by class",
-	GROUP_SECTION_TITLE = "Find groups by role",
 	-- core/filterpanel_shared.lua: the tooltip of the warning a collapsed
 	-- section shows while its filters are not at their defaults.
 	COLLAPSED_FILTERS_TITLE = "Filters still apply",
 	COLLAPSED_FILTERS_TOOLTIP = "This section is collapsed, but its filters are still used in your search.",
 	FILTERS_TAB_TITLE = "Filters",
 	RESET_FILTERS = "Reset filters",
-	-- The class filter's two links, and the Languages menu's first two rows
-	-- (core/filterpanel_miscellaneous.lua), so the panel says it one way.
+	-- The first two rows of every multi-select menu on the Filters tab (the
+	-- Languages and group class menus) and the class section's two links
+	-- (core/filterpanel_playerclass.lua), so the panel says it one way.
 	UNSELECT_ALL = "Unselect all",
 	SELECT_ALL = "Select all",
 	CLEAR_CHAT = "Clear chat",
 	LEVEL_RANGE_LABEL = "Player level range",
+	-- core/filterpanel.lua: the Dungeon distance row, the third of Find
+	-- players, and its four choices, Anywhere first, then closest first
+	-- (.claude/rules/dungeon-distance-filter.md).
+	DUNGEON_DISTANCE = "Dungeon distance",
+	DUNGEON_DISTANCE_NEAR = "Near the dungeon",
+	DUNGEON_DISTANCE_WITHIN_3 = "Within 3 zones",
+	DUNGEON_DISTANCE_CONTINENT = "Same continent",
+	DUNGEON_DISTANCE_ANYWHERE = "Anywhere",
+	DUNGEON_DISTANCE_TOOLTIP = "How many zones players are from the dungeon's entrance. "
+		.. "Players whose location is unknown stay shown.",
 	MY_FILTERS = "My filters",
 	SAVE_NEW_FILTER = "Save new filter",
 	-- core/filterpanel_miscellaneous.lua: the Playstyle row. Its label is
@@ -517,7 +566,7 @@ local L = {
 	-- core/filterpanel_miscellaneous.lua: the Languages row, flush right on the
 	-- Playstyle row. The label is Blizzard's own over its retail language menu
 	-- (Blizzard_GroupFinder/Mainline/LFGList.lua:2686); its two bulk rows are
-	-- the class filter's Select all and Unselect all, above. The dropdown names
+	-- Select all and Unselect all, above. The dropdown names
 	-- the one language ticked (by default, the player's own), says ALL when
 	-- every one is, and the count otherwise.
 	LANGUAGES_ROW_LABEL = Blizzard("LANGUAGES_LABEL", "Languages"),
@@ -578,8 +627,9 @@ local L = {
 	GROUP_DAMAGE_AVAILABLE = "Damage role available",
 	GROUP_HAS_TANK = "Has tank",
 	GROUP_HAS_HEALER = "Has healer",
-	-- core/filterpanel_groupclasses.lua: the Groups section's class filter, a
-	-- dropdown with no label of its own, so its text says what it does. NONE
+	-- core/filterpanel_groupclasses.lua: "No groups with...", the Groups
+	-- section's second class filter, in the third row under "Has class":
+	-- a dropdown with no label of its own, so its text says what it does. NONE
 	-- while it hides nothing (no class selected, or every class), then the one
 	-- class in the plural, then the count from two on. Three dots, never the
 	-- one-character ellipsis: Blizzard's English strings use "..." and never
@@ -609,15 +659,17 @@ local L = {
 	CLASS_PLURAL_MAGE = "Mages",
 	CLASS_PLURAL_WARLOCK = "Warlocks",
 	CLASS_PLURAL_DRUID = "Druids",
-	-- The Groups section's second class filter, right under the first: "Show
-	-- groups with...", which keeps only groups with a player of EVERY class
-	-- selected in it. The same shape as the first: NONE while it narrows
-	-- nothing (no class selected, or every class), then the one class in the
+	-- The Groups section's first class filter, in the cell after Has healer:
+	-- "Has class", which keeps only groups with a player of EVERY class
+	-- selected in it. The same shape as "No groups with...": NONE while it
+	-- narrows nothing (no class selected, or every class), then the one class in the
 	-- singular after "Has" ("Has Warlock"), then the count from two on ("Has
 	-- 2 classes"); its tooltip names the classes, each in its class colour,
 	-- joined "A, B and C" with the two separators below ("and", because a
-	-- group needs every one).
-	GROUP_WITH_CLASSES_NONE = "Show groups with...",
+	-- group needs every one). NONE is singular with no dots, so it reads
+	-- like the Has tank and Has healer boxes beside it, though more than one
+	-- class can be selected.
+	GROUP_WITH_CLASSES_NONE = "Has class",
 	GROUP_WITH_CLASSES_HAS_FORMAT = "Has %s",
 	GROUP_WITH_CLASSES_COUNT_FORMAT = "Has %d classes",
 	GROUP_WITH_CLASSES_TOOLTIP = "Show groups with chosen classes.",

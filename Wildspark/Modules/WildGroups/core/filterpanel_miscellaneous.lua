@@ -1,25 +1,27 @@
 -- LFGForever -- core/filterpanel_miscellaneous.lua
 --
 -- The filter panel's fourth section, MISCELLANEOUS: a home for filters that
--- fit none of the other three (groups by role, players by role and level,
--- players by class). Added in 0.22.0-dev.1.
+-- fit none of the other three (groups by role and class, players by role and
+-- level, players by class).
 --
 -- A FACTORY, like the panel itself: LFGF.BuildMiscellaneousSection builds the
 -- section and returns it UNANCHORED. core/filterpanel.lua stacks it under the
 -- class section and registers it with the Filters tab, so where it sits and
 -- which tab owns it stay in the one place the whole stack can be read.
 --
--- A PLAIN SECTION, the same title, rule and grid as the other three, built from
+-- A PLAIN SECTION, the same title, rule and grid as the others, built from
 -- core/filterpanel_shared.lua. Blizzard puts a loose set of options under a
 -- plain MISCELLANEOUS heading the same way in its combat-log settings
 -- (Mainline/ChatConfigFrame.xml:724-755, ChatConfigFrame.lua:797).
 --
--- TWO ROWS. The first holds two filters, each a label and a multi-select
--- dropdown: Playstyle from the left, Languages flush right. The second holds
--- no filter: two Add to whispers boxes with no label, the Ask to Join box
--- under Playstyle and the Invite box under Languages, each with text added
--- to the end of its whisper for now. The window's default height
--- (core/window.lua) counts this section and both rows.
+-- ONE ROW, TWO WITH ENABLE ADVANCED MESSAGING ON. The first holds two
+-- filters, each a label and a multi-select dropdown: Playstyle from the
+-- left, Languages flush right. The second holds no filter: two Add to
+-- whispers boxes with no label, the Ask to Join box under Playstyle and the
+-- Invite box under Languages, each with text added to the end of its whisper
+-- for now. It is there only while the setting is on, and the window's
+-- default height (core/window.lua) follows it: 656 with one row, 692 with
+-- two.
 -- .claude/rules/filter-miscellaneous-section.md, .claude/rules/playstyle-filter.md,
 -- .claude/rules/language-filter.md, .claude/rules/whisper-addition.md
 local _, root = ...
@@ -39,8 +41,11 @@ LFGF.MISCELLANEOUS_SECTION_TITLE = L.MISCELLANEOUS
 -- collapsed (core/filterpanel_shared.lua, BuildHeader).
 local COLLAPSE_KEY = "miscellaneous"
 
--- How many grid rows the section reserves.
-local ROW_COUNT = 2
+--- How many grid rows the section reserves: the Add to whispers row only
+--- while Enable advanced messaging is on.
+local function RowCount()
+	return LFGF.AdvancedMessaging() == true and 2 or 1
+end
 
 -------------------------------------------------------
 ---------- The Playstyle filter
@@ -335,8 +340,9 @@ end
 --- The menu: Select all and Unselect all first, where Blizzard's camelot Who
 --- List puts its bulk buttons (WhoList.lua:337-338), each answering Refresh so
 --- the menu stays open (:357-368); then one checkbox per offered language, in
---- MenuOrder. The words are the class filter's links' (core/filterpanel.lua),
---- so the panel says it one way. Unselect all leaves a locked language ticked.
+--- MenuOrder. The words are every multi-select menu's on the Filters tab (the
+--- class dropdowns' too), so the panel says it one way. Unselect all leaves a
+--- locked language ticked.
 --- The bulk rows stay clickable when every language is locked (they change
 --- nothing then), by the author's choice.
 ---
@@ -508,7 +514,9 @@ end
 
 -- The most letters a box takes. A whisper is at most 255 bytes, and the
 -- message itself takes most of that; past it, nothing is whispered
--- (LFGF.InviteWhispers, LFGF.Whisper).
+-- (LFGF.InviteWhispers, LFGF.Whisper). While the Raid manager is ON the
+-- Invite box's text is left out of the + button's whisper altogether
+-- (LFGF.InviteWhispers): the loot rules end it instead.
 local WHISPER_ADDITION_MAX_LETTERS = 100
 
 -- The settings page's message box height (core/settings.xml).
@@ -630,6 +638,33 @@ local function BuildWhisperAdditionRow(panel, section)
 	panel.AskToJoinAdditionBox = askToJoin
 	panel.InviteAdditionBox = invite
 
+	--- Show or hide both boxes, as Enable advanced messaging says.
+	local function ShowWhisperAdditions(on)
+		askToJoin:SetShown(on)
+		invite:SetShown(on)
+	end
+	ShowWhisperAdditions(LFGF.AdvancedMessaging() == true)
+
+	-- Enable advanced messaging changed on the settings page. Off: both boxes
+	-- let go of the keyboard, are emptied and their texts forgotten (the
+	-- author's decision), and hide; the row goes. On: they come back, empty
+	-- unless they were already on. A collapsed section stays collapsed and
+	-- keeps the new height for when it is expanded (SizeSection). No re-stack:
+	-- a section hangs off the one above's StackAnchor, which a height change
+	-- leaves as it is, and an anchor follows its region's new size. Searches
+	-- nothing and saves no filter. Owned by the section, a new owner for this
+	-- event.
+	EventRegistry:RegisterCallback(LFGF.EVENT_ADVANCED_MESSAGING_CHANGED, function()
+		local on = LFGF.AdvancedMessaging() == true
+		if not on then
+			askToJoin:ClearFocus()
+			invite:ClearFocus()
+			section:ClearWhisperAdditions()
+		end
+		ShowWhisperAdditions(on)
+		Shared.SizeSection(section, RowCount())
+	end, section)
+
 	--- Empty both boxes and forget both texts: Reset filters and Blizzard's
 	--- Defaults (core/filterpanel.lua). The hint shows again, as the
 	--- template's own OnTextChanged would show it.
@@ -645,7 +680,7 @@ end
 --- Build the Miscellaneous section for `panel`. Returns it unanchored.
 function LFGF.BuildMiscellaneousSection(panel)
 	local section = Shared.BuildSection(panel, LFGF.MISCELLANEOUS_SECTION_TITLE, COLLAPSE_KEY)
-	Shared.SizeSection(section, ROW_COUNT)
+	Shared.SizeSection(section, RowCount())
 	BuildPlaystyleRow(panel, section)
 	BuildLanguagesRow(panel, section)
 	BuildWhisperAdditionRow(panel, section)

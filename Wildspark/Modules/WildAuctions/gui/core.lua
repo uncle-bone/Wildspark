@@ -125,8 +125,8 @@ end
 -- replaced so every existing caller recolors the shape instead of a backdrop. New: square, 1px
 -- outline (the UI Kit). Classic: rounded corners (the 0.5 look) of the given radius; radius 0 is
 -- square in both.
-local CORNER_FILL = [[Interface\AddOns\auxForever\textures\corner-fill.tga]]
-local CORNER_LINE = [[Interface\AddOns\auxForever\textures\corner-line.tga]]
+local CORNER_FILL = [[Interface\AddOns\WildSpark\Modules\WildAuctions\textures\corner-fill.tga]]
+local CORNER_LINE = [[Interface\AddOns\WildSpark\Modules\WildAuctions\textures\corner-line.tga]]
 local WHITE = [[Interface\Buttons\WHITE8X8]]
 -- texture coordinates that turn the top left corner texture into each corner
 local CORNERS = {

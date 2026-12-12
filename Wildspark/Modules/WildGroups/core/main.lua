@@ -143,7 +143,8 @@ end
 --     playstyles = { Learning = bool, FunRelaxed = bool, ... },
 --     languages = { enUS = bool, ... },
 --     groupExcludedClasses = { CLASSFILE = bool },
---     groupRequiredClasses = { CLASSFILE = bool } }
+--     groupRequiredClasses = { CLASSFILE = bool },
+--     dungeonDistance = "near" | "within3" | "continent" | "anywhere" }
 -- The category and activity dropdowns are NOT in it, by the author's decision.
 --
 -- WHO TOUCHES IT: the filter panel restores it once, when it is built (the
@@ -207,8 +208,10 @@ end
 
 --- One filter record, cleaned: each box section keeps only string keys with
 --- boolean values -- a box the record does not name, or names with anything
---- but a boolean, takes its own default when the panel applies this -- and a
---- level the box could not hold reads as no limit. A fresh table.
+--- but a boolean, takes its own default when the panel applies this -- a
+--- level the box could not hold reads as no limit, and a Dungeon distance
+--- the dropdown does not offer reads as Anywhere (LFGF.DungeonDistanceKey,
+--- core/dungeondistance.lua). A fresh table.
 ---
 --- SHARED by the saved Filters tab and My filters (below), so the two records
 --- cannot come to disagree about what a usable filter is.
@@ -228,6 +231,7 @@ local function CleanFilters(saved)
 
 	local levels = type(saved.playerLevels) == "table" and saved.playerLevels or {}
 	filters.playerLevels = { min = SavedLevel(levels.min), max = SavedLevel(levels.max) }
+	filters.dungeonDistance = LFGF.DungeonDistanceKey(saved.dungeonDistance)
 	return filters
 end
 
@@ -616,8 +620,9 @@ function LFGF.ShowPlayerRatings()
 end
 
 -- Raised by core/settings.lua when "Player ratings" changes, with the new
--- value; the filter panel shows or hides the Player ratings tab, and the list
--- of the last party members (core/recentparty.lua) starts or stops recording.
+-- value; the filter panel shows or hides the Player ratings tab, the players
+-- list rebuilds in the new order, and the list of the last party members
+-- (core/recentparty.lua) starts or stops recording.
 LFGF.EVENT_PLAYER_RATINGS_CHANGED = "LFGForever.PlayerRatingsChanged"
 
 --- Is "Enable Raid manager" on? (core/filterpanel.lua shows the fourth tab by
@@ -629,6 +634,19 @@ end
 -- Raised by core/settings.lua when "Enable Raid manager" changes, with the new
 -- value; the filter panel shows or hides the Raid manager tab.
 LFGF.EVENT_RAID_MANAGER_CHANGED = "LFGForever.RaidManagerChanged"
+
+--- Is "Enable advanced messaging" on? While it is, the Filters tab shows its
+--- two Add to whispers boxes, and their text is added to the Ask to Join and
+--- Invite whispers (.claude/rules/whisper-addition.md). Off for anything on
+--- disk that is not a boolean, and before the saved table exists.
+function LFGF.AdvancedMessaging()
+	return LFGF.SavedSetting("advancedMessaging")
+end
+
+-- Raised by core/settings.lua when "Enable advanced messaging" changes, with
+-- the new value; the Miscellaneous section shows or hides the two boxes (and
+-- empties them when it goes off), and the window takes its new minimum height.
+LFGF.EVENT_ADVANCED_MESSAGING_CHANGED = "LFGForever.AdvancedMessagingChanged"
 
 -- Raised by core/raidroster.lua when who is in your group changes (a join, a
 -- leave, a role, a connection, a name that arrived), with { joined, left,
@@ -883,6 +901,108 @@ function LFGF.ShowCopyCharacterName(name)
 end
 
 -------------------------------------------------------
+---------- View character armory
+-------------------------------------------------------
+-- The three lists' right-click menus (core/whisperlog.lua,
+-- core/playerratings.lua, core/listpanel.lua) offer the player's page on
+-- Blizzard's armory site, in a popup to copy: addon code cannot open a browser
+-- (LaunchURL is HasRestrictions). Always the site's English pages, by the
+-- author's decision. .claude/rules/armory-link.md
+local ARMORY_URL_FORMAT = "https://worldofwarcraft.blizzard.com/en-us/forever/%s/armory/character/%s"
+local ARMORY_REGION_AUTO = "auto"
+
+--- The choices "Armory region" offers (core/settings.lua), in its dropdown's
+--- order: Auto, then the four armories. SAVED BY NAME, so reordering the menu
+--- never changes a player's choice; renaming one loses it.
+LFGF.ARMORY_REGIONS = { ARMORY_REGION_AUTO, "us", "eu", "kr", "tw" }
+
+-- GetCurrentRegion's numbers. No Blizzard file maps them; AceDB-3.0's
+-- regionTable, { "US", "KR", "EU", "TW", "CN" }, is the one table in the
+-- sources, and the author's client (Americas) answered 1. China has no
+-- armory for Forever, so 5 falls back like any number not listed.
+local ARMORY_REGION_BY_NUMBER = { [1] = "us", [2] = "kr", [3] = "eu", [4] = "tw" }
+
+--- The armory to link to: the region picked in "Armory region", or, on Auto,
+--- the game's own (GetCurrentRegion, asked every time). A saved value the
+--- dropdown does not offer reads as Auto; a region number not listed, or one
+--- that cannot be read, gives the Americas.
+function LFGF.ArmoryRegion()
+	local saved = LFGF.SavedSetting("armoryRegion")
+	if saved ~= ARMORY_REGION_AUTO then
+		for _, offered in ipairs(LFGF.ARMORY_REGIONS) do
+			if saved == offered then
+				return saved
+			end
+		end
+	end
+	return ARMORY_REGION_BY_NUMBER[LFGF.Readable(GetCurrentRegion(), nil)] or "us"
+end
+
+-- The armory's names are lower case. Lua's string.lower follows the C locale
+-- and leaves UTF-8 alone, so this lowers A-Z and, by the author's decision,
+-- the Latin-1 capitals À-Þ: UTF-8 \195\128-\195\158, each lowered by adding
+-- 32 to its second byte, except × (\195\151), which is not a letter. Every
+-- other letter is left as typed.
+local function ArmoryLower(text)
+	text = text:gsub("[A-Z]", function(letter)
+		return string.char(letter:byte() + 32)
+	end)
+	text = text:gsub("\195([\128-\158])", function(second)
+		if second == "\151" then
+			return nil
+		end
+		return "\195" .. string.char(second:byte() + 32)
+	end)
+	return text
+end
+
+--- The player's armory link, "firstname-surname" in the armory's region, or
+--- nil for no name, a blank one, or one that cannot be read (LFGF.PlayerKey
+--- answers nil for each). The name is keyed first, so the link form
+--- "Firstname-Surname" and stray spaces give the same link.
+function LFGF.ArmoryURL(name)
+	local key = LFGF.PlayerKey(name)
+	if key == nil then
+		return nil
+	end
+	local path = ArmoryLower(key):gsub(" ", "-")
+	return ARMORY_URL_FORMAT:format(LFGF.ArmoryRegion(), path)
+end
+
+local ARMORY_POPUP = "LFGFOREVER_ARMORY_LINK"
+
+-- The link for the longest name Blizzard lets you type: the format less its
+-- two %s, a two-letter region, and the name. A name of letters beyond ASCII
+-- takes more bytes than letters; the copy box then raises its own limit.
+StaticPopupDialogs[ARMORY_POPUP] = LFGF.CopyBoxDialog(L.REPORT_BUG_POPUP_TEXT,
+	#ARMORY_URL_FORMAT - 4 + 2 + LFGF.PLAYER_NAME_MAX_LETTERS)
+
+--- Open the popup with a player's armory link, the region read now. Opened
+--- again while it shows, Blizzard reuses the dialog, so the newer link
+--- replaces the older. Works in combat, as Report a bug does.
+---
+--- Answers whether it opened: not for a name LFGF.ArmoryURL cannot link.
+function LFGF.ShowArmoryLink(name)
+	local url = LFGF.ArmoryURL(name)
+	if url == nil then
+		return false
+	end
+	StaticPopup_Show(ARMORY_POPUP, nil, nil, url)
+	return true
+end
+
+--- Add "View character armory" for `name` to a right-click menu. Nothing for a
+--- name LFGF.PlayerKey cannot key. Its answer is nil, so the menu closes.
+function LFGF.AddArmoryEntry(rootDescription, name)
+	if LFGF.PlayerKey(name) == nil then
+		return
+	end
+	rootDescription:CreateButton(L.VIEW_ARMORY, function()
+		LFGF.ShowArmoryLink(name)
+	end)
+end
+
+-------------------------------------------------------
 ---------- A popup's Okay, and why it is off
 -------------------------------------------------------
 -- A popup with a box keeps its Okay off until what is typed will do, and says
@@ -1039,7 +1159,9 @@ LFGF.RAID_SIZES = { 5, 10, 20, 40 }
 -- Invite box's to the + button's (.claude/rules/whisper-addition.md). Held in
 -- this file-scope table only, by the author's decision: never saved, so
 -- /reload and logout empty both, and Reset filters and Blizzard's Defaults
--- empty both through the boxes. My filters never hold them.
+-- empty both through the boxes. My filters never hold them. Added to a
+-- whisper only while Enable advanced messaging is on, read on every whisper;
+-- turning it off also empties both boxes.
 local whisperAdditions = { askToJoin = nil, invite = nil }
 
 --- The whispers that take an added text: "askToJoin" and "invite".
@@ -1100,9 +1222,13 @@ local function JoinWhisperAddition(message, text)
 	return trimmed .. LFGF.WhisperAdditionSeparator(trimmed, addition) .. addition
 end
 
---- `message` with the text held for `whisper` added at its end. Called after
---- the placeholders are filled in, so a % in the text is never read as one.
+--- `message` with the text held for `whisper` added at its end, or `message`
+--- alone while Enable advanced messaging is off. Called after the
+--- placeholders are filled in, so a % in the text is never read as one.
 local function AddWhisperAddition(whisper, message)
+	if LFGF.AdvancedMessaging() ~= true then
+		return message
+	end
 	return JoinWhisperAddition(message, whisperAdditions[whisper])
 end
 
@@ -1133,7 +1259,9 @@ end
 --- The activity IDs ticked in the activity dropdown right now, or nil when
 --- there is no source or it answers no list. The source hands out a copy
 --- (the filter panel's SelectedActivityIDs), and nothing here changes it.
-local function TickedActivityIDs()
+--- Read by both whispers and by the Dungeon distance filter
+--- (core/dungeondistance.lua), when it is built.
+function LFGF.TickedActivityIDs()
 	local activityIDs = activityFilterSource and activityFilterSource()
 	if type(activityIDs) ~= "table" then
 		return nil
@@ -1248,7 +1376,7 @@ local function GroupActivityNames(groupActivityIDs)
 	end
 
 	local chosen = {}
-	local ticked = TickedActivityIDs()
+	local ticked = LFGF.TickedActivityIDs()
 	if ticked ~= nil then
 		local isTicked = {}
 		for _, activityID in ipairs(ticked) do
@@ -1417,7 +1545,7 @@ end
 --- Nothing read is secret: the IDs are the addon's own, and
 --- GetActivityInfoTable's returns carry no secret flag.
 local function DropdownActivityNames()
-	local activityIDs = TickedActivityIDs()
+	local activityIDs = LFGF.TickedActivityIDs()
 	-- Nothing ticked needs no check of its own: ActivityNames answers nil for
 	-- an empty list.
 	if activityIDs == nil then
@@ -1458,7 +1586,11 @@ end
 --- READ AT CLICK TIME: the listing and the ticked activities are whatever
 --- they are when the button is clicked. Nothing here is secret: the activity
 --- names come from GetActivityInfoTable, whose returns carry no secret flag.
-function LFGF.InviteWhisperMessage()
+---
+--- FilledInviteMessage answers all of it but the Invite box's text, which
+--- LFGF.InviteWhisperMessage adds; LFGF.InviteWhispers adds it only while the
+--- Raid manager is OFF.
+local function FilledInviteMessage()
 	if not LFGF.SavedSetting("inviteAutoWhisper") then
 		return nil
 	end
@@ -1481,13 +1613,24 @@ function LFGF.InviteWhisperMessage()
 	if names == nil then
 		return nil
 	end
-	return AddWhisperAddition("invite", FillDungeons(template, names, englishNames))
+	return FillDungeons(template, names, englishNames)
 end
 
--- The loot rules the + button's whisper ends with: a function answering text
--- or nil, handed over by core/raidautorespond.lua, which loads after the
--- players list and answers them only while Auto-respond is ON. None until it
--- loads: the message alone.
+--- The invite whisper by the rules above, the Invite box's text at its end,
+--- or nil.
+function LFGF.InviteWhisperMessage()
+	local message = FilledInviteMessage()
+	if message == nil then
+		return nil
+	end
+	return AddWhisperAddition("invite", message)
+end
+
+-- The loot rules the + button's whisper ends with: a function handed over by
+-- core/raidautorespond.lua, which loads after the players list. It answers
+-- nil while Auto-respond (the Raid manager: ON / OFF button) is OFF, and a
+-- string while ON, "" with no loot rule ticked (LFGF.RaidLootRulesText), so
+-- its answer also says which. None until it loads: OFF.
 local inviteLootRulesSource
 
 --- Hand over what answers the loot rules for the + button's whisper (a
@@ -1500,13 +1643,17 @@ end
 --- or an empty list for "invite only". The author's rules (2026-12-01,
 --- .claude/rules/raid-manager.md, "The loot rules on an invite"):
 ---
----   * the message is LFGF.InviteWhisperMessage(), the Add to whispers text
----     already at its end; with none, nothing is whispered, loot rules
----     included: they never start a whisper of their own (IW2);
+---   * the message is FilledInviteMessage()'s, LFGF.InviteWhisperMessage()
+---     without the Invite box's text; with none, nothing is whispered, loot
+---     rules included: they never start a whisper of their own (IW2);
+---   * the Invite box's text (Add to whispers) ends it only while the Raid
+---     manager is OFF (the source answers nil). While ON it is left out,
+---     even with no loot rule ticked: the loot rules alone end the whisper
+---     (.claude/rules/whisper-addition.md, W9-W11);
 ---   * a message over 255 bytes is not whispered either, loot rules
 ---     included: the client would refuse it with a Lua error, after the
----     invite. That counts the Add to whispers text: the player is invited
----     and nothing is whispered (the author's decision A5, 2026-12-03);
+---     invite. While OFF that counts the Invite box's text: the player is
+---     invited and nothing is whispered (A5);
 ---   * the loot rules (the source's answer, %loot_rules%'s short form while
 ---     Auto-respond is ON, IW5) go after the message, its own trailing spaces
 ---     dropped, one space between and no label (IW1);
@@ -1516,11 +1663,17 @@ end
 --- Read when the + is clicked.
 function LFGF.InviteWhispers()
 	local max = LFGF.CHAT_MESSAGE_MAX_BYTES
-	local message = LFGF.InviteWhisperMessage()
-	if message == nil or #message > max then
+	local message = FilledInviteMessage()
+	if message == nil then
 		return {}
 	end
 	local rules = inviteLootRulesSource and inviteLootRulesSource()
+	if rules == nil then
+		message = AddWhisperAddition("invite", message)
+	end
+	if #message > max then
+		return {}
+	end
 	if rules == nil or not rules:find("%S") then
 		return { message }
 	end
@@ -1698,10 +1851,38 @@ function LFGF.ClearPlayerRating(key)
 	return true
 end
 
+--- How many players have a saved rating, counted by LFGF.PlayerRating's rule:
+--- a record on disk that is not a rating is not counted. 0 with nothing saved.
+function LFGF.PlayerRatingCount()
+	local ratings = LFGF.SavedValue("playerRatings")
+	if type(ratings) ~= "table" then
+		return 0
+	end
+	local count = 0
+	for key in pairs(ratings) do
+		if LFGF.PlayerRating(key) ~= nil then
+			count = count + 1
+		end
+	end
+	return count
+end
+
+--- Delete every saved rating of the account, broken records included, and
+--- raise LFGF.EVENT_PLAYER_RATING_CHANGED with no key and no rating, so every
+--- mark and star goes at once. Creates no saved table when there is none.
+--- The settings page's Reset player ratings and notes (reset-player-ratings.md).
+function LFGF.DeleteAllPlayerRatings()
+	LFGF.SaveValue("playerRatings", nil)
+	EventRegistry:TriggerEvent(LFGF.EVENT_PLAYER_RATING_CHANGED)
+end
+
 --- Raised after a rating is saved (LFGF.SetPlayerRating) or cleared
---- (LFGF.ClearPlayerRating), with (key, rating), the rating nil for a clear.
+--- (LFGF.ClearPlayerRating), with (key, rating), the rating nil for a clear;
+--- and with no key at all after every rating is deleted
+--- (LFGF.DeleteAllPlayerRatings).
 --- The players list, the whisper log and the Player ratings tab listen, each
---- with itself as the owner, and redraw their marks and stars in place.
+--- with itself as the owner: the players list rebuilds in the new order
+--- (rate-a-player.md), the other two redraw their marks and stars in place.
 LFGF.EVENT_PLAYER_RATING_CHANGED = "LFGForever.PlayerRatingChanged"
 
 --- Raised by core/recentparty.lua each time its list of the last five party
@@ -1892,10 +2073,10 @@ function LFGF.GroupClassesToHide(selected)
 	return SelectedGroupClasses(selected)
 end
 
---- The classes "Show groups with..." needs a group to have a player of, every
---- one of them (FilterSnapshot's `groupRequiredClasses`), by the same rule:
---- the second class dropdown, right under the first. Its text, tooltip and
---- the list ask this one function.
+--- The classes "Has class" needs a group to have a player of, every one
+--- of them (FilterSnapshot's `groupRequiredClasses`), by the same rule: the
+--- class dropdown in the cell after Has healer, above "No groups with...".
+--- Its text, tooltip and the list ask this one function.
 function LFGF.GroupClassesToRequire(selected)
 	return SelectedGroupClasses(selected)
 end

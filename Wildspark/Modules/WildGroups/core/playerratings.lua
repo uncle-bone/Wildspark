@@ -318,9 +318,9 @@ end
 ---   Blizzard's note (gold), then a blank line, "Recent Activities" with how
 ---   long ago, and the activity with its place.
 ---
---- OUR NOTE COMES RIGHT BEFORE BLIZZARD'S, by the author's decision
---- (2026-11-27): ours replaces Blizzard's Set Note in the menu, and a note
---- set in Blizzard's Friends > Recent Allies still shows, under it.
+--- OUR NOTE COMES RIGHT BEFORE BLIZZARD'S, by the author's decision: Rate a
+--- player replaces Blizzard's Set Note in the menu, and a note set in
+--- Blizzard's Friends > Recent Allies still shows, under it.
 --- .claude/rules/player-notes.md
 ---
 --- EVERY VALUE IS READ BEFORE IT IS SHOWN, and a line whose value is missing or
@@ -403,64 +403,14 @@ end
 -------------------------------------------------------
 ---------- The rating stars
 -------------------------------------------------------
--- BLIZZARD'S FAVOURITE STARS, by the author's decision: the empty star
--- (auctionhouse-icon-favorite-off) at full opacity with the gold star
--- (auctionhouse-icon-favorite) over it, shown `index <= rating`. Blizzard's
--- own on/off pair for a favourite (its stable, Blizzard_StableUI.lua:439-440,
--- shows the -off art at full opacity, Blizzard_StableUI.xml:335). The art is
--- 40 x 36 (AtlasInfo.lua), drawn at exactly half, so it shrinks instead of
--- stretching: the recipe stars it replaced were 20 x 19 art drawn at their own
--- size, and looked pixelated at any UI scale above 1. The rules file has the
--- history (.claude/rules/player-ratings.md).
---
--- The author's layout: 20 x 18, 4 apart, centred at the row's right end, the
--- second line ending 8 before them.
--- Hovering star N lights stars 1 to N in gold, a preview of the rating; the
--- saved rating shows again when the mouse leaves. The stars only change a
--- rating; Clear player rating clears one, by name (below).
-local STAR_WIDTH, STAR_HEIGHT = 20, 18
-local STAR_GAP = 4
-local STAR_COUNT = 3
-local STARS_WIDTH = STAR_COUNT * STAR_WIDTH + (STAR_COUNT - 1) * STAR_GAP
+-- The stars themselves, their art, hover and tooltip, are shared with the
+-- Rate a player popup (LFGF.CreateRatingStars, core/ratingstars.lua). Here
+-- they sit centred at the row's right end, the second line ending 8 before
+-- them. A click saves at once; Clear player rating clears one, by name
+-- (below).
 -- The second line's own inset from the row's right edge (core/playerrow.lua).
 local STARS_INSET_RIGHT = 8
 local STARS_TO_TEXT_GAP = 8
-local STAR_ATLAS, EMPTY_STAR_ATLAS = "auctionhouse-icon-favorite", "auctionhouse-icon-favorite-off"
-
-local function LightStars(stars, count)
-	for index, star in ipairs(stars.Buttons) do
-		star.Earned:SetShown(index <= (count or 0))
-	end
-end
-
---- The stars' tooltip, the author's choice (option A of six calmer drafts, in
---- place of a busier one with stars and colour codes in it): their sentence on
---- how the player listings mark rated players, a blank line, then one gold
---- line per rating, written out. The sentence is the tooltip's FIRST line, so
---- Blizzard draws it white and in its larger header font (textLeft1Font,
---- GameTooltipHeaderText, SharedTooltipTemplates.xml:12), and
---- GameTooltip_SetTitle wraps it. The same on every star, and read from the
---- language strings on every hover.
-local function ShowStarsTooltip(stars)
-	GameTooltip:SetOwner(stars, "ANCHOR_RIGHT")
-	GameTooltip_SetTitle(GameTooltip, L.PLAYER_RATING_MARKED)
-	GameTooltip_AddBlankLineToTooltip(GameTooltip)
-	GameTooltip_AddNormalLine(GameTooltip, L.PLAYER_RATING_ONE_STAR_LINE)
-	GameTooltip_AddNormalLine(GameTooltip, L.PLAYER_RATING_TWO_STARS_LINE)
-	GameTooltip_AddNormalLine(GameTooltip, L.PLAYER_RATING_THREE_STARS_LINE)
-	GameTooltip:Show()
-end
-
-local function StarOnEnter(star)
-	local stars = star:GetParent()
-	LightStars(stars, star.index)
-	ShowStarsTooltip(stars)
-end
-
-local function StarOnLeave(star)
-	LightStars(star:GetParent(), star:GetParent().rating)
-	GameTooltip_Hide()
-end
 
 --- Blizzard's player menu on a row, for the ally it shows: the menu the
 --- whisper log opens (Row.OpenMenu, core/playerrow.lua), named and keyed the
@@ -472,10 +422,12 @@ end
 --- (UnitPopupReportFriendButtonMixin:CanShow, UnitPopupSharedButtonMixins.lua
 --- :1450-1461).
 ---
---- SET NOTE, LAST: WildGroups's own (LFGF.AddSetNoteEntry, core/playernotes.lua),
---- for every player the row shows, by the author's decision (2026-11-27). It replaces
---- Blizzard's Recent Allies "Set Note" (SET_RECENT_ALLY_NOTE), which the game
---- offered for pinned allies only. .claude/rules/player-notes.md
+--- VIEW CHARACTER ARMORY, THEN RATE A PLAYER, LAST: WildGroups's own
+--- (LFGF.AddArmoryEntry, core/main.lua, .claude/rules/armory-link.md;
+--- LFGF.AddRatePlayerEntry, core/playernotes.lua), for every player the row
+--- shows. Rate a player takes the place of Blizzard's Recent Allies "Set
+--- Note" (SET_RECENT_ALLY_NOTE), which the game offered for pinned allies
+--- only. .claude/rules/rate-a-player.md
 local function ShowRowMenu(row)
 	local entry = row.entry
 	if not entry then
@@ -483,7 +435,8 @@ local function ShowRowMenu(row)
 	end
 	local guid = LFGF.Readable(entry.guid, nil)
 	Row.OpenMenu(row, entry.fullName, { guid = guid }, function(rootDescription)
-		LFGF.AddSetNoteEntry(rootDescription, entry.fullName, guid)
+		LFGF.AddArmoryEntry(rootDescription, entry.fullName)
+		LFGF.AddRatePlayerEntry(rootDescription, entry.fullName, guid)
 	end)
 end
 
@@ -493,8 +446,8 @@ local function RowOnClick(row)
 end
 
 --- A left click saves that many stars for the ally, then, while "Ask for a
---- note when rating" is on, opens the note popup for them (the author's
---- decisions, 2026-11-27, .claude/rules/player-notes.md): on every click, the
+--- note when rating" is on, opens the Rate a player popup for them, the new
+--- rating lit in it (.claude/rules/rate-a-player.md): on every click, the
 --- same rating again included. The rating is saved first, so Cancel keeps it.
 --- A right click opens the row's menu, as anywhere else on the row, and rates
 --- nothing.
@@ -511,49 +464,18 @@ local function StarOnClick(star, button)
 			LFGF.ShowPlayerNote(stars.key, stars.guid)
 		end
 	end
-	LightStars(stars, star.index)
+	LFGF.LightRatingStars(stars, star.index)
 end
 
---- Build a row's three stars, once per pooled frame. Each star's hit rect
---- reaches half the gap to its neighbour, so a hover never drops between two.
+--- Build a row's three stars, once per pooled frame.
 local function BuildStars(row)
-	local stars = CreateFrame("Frame", nil, row)
-	stars:SetSize(STARS_WIDTH, STAR_HEIGHT)
+	local stars = LFGF.CreateRatingStars(row, StarOnClick)
 	stars:SetPoint("RIGHT", row, "RIGHT", -STARS_INSET_RIGHT, 0)
-	stars.Buttons = {}
-
-	local previous
-	for index = 1, STAR_COUNT do
-		local star = CreateFrame("Button", nil, stars)
-		star:SetSize(STAR_WIDTH, STAR_HEIGHT)
-		if previous then
-			star:SetPoint("LEFT", previous, "RIGHT", STAR_GAP, 0)
-		else
-			star:SetPoint("LEFT", stars, "LEFT", 0, 0)
-		end
-		star:SetHitRectInsets(-STAR_GAP / 2, -STAR_GAP / 2, 0, 0)
-
-		local unearned = star:CreateTexture(nil, "BACKGROUND")
-		unearned:SetAtlas(EMPTY_STAR_ATLAS)
-		unearned:SetAllPoints()
-		star.Unearned = unearned
-
-		local earned = star:CreateTexture(nil, "OVERLAY")
-		earned:SetAtlas(STAR_ATLAS)
-		earned:SetAllPoints()
-		earned:Hide()
-		star.Earned = earned
-
-		star.index = index
-		-- Both buttons: a Button reports only LeftButtonUp until told otherwise.
-		-- Without the right one, a right-click on the stars would be a dead
-		-- spot in the row's menu.
+	-- Both buttons: a Button reports only LeftButtonUp until told otherwise.
+	-- Without the right one, a right-click on the stars would be a dead spot
+	-- in the row's menu.
+	for _, star in ipairs(stars.Buttons) do
 		star:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-		star:SetScript("OnEnter", StarOnEnter)
-		star:SetScript("OnLeave", StarOnLeave)
-		star:SetScript("OnClick", StarOnClick)
-		stars.Buttons[index] = star
-		previous = star
 	end
 	row.Stars = stars
 end
@@ -565,7 +487,7 @@ local function FillStars(stars, entry)
 	stars.guid = entry.guid
 	stars.rating = LFGF.PlayerRating(entry.key)
 	stars:SetShown(entry.key ~= nil)
-	LightStars(stars, stars.rating)
+	LFGF.LightRatingStars(stars, stars.rating)
 end
 
 --- Fill a row: the listing row and its stars, built once per pooled frame,
@@ -577,7 +499,7 @@ end
 --- stars take both buttons themselves.
 local function FillRow(row, entry)
 	if not row.Name then
-		Row.BuildListing(row, STARS_WIDTH + STARS_TO_TEXT_GAP)
+		Row.BuildListing(row, LFGF.RATING_STARS_WIDTH + STARS_TO_TEXT_GAP)
 		BuildStars(row)
 		row:SetScript("OnEnter", ShowTooltip)
 		row:SetScript("OnLeave", GameTooltip_Hide)
@@ -676,6 +598,47 @@ StaticPopupDialogs[LFGF.CLEAR_PLAYER_RATING_POPUP] = {
 --- combat: StaticPopup_Show has no combat check.
 function LFGF.ShowClearPlayerRating()
 	StaticPopup_Show(LFGF.CLEAR_PLAYER_RATING_POPUP)
+end
+
+-------------------------------------------------------
+---------- Reset player ratings and notes
+-------------------------------------------------------
+-- THE AUTHOR'S DECISIONS (2026-12-06), .claude/rules/reset-player-ratings.md:
+-- the settings page's "Player ratings and notes" row opens this popup. It
+-- counts what it will delete, and Okay deletes every rating AND every note of
+-- the account, then says so in chat. It opens as usual with nothing saved.
+-- Blizzard's Defaults never deletes them. The last party members are kept.
+
+LFGF.RESET_PLAYER_RATINGS_POPUP = "LFGFOREVER_RESET_PLAYER_RATINGS"
+
+--- Okay's work. The order is free: the ratings' event redraws stars and
+--- strips, and no listener of it reads a note (tooltips read one on hover).
+local function DeleteAllRatingsAndNotes()
+	LFGF.DeleteAllPlayerNotes()
+	LFGF.DeleteAllPlayerRatings()
+	LFGF.Print(L.PLAYER_RATINGS_DELETED)
+end
+
+-- No edit box, so no maxLetters: nothing is typed. text is "" so Blizzard
+-- shows the first argument as it is (GameDialog.lua, the Default text setup),
+-- the words formatted here with the counts (a _FORMAT key, language-packs.md).
+StaticPopupDialogs[LFGF.RESET_PLAYER_RATINGS_POPUP] = {
+	text = "",
+	button1 = L.OKAY,
+	button2 = L.CANCEL,
+	OnAccept = DeleteAllRatingsAndNotes,
+	hideOnEscape = 1,
+	timeout = 0,
+	whileDead = 1,
+}
+
+--- Open the Reset player ratings and notes popup, counting afresh what Okay
+--- would delete, whatever the Player ratings setting says (a hidden rating or
+--- note is still kept, and still deleted). Works in combat: StaticPopup_Show
+--- has no combat check, and Okay only writes the saved table.
+function LFGF.ShowResetPlayerRatings()
+	StaticPopup_Show(LFGF.RESET_PLAYER_RATINGS_POPUP,
+		L.RESET_PLAYER_RATINGS_CONFIRM_FORMAT:format(LFGF.PlayerRatingCount(), LFGF.PlayerNoteCount()))
 end
 
 --- Build the Player ratings tab's content. Returned unanchored, unsized and

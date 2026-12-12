@@ -1,6 +1,4 @@
-local _, root = ...
-local addon_table = root.WildAuctions
-addon_table 'aux.core.inventory'
+select(2, ...).WildAuctions 'aux.core.inventory'
 
 local aux = require 'aux'
 local info = require 'aux.util.info'
@@ -257,11 +255,34 @@ function M.scan_auctions()
     return true
 end
 
+local bank_scan_pending = false
+
+local function schedule_bank_scan()
+    if not is_enabled() or not bank_open then
+        return
+    end
+    if C_Timer and C_Timer.After then
+        if bank_scan_pending then
+            return
+        end
+        bank_scan_pending = true
+        C_Timer.After(0, function()
+            bank_scan_pending = false
+            if is_enabled() and bank_open then
+                scan_bank()
+            end
+        end)
+    else
+        scan_bank()
+    end
+end
+
 local function kill_listeners()
     for _, id in ipairs(listener_ids) do
         aux.kill_listener(id)
     end
     listener_ids = {}
+    bank_scan_pending = false
 end
 
 local function register_listeners()
@@ -274,29 +295,30 @@ local function register_listeners()
     on('BAG_UPDATE_DELAYED', function()
         scan_bags()
         if bank_open then
-            scan_bank()
+            schedule_bank_scan()
         end
     end)
     on('BANKFRAME_OPENED', function()
         bank_open = true
-        scan_bank()
+        schedule_bank_scan()
     end)
     on('BANKFRAME_CLOSED', function()
         bank_open = false
+        bank_scan_pending = false
     end)
     on('PLAYERBANKSLOTS_CHANGED', function()
         if bank_open then
-            scan_bank()
+            schedule_bank_scan()
         end
     end)
     on('PLAYER_ACCOUNT_BANK_TAB_SLOTS_CHANGED', function()
         if bank_open then
-            scan_bank()
+            schedule_bank_scan()
         end
     end)
     on('BANK_TABS_CHANGED', function()
         if bank_open then
-            scan_bank()
+            schedule_bank_scan()
         end
     end)
     on('MAIL_SHOW', function()

@@ -4,7 +4,7 @@
 ## Category: Group Finder
 ## IconAtlas: friends-icon-tab-quickJoin
 ## Author: Artefius
-## Version: 2.12.0
+## Version: 3.7.0
 ## X-License: GPLv3
 ## X-Category: Chat/Communication
 ## X-Curse-Project-ID: 1707849
@@ -63,13 +63,18 @@
 #     slash.lua (SLASH_COMMAND, TITLE).
 #   * core/settings.xml comes after core/settings.lua, whose global mixin
 #     (LFGForeverSettingsMessageRowMixin) its template names.
-#   * core/filterpanel_shared.lua comes before core/filterpanel_miscellaneous.lua
-#     and core/filterpanel.lua: both read its LFGF.FilterShared (the section
+#   * core/filterpanel_shared.lua comes before core/filterpanel_miscellaneous.lua,
+#     core/filterpanel_groupclasses.lua, core/filterpanel_playerclass.lua and
+#     core/filterpanel.lua: each reads its LFGF.FilterShared (the section
 #     builders) at file scope. .claude/rules/filter-miscellaneous-section.md
 # core/activitynames.lua (data only: the English names of dungeons and raids,
 # for the Invite whisper's %dungeon_en%) sits between core/db.lua and
 # core/main.lua, which reads it only at call time.
 # .claude/rules/dungeon-en-placeholder.md
+# core/dungeondistance.lua (the zones, borders and entrances of the Dungeon
+# distance filter) sits after it and before core/main.lua: it reads
+# LFGF.Readable and LFGF.TickedActivityIDs only when a filter is built.
+# .claude/rules/dungeon-distance-filter.md
 # core/playerrow.lua (the one-line player row) comes before core/whisperlog.lua
 # and core/playerratings.lua (the Player ratings tab), which read its
 # LFGF.PlayerRow at file scope. .claude/rules/player-ratings.md
@@ -94,6 +99,9 @@
 # core/filterpanel_groupclasses.lua (the Groups section's class filter) sits
 # beside the Miscellaneous section's file, before core/filterpanel.lua, which
 # builds with it. .claude/rules/group-class-filter.md
+# core/filterpanel_playerclass.lua (the Find players by class section)
+# comes after it, before core/filterpanel.lua, which builds with it.
+# .claude/rules/player-class-filter.md
 # core/filterpanel_search.lua (the search row: the category and activity
 # dropdowns and the Search button) comes just before core/filterpanel.lua,
 # which reads its LFGF.SEARCH_* sizes at file scope and builds with it.
@@ -118,13 +126,19 @@
 # core/gamepadui.lua (the window on Blizzard's Gamepad UI list of open windows)
 # comes just before core/window.lua, whose OnShow and OnHide call it.
 # .claude/rules/gamepad-ui.md
-# core/playernotes.lua (player notes: saved, shown, and the popup every Set
-# Note opens) comes right after core/main.lua, before every list whose menus
-# and tooltips call it, at call time. .claude/rules/player-notes.md
+# core/ratingstars.lua (the three rating stars, shared by the Player ratings
+# tab and the Rate a player popup) comes right after core/main.lua, before
+# core/playernotes.lua and core/playerratings.lua, which build with it, at call
+# time. .claude/rules/rate-a-player.md
+# core/playernotes.lua (player notes: saved, shown, and the Rate a player popup
+# every menu opens) comes right after core/ratingstars.lua, before every list
+# whose menus and tooltips call it, at call time. .claude/rules/player-notes.md
 core\locale.lua
 core\db.lua
 core\activitynames.lua
+core\dungeondistance.lua
 core\main.lua
+core\ratingstars.lua
 core\playernotes.lua
 core\relations.lua
 core\talents.lua
@@ -145,6 +159,7 @@ core\playerratings.lua
 core\filterpanel_shared.lua
 core\filterpanel_miscellaneous.lua
 core\filterpanel_groupclasses.lua
+core\filterpanel_playerclass.lua
 core\filterpanel_search.lua
 core\raidmanager.lua
 core\raidmanager_config.lua

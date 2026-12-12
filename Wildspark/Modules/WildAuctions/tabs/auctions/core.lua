@@ -15,8 +15,13 @@ function aux.event.AUX_LOADED()
     -- 0.7.1 (FB-016): a cancel counts once the auction house confirms it
     aux.event_listener('AUCTION_CANCELED', function(auction_id)
         if auction_id and cancelling[auction_id] then
+            local cancel_key = cancelling_keys[auction_id]
             cancelling[auction_id] = nil
+            cancelling_keys[auction_id] = nil
             cancelled[auction_id] = true
+            if cancel_key then
+                require('aux.core.ledger').record_ah_cancel(cancel_key)
+            end
         end
         if aux.frame:IsShown() then
             aux.query_owned_auctions()
@@ -59,6 +64,7 @@ function M.scan_auctions()
     for id in pairs(cancelling) do
         if not present[id] then
             cancelling[id] = nil
+            cancelling_keys[id] = nil
         end
     end
     listing:SetDatabase(auctions)
@@ -78,6 +84,7 @@ cancelled = {} -- auction IDs the auction house confirmed cancelled, until the l
 -- auxForever (0.7.1, FB-016): a cancel sent but not yet confirmed. aux used to say "Cancelled"
 -- as soon as it was sent; a cancel the server refused or never answered still read cancelled.
 cancelling = {} -- auction ID -> GetTime() when the cancel was sent
+cancelling_keys = {} -- auction ID -> item price_key for Ledger cancellation tracking
 CANCEL_TIMEOUT = 10 -- seconds without an answer before the row goes back to its status
 
 local function key_text(item_key)
@@ -86,7 +93,7 @@ end
 
 -- the price key an auction is checked under (info.price_key): gear with an ending by its name
 local function check_key(record)
-    return record.price_key or (record.item_search_key and key_text(record.item_search_key)) or record.item_id .. ':0'
+    return record and (record.price_key or (record.item_search_key and key_text(record.item_search_key)) or (record.item_id and (record.item_id .. ':0'))) or nil
 end
 
 -- auxForever (0.8, gear versions): gear with a random ending is checked against every listing of
@@ -244,9 +251,11 @@ do
             UIErrorsFrame:AddExternalErrorMessage(ERR_NOT_ENOUGH_MONEY)
             return
         end
+        local now = GetTime()
+        locked[record.auction_id] = now
+        cancelling[record.auction_id] = now
+        cancelling_keys[record.auction_id] = check_key(record)
         C_AuctionHouse.CancelAuction(record.auction_id)
-        locked[record.auction_id] = GetTime()
-        cancelling[record.auction_id] = GetTime()
         listing:UpdateRows()
         return true
     end
@@ -257,6 +266,7 @@ function M.check_cancels()
     for id, sent in pairs(cancelling) do
         if GetTime() - sent >= CANCEL_TIMEOUT then
             cancelling[id] = nil
+            cancelling_keys[id] = nil
             local name = 'an auction'
             for _, record in ipairs(listing.records or empty) do
                 if record.auction_id == id then

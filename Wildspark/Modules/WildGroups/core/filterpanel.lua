@@ -23,8 +23,9 @@ local LFGF = root.WildGroups
 -- Every word this file shows, from core/locale.lua (loaded first).
 local L = LFGF.L
 -- The section builders and the grid they share with
--- core/filterpanel_miscellaneous.lua, from core/filterpanel_shared.lua (loaded
--- just before this file). Taken as locals so this file reads as it did before
+-- core/filterpanel_miscellaneous.lua, core/filterpanel_groupclasses.lua and
+-- core/filterpanel_playerclass.lua, from core/filterpanel_shared.lua (loaded
+-- before this file). Taken as locals so this file reads as it did before
 -- they moved.
 local Shared = LFGF.FilterShared
 local ROW_PADDING = Shared.ROW_PADDING
@@ -119,7 +120,7 @@ local SETTINGS_GEAR_GAP = ACTIVITY_TO_SEARCH_GAP
 local SETTINGS_GEAR_PRESS_X, SETTINGS_GEAR_PRESS_Y = 1, -1
 
 -- THE SECTION HEADERS END IN A TEXT LINK, not an icon: "Reset filters" on
--- "Find groups by role", "Clear chat" on "Messages from players", "Clear
+-- "Find groups", "Clear chat" on "Messages from players", "Clear
 -- player rating" on "Recent allies". Five icons were tried for Clear chat
 -- (common-search-clearbutton, GM-raidMarker-remove, transmog-icon-remove,
 -- communities-icon-redx, communities-chat-icon-minus) and none read right in
@@ -162,16 +163,9 @@ local RAID_MANAGER_SCROLL_BAR_ROOM = LFGF.RAID_MANAGER_SCROLL_BAR_ROOM
 
 
 
--- THE LEVEL ROW: a "Player level range" label, then Blizzard's LevelRangeFrameTemplate
--- (Blizzard_SharedXML/Shared/InputBox/InputBoxTemplates.xml:382, 80x22, its
--- MinLevel box 8 in). The template's first box draws its border 5 to the left
--- of the box (InputBoxVisualTemplate, :46-51), so the border starts 3 into the
--- frame and this gap leaves about 7 between the word and the border. Shared
--- with the Playstyle row (core/filterpanel_shared.lua).
-local LEVEL_LABEL_TO_RANGE_GAP = Shared.ROW_LABEL_TO_CONTROL_GAP
 -- Sections lay out on a GRID: fixed column width, fixed row height, each box
 -- at its own cell. That is what keeps "Has healer" under "Healer role
--- available" and every class under the role above it, without any box
+-- available" and every class box under the one above it, without any box
 -- depending on how long its neighbour's label happens to be.
 --
 -- The cost is the other side of that coin: a label that outgrows its column
@@ -181,45 +175,38 @@ local LEVEL_LABEL_TO_RANGE_GAP = Shared.ROW_LABEL_TO_CONTROL_GAP
 -- (core/locale.lua). English fits, so in English they are exactly these. The
 -- "stays inside its column" examples are what hold each of these honest.
 --
---   player -- 4 columns; the widest item is a class at ~100 ("Warrior")
+--   player -- 4 columns, shared by the role boxes and the class boxes
+--             (core/filterpanel_playerclass.lua), so a class sits under the
+--             role above it; the widest item is ~100 ("Damage", "Warlock")
 --   group  -- 3 columns; the widest item is ~184 ("Damage role available")
 --
 -- At 576 of usable width, 4x120 = 480 and 3x190 = 570 both fit.
 local PLAYER_COLUMN_WIDTH = 120
-
--- The class section's two bulk toggles are TEXT LINKS (LFGF.CreateRowLink),
--- not panel buttons: a panel button is the heaviest thing in a grid of
--- checkboxes and competes with Search for the eye. The links' font is the one
--- UICheckButtonTemplate gives its own label (CheckButtonTemplates.xml:54), so
--- they sit at the weight of the class names beside them.
 local GROUP_COLUMN_WIDTH = 190
--- A NUDGE OFF THE CELL EDGE, and deliberately a tiny one.
---
--- The first attempt here lined the links up with the class NAMES -- the box,
--- the gap, the class icon and the gap after it, 58 points, summed from the
--- chain BuildRoleCheck builds when it re-anchors check.Text. That number is
--- derivable and it looked wrong: it detached the pair from the grid they sit
--- in, which is a reminder that "derived from Blizzard's own constants" is an
--- argument about provenance, not about whether it looks right.
---
--- So this one is what it says: a small nudge, by eye. Nothing derives it and
--- nothing should -- two was too little, six is the answer, and the spec asserts
--- the exact value because there is no reasoning to re-derive it from. It lives
--- in core/filterpanel_shared.lua since the Playstyle row starts there too.
-local CLASS_LINK_INSET_X = Shared.ROW_LABEL_INSET_X
 
--- THE LEVEL LABEL TAKES THE SAME NUDGE, so every word in the grid starts at one
--- inset. At the cell edge it read as shifted left of the Tank box above it: the
--- checkbox frame is 32 wide and its art (Interface\Buttons\UI-CheckBox-Up,
+-- THE LEVEL LABEL STARTS AT THE SHARED INSET, so every word in the grid starts
+-- at one place. At the cell edge it read as shifted left of the Tank box above
+-- it: the checkbox frame is 32 wide and its art (Interface\Buttons\UI-CheckBox-Up,
 -- CheckButtonTemplates.xml:43 -- a file, so no source states its margin)
--- draws the box inside that. Reported from the client, 0.10.0-dev.2.
-local LEVEL_LABEL_INSET_X = CLASS_LINK_INSET_X
+-- draws the box inside that. Reported from the client. The 6 is by eye
+-- (core/filterpanel_shared.lua).
+local LEVEL_LABEL_INSET_X = Shared.ROW_LABEL_INSET_X
 
--- The titles are deliberately parallel -- "Find players by role and level",
--- "Find players by class", "Find groups by role" -- because each names the
--- SUBJECT and then the DIMENSION, which is exactly what distinguishes the
--- sections from one another. The first gained "and level" with its Level row
--- (0.10.0-dev.1), by the author's wording.
+-- THE LEVEL BOXES AND THE DUNGEON DISTANCE DROPDOWN START UNDER THE HEALER
+-- BOX, the author's request: the second column of the players grid, the boxes
+-- 2 in and the dropdown 4 in. The dropdown's 4 is Has class's under the
+-- Damage role available box (core/filterpanel_groupclasses.lua,
+-- LFGF.GROUP_CLASS_DROPDOWN_INSET); the boxes' 2 keeps the dropdown 2 right of
+-- them, which is what lined the two up by eye in the client (each template's
+-- art has a margin no source states). Both numbers are by eye.
+local CONTROL_COLUMN = 2
+local LEVEL_RANGE_INSET_X = 2
+
+-- The titles name the SUBJECT only, "Find players" and "Find groups", the
+-- author's wording: each section holds several kinds of filter (roles and
+-- the level range; roles and classes), so neither names a dimension. The
+-- class section below them, "Find players by class", names its one
+-- (L.CLASS_SECTION_TITLE, core/filterpanel_playerclass.lua).
 --
 -- FIND, not Filter, and they diverge from their neighbour on that: the activity
 -- dropdown reads "Filter by activity", but that string is Blizzard's
@@ -235,17 +222,13 @@ local LEVEL_LABEL_INSET_X = CLASS_LINK_INSET_X
 -- dropdown's LFGBROWSE_ACTIVITY_HEADER_DEFAULT ("Filter by activity"), so each
 -- is English unless a language pack replaces it (core/locale.lua).
 --
--- Three of the four sections, in the order they stack; the fourth,
--- Miscellaneous, publishes its own title (core/filterpanel_miscellaneous.lua).
--- Roles and classes both narrow
--- PLAYERS and could have shared one heading; they do not, because they are
--- different questions and nine class boxes appended to a role row read as one
--- long list of unrelated things.
+-- Two of the four sections; Miscellaneous publishes its own title
+-- (core/filterpanel_miscellaneous.lua), and the class section reads its own
+-- from L.
 LFGF.ROLE_SECTION_TITLE = L.ROLE_SECTION_TITLE
-LFGF.CLASS_SECTION_TITLE = L.CLASS_SECTION_TITLE
 LFGF.GROUP_SECTION_TITLE = L.GROUP_SECTION_TITLE
 
--- The tab the three sections above live on. Its sibling, LFGF.WHISPERS_TAB_TITLE,
+-- The tab the sections live on. Its sibling, LFGF.WHISPERS_TAB_TITLE,
 -- is published by core/whisperlog.lua -- each tab's title lives with the thing
 -- it names.
 LFGF.FILTERS_TAB_TITLE = L.FILTERS_TAB_TITLE
@@ -256,15 +239,6 @@ LFGF.FILTERS_TAB_TITLE = L.FILTERS_TAB_TITLE
 -- these filters, not the addon's settings. Neither label is a GlobalString.
 LFGF.RESET_FILTERS_LABEL = L.RESET_FILTERS
 
--- The class section's two bulk toggles. Blizzard ships a matched pair for
--- exactly this job -- CHECK_ALL / UNCHECK_ALL ("Check All" / "Uncheck All",
--- GlobalStrings/enUS.lua:4029, :23823), which its own Group Finder uses to bulk
--- toggle a dungeon filter's checkboxes (Mainline/LFGList.lua:2583, :2593). They
--- are NOT used here, because the wording asked for was "Select all" /
--- "Unselect all" and these read about the selection rather than the boxes. The
--- cost is that these two are ours to translate, like the two labels above them.
-LFGF.UNSELECT_ALL_CLASSES_LABEL = L.UNSELECT_ALL
-LFGF.SELECT_ALL_CLASSES_LABEL = L.SELECT_ALL
 LFGF.CLEAR_CHAT_LABEL = L.CLEAR_CHAT
 
 -- The Level row's label, the author's wording (0.10.0-dev.4). It was
@@ -296,42 +270,6 @@ local PLAYER_ROLE_ROWS = { {
 	{ set = "roles", field = "healer", atlas = "groupfinder-icon-role-large-heal", label = L.ROLE_HEALER },
 	{ set = "roles", field = "dps",    atlas = "groupfinder-icon-role-large-dps",  label = L.ROLE_DAMAGE },
 } }
-
--- Every class the client has, FOUR to a row, under the roles in the same
--- section: both narrow the same thing, so they belong under one heading.
---
--- CLASS_SORT_ORDER is the order AND the membership, and on camelot it is the
--- vanilla nine (Camelot/Constants.lua:1-11, reached via
--- Blizzard_FrameXMLBase.toc:16). Taking it from the client is what keeps Death
--- Knights and the rest out without a per-class decision here -- and it is the
--- same list Blizzard builds its class-icon atlases from (Browse.lua:23-25), so
--- every entry is guaranteed an icon.
---
--- Labels come from core/locale.lua's class names, which are
--- LOCALIZED_CLASS_NAMES_MALE (Blizzard_FrameXMLBase/Constants.lua:37, loaded on
--- camelot by toc:18) unless a language pack replaces them, rather than the
--- token, which is the uppercase English filename. A class core/locale.lua does
--- not name falls back to Blizzard's name, then to the token.
-local CLASSES_PER_ROW = 4
-
-local function BuildClassRows()
-	local rows = {}
-
-	for index, classFilename in ipairs(CLASS_SORT_ORDER) do
-		if index % CLASSES_PER_ROW == 1 then
-			table.insert(rows, {})
-		end
-		table.insert(rows[#rows], {
-			set = "classes",
-			field = classFilename,
-			atlas = "groupfinder-icon-class-" .. string.lower(classFilename),
-			label = L["CLASS_" .. classFilename] or LOCALIZED_CLASS_NAMES_MALE[classFilename]
-				or classFilename,
-		})
-	end
-
-	return rows
-end
 
 -- The group criteria, as ROWS. The same three icons as above, asking a
 -- different question of a different subject -- and asking it twice, once each
@@ -398,17 +336,23 @@ local AddHeaderLink = Shared.AddHeaderLink
 --- TOPLEFT, dropped by half a row: the label sits on the row's vertical centre,
 --- where the checkboxes' labels sit on theirs. Nudged LEVEL_LABEL_INSET_X in
 --- from the cell edge, to sit under the Tank box rather than its frame.
+---
+--- THE BOXES START UNDER THE HEALER BOX, LEVEL_RANGE_INSET_X into the grid's
+--- second column, on the label's line. MeasureLayout widens the columns until
+--- the label and its gap end before that column, so a longer translated label
+--- moves the whole grid along rather than running under the boxes.
 local function BuildLevelRow(panel, section)
 	local rowIndex = section.RowCount + 1
 	local x, rowTop = GridCell(1, rowIndex, panel.Layout.playerColumn)
+	local controlX = GridCell(CONTROL_COLUMN, rowIndex, panel.Layout.playerColumn)
+	local rowCentre = rowTop - ROLE_ROW_HEIGHT / 2
 
 	local label = section.Content:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
 	label:SetText(LFGF.LEVEL_ROW_LABEL)
-	label:SetPoint("LEFT", section.Content, "TOPLEFT", x + LEVEL_LABEL_INSET_X,
-		rowTop - ROLE_ROW_HEIGHT / 2)
+	label:SetPoint("LEFT", section.Content, "TOPLEFT", x + LEVEL_LABEL_INSET_X, rowCentre)
 
 	local range = CreateFrame("Frame", nil, section.Content, "LevelRangeFrameTemplate")
-	range:SetPoint("LEFT", label, "RIGHT", LEVEL_LABEL_TO_RANGE_GAP, 0)
+	range:SetPoint("LEFT", section.Content, "TOPLEFT", controlX + LEVEL_RANGE_INSET_X, rowCentre)
 
 	for _, box in ipairs({ range.MinLevel, range.MaxLevel }) do
 		box:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
@@ -431,52 +375,105 @@ local function BuildLevelRow(panel, section)
 	panel.LevelRange = range
 end
 
---- The two bulk toggles that fill the cells beside the last class.
+-------------------------------------------------------
+---------- The Dungeon distance row
+-------------------------------------------------------
+-- The players section's THIRD row: a "Dungeon distance" label and a dropdown
+-- of four choices, how many zones a solo player may be from the dungeon's
+-- entrance (core/dungeondistance.lua; the list panel's
+-- SoloMatchesDistanceFilter). ONLY SEARCH SEARCHES, as with every filter: a
+-- pick changes the dropdown and nothing else until Search takes the snapshot.
+-- Everything about it: .claude/rules/dungeon-distance-filter.md.
+
+-- The choices' words, by saved key. The menu's order is
+-- LFGF.DUNGEON_DISTANCES': Anywhere first, then closest first.
+local DUNGEON_DISTANCE_TEXT = {
+	near = L.DUNGEON_DISTANCE_NEAR,
+	within3 = L.DUNGEON_DISTANCE_WITHIN_3,
+	continent = L.DUNGEON_DISTANCE_CONTINENT,
+	anywhere = L.DUNGEON_DISTANCE_ANYWHERE,
+}
+
+--- The least width the dropdown needs: its longest choice in the template's
+--- own font, GameFontHighlight (Mainline/MenuTemplates.xml:18), plus the
+--- template's text insets. `Width(text, fontObject)` measures; MeasureLayout
+--- hands its own.
+local function DungeonDistanceChoicesWidth(Width)
+	local widest = 0
+	for _, key in ipairs(LFGF.DUNGEON_DISTANCES) do
+		widest = math.max(widest, Width(DUNGEON_DISTANCE_TEXT[key], "GameFontHighlight"))
+	end
+	return widest + Shared.DROPDOWN_TEXT_INSETS
+end
+
+--- Show the picked choice. SET WITH OverrideText, from our own state, as the
+--- Playstyle dropdown is (core/filterpanel_miscellaneous.lua, UpdateText): the
+--- pick also changes from outside the menu (Reset filters, My filters, the
+--- restore at build, Defaults).
+local function UpdateDungeonDistanceText(panel)
+	panel.DungeonDistanceDropdown:OverrideText(DUNGEON_DISTANCE_TEXT[panel.dungeonDistance])
+end
+
+--- The label on the row's centre at the Level label's inset, in its font.
+--- THE DROPDOWN STARTS UNDER THE HEALER BOX, LFGF.GROUP_CLASS_DROPDOWN_INSET
+--- into the grid's second column, 2 right of the level boxes, AND ENDS WHERE
+--- THE DAMAGE LABEL ABOVE ENDS, the author's request: its width is
+--- MeasureLayout's, which widens the columns until a longer translated label
+--- ends before the dropdown and its longest choice fits.
 ---
---- PLACED FROM THE ROWS, NOT FROM A HARDCODED CELL. On this client
---- CLASS_SORT_ORDER is the vanilla NINE (Camelot/Constants.lua:1-11) and the
---- grid is four wide, so the last row holds Hunter alone and three cells go
---- spare. Deriving the position from `rows` means a different class list moves
---- the buttons rather than stranding them on an empty third row -- and it is no
---- more code than writing 3 and 2.
+--- The menu: the four choices as radios, Anywhere first, then closest first.
+--- A pick closes the menu (a radio's responder answers nothing,
+--- Menu.lua:2296).
 ---
---- NOT HANDLED, because it cannot happen here and guessing at it would be
---- worse than saying so: a class list that exactly fills its last row leaves no
---- free cell, and these would land on top of the first two classes. Nine over
---- four always leaves three. A spec asserts there are spare cells, so a change
---- to CLASSES_PER_ROW or to the class list fails loudly instead of overlapping.
----
---- THEY WALK PlayerClassChecks AND NOTHING ELSE. Three sections share one
---- builder, so a bulk toggle that reached for the wrong list would look right
---- on the classes and quietly wreck a neighbour.
-local function BuildClassBulkButtons(panel, rows)
-	local lastRow = #rows
-	local firstFreeColumn = #rows[lastRow] + 1
+--- The tooltip is the dropdown's own (DropdownSelectionTextMixin:SetTooltip,
+--- MenuTemplates.lua): a white title and a gold, wrapped line, LFGF.ShowTooltip's
+--- look. The dropdown is at least as wide as its longest choice, so no text is
+--- cut short and Blizzard's full-text tooltip is never needed.
+local function BuildDungeonDistanceRow(panel, section)
+	local rowIndex = section.RowCount + 1
+	local x, rowTop = GridCell(1, rowIndex, panel.Layout.playerColumn)
+	local controlX = GridCell(CONTROL_COLUMN, rowIndex, panel.Layout.playerColumn)
+	local rowCentre = rowTop - ROLE_ROW_HEIGHT / 2
 
-	--- One link in the cell at `column`, centred in the row's band -- the
-	--- checkbox beside it is the full ROLE_ROW_HEIGHT, so a shorter control
-	--- anchored flush to the cell top would sit above its neighbours' middles.
-	local function Build(column, label, checked)
-		local link = LFGF.CreateRowLink(panel.ClassSection.Content, label)
+	local label = section.Content:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
+	label:SetText(L.DUNGEON_DISTANCE)
+	label:SetPoint("LEFT", section.Content, "TOPLEFT", x + LEVEL_LABEL_INSET_X, rowCentre)
 
-		local x, y = GridCell(column, lastRow, panel.Layout.playerColumn)
-		link:SetPoint("TOPLEFT", panel.ClassSection.Content, "TOPLEFT",
-			x + CLASS_LINK_INSET_X, y - (ROLE_ROW_HEIGHT - link:GetHeight()) / 2)
+	local dropdown = CreateFrame("DropdownButton", nil, section.Content, "WowStyle1DropdownTemplate")
+	dropdown:SetWidth(panel.Layout.dungeonDistanceDropdownWidth)
+	dropdown:SetPoint("LEFT", section.Content, "TOPLEFT",
+		controlX + LFGF.GROUP_CLASS_DROPDOWN_INSET, rowCentre)
 
-		link:SetScript("OnClick", function()
-			LFGF.PlayClick()
-			for _, check in ipairs(panel.PlayerClassChecks) do
-				check:SetChecked(checked)
-			end
-		end)
+	panel.DungeonDistanceLabel = label
+	panel.DungeonDistanceDropdown = dropdown
+	panel.dungeonDistance = LFGF.DUNGEON_DISTANCE_DEFAULT
 
-		return link
+	local function IsSelected(key) return panel.dungeonDistance == key end
+	local function SetSelected(key)
+		panel.dungeonDistance = key
+		UpdateDungeonDistanceText(panel)
+	end
+	dropdown:SetupMenu(function(_, rootDescription)
+		rootDescription:SetTag("MENU_LFGF_DUNGEON_DISTANCE")
+		for _, key in ipairs(LFGF.DUNGEON_DISTANCES) do
+			rootDescription:CreateRadio(DUNGEON_DISTANCE_TEXT[key], IsSelected, SetSelected, key)
+		end
+	end)
+	dropdown:SetTooltip(function(tooltip)
+		GameTooltip_SetTitle(tooltip, L.DUNGEON_DISTANCE)
+		GameTooltip_AddNormalLine(tooltip, L.DUNGEON_DISTANCE_TOOLTIP)
+	end)
+
+	SizeSection(section, rowIndex)
+
+	-- Anywhere is part of the section's defaults too, for the warning a
+	-- collapsed section shows (UpdateSectionWarning), as the level boxes are.
+	local rowsAtDefaults = section.IsAtDefaults
+	function section:IsAtDefaults()
+		return rowsAtDefaults(self) and panel.dungeonDistance == LFGF.DUNGEON_DISTANCE_DEFAULT
 	end
 
-	panel.UnselectAllClasses =
-		Build(firstFreeColumn, LFGF.UNSELECT_ALL_CLASSES_LABEL, false)
-	panel.SelectAllClasses =
-		Build(firstFreeColumn + 1, LFGF.SELECT_ALL_CLASSES_LABEL, true)
+	UpdateDungeonDistanceText(panel)
 end
 
 --- What one row of boxes currently says.
@@ -503,8 +500,12 @@ local function FilterSnapshot(panel)
 	local minLevel, maxLevel = panel.LevelRange:GetLevelRange()
 	return {
 		playerRoles = RowSnapshot(panel.PlayerRoleChecks),
+		-- The class boxes (core/filterpanel_playerclass.lua), every class
+		-- named.
 		playerClasses = RowSnapshot(panel.PlayerClassChecks),
 		playerLevels = { min = minLevel or 0, max = maxLevel or 0 },
+		-- The Dungeon distance dropdown's saved key (BuildDungeonDistanceRow).
+		dungeonDistance = panel.dungeonDistance,
 		groupFilters = RowSnapshot(panel.GroupFilterChecks),
 		-- The Miscellaneous section's two dropdowns, each a fresh copy
 		-- (core/filterpanel_miscellaneous.lua).
@@ -533,9 +534,9 @@ end
 --- LFGF.SavedFilters answers, or nil for the defaults.
 ---
 --- BOX BY BOX: a box the record does not name keeps the default it was built
---- with (defaultChecked), so a record from before a box existed, or one that
---- names a class this client does not have, still restores what it can.
---- LFGF.SavedFilters has already dropped anything that is not a boolean.
+--- with (defaultChecked), so a record from before a box existed still
+--- restores what it can. LFGF.SavedFilters has already dropped anything that
+--- is not a boolean.
 ---
 --- Neither searches nor saves: restoring is not asking, and not choosing.
 local function ApplyFilters(panel, filters)
@@ -561,6 +562,11 @@ local function ApplyFilters(panel, filters)
 	-- Search saves only after FixLevelRange, so a saved min above the max is a
 	-- hand edit. Blizzard's own fix puts it right, as Search would have.
 	panel.LevelRange:FixLevelRange()
+
+	-- The Dungeon distance dropdown: a choice it does not offer, or none (an
+	-- older record), is Anywhere.
+	panel.dungeonDistance = LFGF.DungeonDistanceKey(filters and filters.dungeonDistance)
+	UpdateDungeonDistanceText(panel)
 
 	-- The Playstyle dropdown, the same way: a playstyle the record does not
 	-- name takes its default, ticked.
@@ -606,9 +612,9 @@ end
 --
 -- The tracker is what earns the dependency. On every SetTab it walks EVERY
 -- registered element of EVERY tab and shows only the chosen tab's
--- (TabSystemOwner.lua:46-51). So "the class section belongs to Filters" is a
+-- (TabSystemOwner.lua:46-51). So "the players section belongs to Filters" is a
 -- REGISTRATION, not a branch in a function someone has to remember to extend
--- when a fourth section arrives.
+-- when a new section arrives.
 --
 -- WHAT IS NOT ON A TAB: the category dropdown, the activity dropdown and the
 -- Search button. They govern the LIST, which is on screen under both tabs, so
@@ -623,7 +629,7 @@ end
 --- Run by the "Reset filters" link.
 ---
 --- THE CHECKBOXES ONLY, by the author's decision. The link lives in the
---- "Find groups by role" header, among the filters it clears; the category and
+--- "Find groups" header, among the filters it clears; the category and
 --- activity dropdowns sit in the search row above, on neither tab, and keep
 --- whatever the player chose. (When it was a button in their row it reset
 --- those two as well.)
@@ -648,9 +654,9 @@ end
 ---------- My filters
 -------------------------------------------------------
 -- The player's NAMED filters (LFGForeverDB.myFilters, core/main.lua), reached
--- from the "Find groups by role" title line:
+-- from the "Find groups" title line:
 --
---   Find groups by role    [My filters v] | Save new filter | Reset filters
+--   Find groups    [My filters v] | Save new filter | Reset filters
 --
 -- The controls, the popup and the menu are the shared named saves
 -- (Shared.BuildSavedNames, core/filterpanel_shared.lua), which the Raid
@@ -1201,15 +1207,33 @@ local function MeasureLayout(panel, headerRoom)
 		return most
 	end
 
-	local classRows = BuildClassRows()
+	-- The players section's Level and Dungeon distance rows: each label at
+	-- the shared inset, in the checkbox labels' font; their controls start
+	-- under the Healer box, the dropdown ending where the Damage label above
+	-- ends (BuildLevelRow, BuildDungeonDistanceRow). The Damage label starts
+	-- CHECK_LABEL_X into its cell, the grid's third.
+	local rowLabels = math.max(Width(LFGF.LEVEL_ROW_LABEL, "GameFontNormalSmall"),
+		Width(L.DUNGEON_DISTANCE, "GameFontNormalSmall"))
+	local damageLabel = Width(L.ROLE_DAMAGE, "GameFontNormalSmall")
+	local dropdownInset = LFGF.GROUP_CLASS_DROPDOWN_INSET
 
-	-- The player grid also holds the two bulk links, each nudged into its cell
-	-- (BuildClassBulkButtons) and as wide as its words.
+	-- The player grid holds the role boxes, the class boxes and the class
+	-- section's two links, each link nudged in by the shared label inset and
+	-- as wide as its words (LFGF.BuildPlayerClassSection). It is also wide
+	-- enough that the two rows' labels and their gap end before the second
+	-- column, and that the dropdown, from 4 into the second column to the
+	-- Damage label's end (one column plus CHECK_LABEL_X plus that label, less
+	-- the 4), holds its longest choice. So the level boxes, 80 wide, and the
+	-- dropdown always end inside the grid's three columns.
+	local classRows = LFGF.PlayerClassRows()
 	local playerColumn = math.max(Column(PLAYER_ROLE_ROWS, PLAYER_COLUMN_WIDTH),
 		Column(classRows, PLAYER_COLUMN_WIDTH),
-		CLASS_LINK_INSET_X + Width(LFGF.UNSELECT_ALL_CLASSES_LABEL, "GameFontNormalSmall"),
-		CLASS_LINK_INSET_X + Width(LFGF.SELECT_ALL_CLASSES_LABEL, "GameFontNormalSmall"))
+		Shared.ROW_LABEL_INSET_X + Width(L.UNSELECT_ALL, "GameFontNormalSmall"),
+		Shared.ROW_LABEL_INSET_X + Width(L.SELECT_ALL, "GameFontNormalSmall"),
+		Shared.ROW_LABEL_INSET_X + rowLabels + Shared.ROW_LABEL_TO_CONTROL_GAP,
+		DungeonDistanceChoicesWidth(Width) + dropdownInset - CHECK_LABEL_X - damageLabel)
 	local groupColumn = Column(GROUP_FILTER_ROWS, GROUP_COLUMN_WIDTH)
+	local dungeonDistanceDropdownWidth = playerColumn + CHECK_LABEL_X + damageLabel - dropdownInset
 
 	-- The search row: Role Check is fitted to its words plus its padding
 	-- (BuildRoleCheckButton; UIPanelButtonTemplate's text is GameFontNormal),
@@ -1259,7 +1283,7 @@ local function MeasureLayout(panel, headerRoom)
 		groupClassText = math.max(groupClassText, Width(text, "GameFontHighlight"))
 	end
 	local groupClassRow = #GROUP_FILTER_ROWS[#GROUP_FILTER_ROWS] * groupColumn
-		+ LFGF.GROUP_CLASS_DROPDOWN_INSET + LFGF.GROUP_CLASS_DROPDOWN_TEXT_INSETS
+		+ LFGF.GROUP_CLASS_DROPDOWN_INSET + Shared.DROPDOWN_TEXT_INSETS
 		+ groupClassText
 
 	-- The Raid manager tab's three titles, inside its scroll child: the tab's
@@ -1284,7 +1308,7 @@ local function MeasureLayout(panel, headerRoom)
 		MostColumns(GROUP_FILTER_ROWS) * groupColumn,
 		searchRow, groupTitleLine, whispersTitleLine, ratingsTitleLine, playstyleRow,
 		groupClassRow,
-		TitleWidth(LFGF.ROLE_SECTION_TITLE), TitleWidth(LFGF.CLASS_SECTION_TITLE),
+		TitleWidth(LFGF.ROLE_SECTION_TITLE), TitleWidth(L.CLASS_SECTION_TITLE),
 		TitleWidth(LFGF.MISCELLANEOUS_SECTION_TITLE), raidTitles, raidLootChecks, raidControlButtons)
 
 	-- THE TAB STRIP shares its band with the window's header control: the tabs
@@ -1311,7 +1335,11 @@ local function MeasureLayout(panel, headerRoom)
 		panelWidth = panelWidth,
 		playerColumn = playerColumn,
 		groupColumn = groupColumn,
+		-- The class boxes' rows, measured above and built from
+		-- (LFGF.BuildPlayerClassSection).
 		classRows = classRows,
+		-- The Dungeon distance dropdown's width, measured above.
+		dungeonDistanceDropdownWidth = dungeonDistanceDropdownWidth,
 		-- What the search row leaves for Role Check, the settings gear and
 		-- their gaps.
 		searchRowSpare = panelWidth - 2 * ROW_PADDING - SEARCH_ROW_FIXED_WIDTH,
@@ -1395,13 +1423,11 @@ function LFGF.CreateFilterPanel(parent, headerRoom)
 	-- is the row's left edge, which is where a section should line up. The
 	-- Search button's overhang (FILTER_ROW_OVERHANG) is added so the rule
 	-- clears it.
-	-- GROUPS, PLAYER ROLES, PLAYER CLASSES, MISCELLANEOUS -- top to bottom.
+	-- GROUPS, PLAYERS, MISCELLANEOUS -- top to bottom.
 	--
-	-- Groups lead because browsing for a group is the common case, and the
-	-- class grid follows the role sections because it is much the tallest and
-	-- the least often touched. Miscellaneous, the catch-all, comes last
-	-- (0.22.0-dev.1); the bottom of the stack is the only place a section's
-	-- height costs nothing, since nothing hangs off it.
+	-- Groups lead because browsing for a group is the common case.
+	-- Miscellaneous, the catch-all, comes last; the bottom of the stack is the
+	-- only place a section's height costs nothing, since nothing hangs off it.
 	--
 	-- THE ORDER LIVES HERE AND NOWHERE ELSE: panel.FilterSections, below.
 	-- LayOutSections hangs each section off the one above it through its
@@ -1420,39 +1446,39 @@ function LFGF.CreateFilterPanel(parent, headerRoom)
 	panel.GroupSection, groupChecks = BuildRoleCheckSection(panel, LFGF.GROUP_SECTION_TITLE,
 		GROUP_FILTER_ROWS, false, panel.Layout.groupColumn, "groups")
 	panel.GroupFilterChecks = groupChecks.group
-	-- The two class filters (core/filterpanel_groupclasses.lua): "No groups
-	-- with..." takes the cell after the last box ("Has healer"), and "Show
-	-- groups with..." the same cell of a THIRD row, right under it. PLACED FROM
-	-- THE ROWS, as the class section's bulk links are, each centred on its row
-	-- like the boxes' labels. The section then grows by that row, as the role
-	-- section does for its Level row (BuildLevelRow).
+	-- The two class filters (core/filterpanel_groupclasses.lua): "Has class"
+	-- takes the cell after the last box ("Has healer"), beside the
+	-- boxes it reads like, and "No groups with..." the same cell of a THIRD
+	-- row, right under it. PLACED FROM THE ROWS, each centred on its row like
+	-- the boxes' labels. The section
+	-- then grows by that row, as the role section does for its Level row
+	-- (BuildLevelRow).
 	do
 		local lastRow = #GROUP_FILTER_ROWS
 		local column = #GROUP_FILTER_ROWS[lastRow] + 1
-		local x, excludedTop = GridCell(column, lastRow, panel.Layout.groupColumn)
-		local _, requiredTop = GridCell(column, lastRow + 1, panel.Layout.groupColumn)
+		local x, requiredTop = GridCell(column, lastRow, panel.Layout.groupColumn)
+		local _, excludedTop = GridCell(column, lastRow + 1, panel.Layout.groupColumn)
 		LFGF.BuildGroupClassFilters(panel, panel.GroupSection, x,
-			excludedTop - ROLE_ROW_HEIGHT / 2, requiredTop - ROLE_ROW_HEIGHT / 2)
+			requiredTop - ROLE_ROW_HEIGHT / 2, excludedTop - ROLE_ROW_HEIGHT / 2)
 		SizeSection(panel.GroupSection, lastRow + 1)
 	end
 
-	-- ALL ON for both player sections: every role and every class ticked means
-	-- "show everyone", which is the right start for a filter nobody has
-	-- touched.
+	-- ALL ON for the players section: every role ticked means "show
+	-- everyone", which is the right start for a filter nobody has touched.
 	local roleChecks
 	panel.RoleSection, roleChecks = BuildRoleCheckSection(panel, LFGF.ROLE_SECTION_TITLE,
 		PLAYER_ROLE_ROWS, true, panel.Layout.playerColumn, "roles")
 	panel.PlayerRoleChecks = roleChecks.roles
-	-- The Level row is the role section's second row: it narrows the same
-	-- solo players the role boxes do, so it shares their heading.
+	-- The Level row is the section's second row: it narrows the same solo
+	-- players the role boxes do, so it shares their heading.
 	BuildLevelRow(panel, panel.RoleSection)
+	-- The Dungeon distance row is its third: it narrows the same solo
+	-- players.
+	BuildDungeonDistanceRow(panel, panel.RoleSection)
 
-	local classChecks
-	local classRows = panel.Layout.classRows
-	panel.ClassSection, classChecks = BuildRoleCheckSection(panel, LFGF.CLASS_SECTION_TITLE,
-		classRows, true, panel.Layout.playerColumn, "classes")
-	panel.PlayerClassChecks = classChecks.classes
-	BuildClassBulkButtons(panel, classRows)
+	-- The class boxes, a section of their own (core/filterpanel_playerclass.lua),
+	-- all ticked too.
+	panel.ClassSection = LFGF.BuildPlayerClassSection(panel)
 
 	-- Built by its own file (core/filterpanel_miscellaneous.lua), stacked here
 	-- with the rest.

@@ -1,4 +1,4 @@
--- WildRolls 1.3.9 - WoW Forever 1.60.1 / Interface 16001
+-- WildRolls 1.3.11 - WoW Forever 1.60.1 / Interface 16001
 -- Native loot windows support Alt+drag through frame-independent cursor polling.
 -- Edit Mode, the controller loot UI and Blizzard native roll actions remain intact.
 -- Built from the working 1.2.6 positioning path; saved positions are preserved.
@@ -7,7 +7,7 @@ local ADDON_NAME, root = ...
 local MOD = root.WildLootRolls or {}
 root.WildLootRolls = MOD
 _G.WildLootRolls = MOD
-local ADDON_VERSION = "1.3.9"
+local ADDON_VERSION = "1.3.11"
 
 WildLootRollDB = WildLootRollDB or {}
 
@@ -28,6 +28,26 @@ local function Print(s)
     if DEFAULT_CHAT_FRAME then
         DEFAULT_CHAT_FRAME:AddMessage("|cff33ff99WildRolls|r: " .. tostring(s))
     end
+end
+
+-- Report failures without leaving a refresh lock set. Throttle repeated errors.
+local lastErrorAt = {}
+local function ReportFailure(scope, err)
+    local now = GetTime and GetTime() or 0
+    if lastErrorAt[scope] and now - lastErrorAt[scope] < 10 then return end
+    lastErrorAt[scope] = now
+    if type(geterrorhandler) == "function" then
+        local handler = geterrorhandler()
+        if type(handler) == "function" then pcall(handler, "WildRolls (" .. scope .. "): " .. tostring(err)) end
+    end
+end
+local function SafeCall(scope, fn, ...)
+    local ok, err = pcall(fn, ...)
+    if not ok then ReportFailure(scope, err) end
+    return ok
+end
+local function InCombat()
+    return type(InCombatLockdown) == "function" and InCombatLockdown()
 end
 
 local function Finite(value, fallback)
@@ -303,6 +323,7 @@ local function PopupPointFactors(point)
 end
 
 PositionAnchor = function()
+    if InCombat() and editModeReady then return end
     local db = WildLootRollDB
     if anchor.SetClampedToScreen then anchor:SetClampedToScreen(false) end
     anchor:ClearAllPoints()
@@ -321,6 +342,7 @@ PositionAnchor = function()
 end
 
 PositionPopupAnchor = function()
+    if InCombat() and editModeReady then return end
     local db = WildLootRollDB
     if popupAnchor.SetClampedToScreen then popupAnchor:SetClampedToScreen(false) end
     popupAnchor:ClearAllPoints()
@@ -446,9 +468,8 @@ local function CurrentRollKey(frame)
     if frame.rollID ~= nil then return "roll:" .. tostring(frame.rollID) end
     return frame
 end
-PositionLootFrames = function()
-    if positioning or not WildLootRollDB or WildLootRollDB.enabled == false then return end
-    positioning = true
+local function PositionLootFramesImpl()
+    if not WildLootRollDB or WildLootRollDB.enabled == false then return end
     if EUIOwnsKeyboardRolls() then
         -- Hand back only frames we previously moved; never change EUI settings.
         local restore = false
@@ -468,7 +489,6 @@ PositionLootFrames = function()
                 GroupLootContainer_Update(GroupLootContainer)
             end
         end
-        positioning = false
         return
     end
     local visible, active = {}, {}
@@ -480,7 +500,7 @@ PositionLootFrames = function()
             active[key] = true
             -- Keep a temporary frame slot alive until its new roll ID can
             -- inherit it; otherwise it gets purged before the transfer.
-            if type(key) == "string" and anonymousSlots[frame] then
+            if type(key) == "string" and anonymousSlots[frame] and not rollSlots[key] then
                 active[frame] = true
             end
         end
@@ -536,7 +556,13 @@ PositionLootFrames = function()
             end
         end
     end
+end
+PositionLootFrames = function()
+    if positioning or not WildLootRollDB or WildLootRollDB.enabled == false or not editModeReady then return end
+    positioning = true
+    local ok, err = pcall(PositionLootFramesImpl)
     positioning = false
+    if not ok then ReportFailure("roll positioning", err) end
 end
 
 -- Forever uses a separate native, scrollable loot roll window in Gamepad UI.
@@ -550,8 +576,8 @@ local function IsGamepadLootMode()
         and InputUtil.IsGamepadUIEnabled() == true
 end
 
-PositionGamepadLoot = function()
-    if gamepadPositioning or not IsGamepadLootMode() or not WildLootRollDB or WildLootRollDB.enabled == false then return end
+local function PositionGamepadLootImpl()
+    if not IsGamepadLootMode() or not WildLootRollDB or WildLootRollDB.enabled == false then return end
     local frame = _G.GamepadGroupLootRollFrame
     if not frame or not frame.ClearAllPoints or not frame.SetPoint then return end
     if type(InCombatLockdown) == "function" and InCombatLockdown()
@@ -565,13 +591,18 @@ PositionGamepadLoot = function()
         and relativePoint == "TOPLEFT" and x == 0 and y == 0
     if atTarget and (not frame.GetScale or frame:GetScale() == scale) then return end
 
-    gamepadPositioning = true
     if frame.SetScale then frame:SetScale(scale) end
     if not atTarget then
         frame:ClearAllPoints()
         frame:SetPoint("TOPLEFT", anchor, "TOPLEFT", 0, 0)
     end
+end
+PositionGamepadLoot = function()
+    if gamepadPositioning or not WildLootRollDB or WildLootRollDB.enabled == false or not editModeReady then return end
+    gamepadPositioning = true
+    local ok, err = pcall(PositionGamepadLootImpl)
     gamepadPositioning = false
+    if not ok then ReportFailure("gamepad positioning", err) end
 end
 
 -- Standalone cosmetic preview for controller players. This must never
@@ -673,7 +704,7 @@ end
 -- without creating, hiding, replacing or reskinning a genuine alert.
 local popupPositioning = false
 local hostPositioning = false
-local savedHostPoint = nil
+local savedHostPoint, savedHostFrame = nil, nil
 local hostHookInstalled = false
 local function CanMove(frame)
     if not frame or not frame.ClearAllPoints or not frame.SetPoint then return false end
@@ -687,18 +718,25 @@ local function PositionAlertHost()
     local host = AlertFrame
     if type(InCombatLockdown) == "function" and InCombatLockdown() then return end
     if not CanMove(host) then return end
+    if savedHostFrame ~= host then savedHostPoint, savedHostFrame = nil, nil end
     if not savedHostPoint then
-        local point, relativeTo, relativePoint, x, y = host:GetPoint(1)
-        if point then savedHostPoint = {point, relativeTo, relativePoint, x, y} end
+        local points = {}
+        for i = 1, (host.GetNumPoints and host:GetNumPoints() or 1) do
+            local point, relativeTo, relativePoint, x, y = host:GetPoint(i)
+            if point then points[#points+1] = {point, relativeTo, relativePoint, x, y} end
+        end
+        if #points == 0 then return end -- never move a host we cannot restore
+        savedHostPoint, savedHostFrame = points, host
     end
     local point, relativeTo, relativePoint, x, y = host:GetPoint(1)
     if point == "CENTER" and relativeTo == popupAnchor and relativePoint == "CENTER" and x == 0 and y == 0 then return end
     hostPositioning = true
-    host:ClearAllPoints()
-    -- AlertFrame is the shared toast container. This also allows currently
-    -- anonymous loot alert frames to follow the chosen HUD anchor.
-    host:SetPoint("CENTER", popupAnchor, "CENTER", 0, 0)
+    local ok, err = pcall(function()
+        host:ClearAllPoints()
+        host:SetPoint("CENTER", popupAnchor, "CENTER", 0, 0)
+    end)
     hostPositioning = false
+    if not ok then ReportFailure("alert positioning", err) end
 end
 
 local function GetLootWonFrames()
@@ -716,8 +754,35 @@ local function GetLootWonFrames()
     return frames
 end
 
+local function RestoreAlertHost()
+    if not savedHostPoint or hostPositioning or InCombat() then return end
+    local host = AlertFrame
+    if host ~= savedHostFrame or EUIOwnsLootPosition("AlertFrame") then
+        savedHostPoint, savedHostFrame = nil, nil
+        return
+    end
+    if not CanMove(host) then return end
+    local _, relative = host:GetPoint(1)
+    if relative ~= popupAnchor and (not host.GetNumPoints or host:GetNumPoints() > 0) then
+        savedHostPoint, savedHostFrame = nil, nil
+        return -- Blizzard or another owner already restored the host
+    end
+    hostPositioning = true
+    local ok, err = pcall(function()
+        host:ClearAllPoints()
+        for _, point in ipairs(savedHostPoint) do
+            host:SetPoint(point[1], point[2], point[3], point[4], point[5])
+        end
+    end)
+    hostPositioning = false
+    if ok then savedHostPoint, savedHostFrame = nil, nil
+    else ReportFailure("alert restoration", err) end
+end
 PositionLootWonAlerts = function()
-    if not WildLootRollDB.enabled or not WildLootRollDB.popupCustom then return end
+    if not WildLootRollDB.enabled or not WildLootRollDB.popupCustom or EUIOwnsLootPosition("AlertFrame") then
+        RestoreAlertHost()
+        return
+    end
     -- AlertFrame manages the alert stack. Moving each child individually
     -- fights Blizzard's anchor updates and may move alerts off-screen.
     -- Leave every LootWonAlertFrame under Blizzard control.
@@ -734,7 +799,7 @@ local votes = {}
 local function GetItemIdentity(link)
     if type(link) ~= "string" then return nil end
     -- Item links can differ in formatting while referring to the same item.
-    return link:match("|Hitem:(%d+):") or link:match("item:(%d+):")
+    return link:match("|Hitem:(%d+)") or link:match("^item:(%d+)")
 end
 
 local function GetVoteButtons(frame)
@@ -787,6 +852,7 @@ local function GetGamepadCards()
     return cards
 end
 
+local WakeCountdown
 -- Cosmetic countdown only: the native roll clock remains authoritative.
 -- Never change the native timer value, native scripts, input or loot actions.
 do
@@ -895,13 +961,21 @@ do
         return next(seen) ~= nil
     end
 
-    local active = false
+    local active, wake = false, false
+    -- Native refresh events wake the idle scanner on the next frame.
+    -- Keep a slow fallback for late-created or recycled native frames.
+    WakeCountdown = function()
+        if not active then wake = true end
+    end
     driver:SetScript("OnUpdate", function(_, dt)
         if not editModeReady then return end
         elapsed = elapsed + dt
-        if elapsed < (active and 0.08 or 0.25) then return end
-        elapsed = 0
-        active = Tick(GetTime())
+        local interval = active and 0.08 or (editModeActive and 0.25 or 1)
+        if not wake and elapsed < interval then return end
+        elapsed, wake = 0, false
+        local ok, result = pcall(Tick, GetTime())
+        active = ok and result or false
+        if not ok then ReportFailure("countdown", result) end
     end)
 end
 
@@ -950,10 +1024,10 @@ local function ReadVoteHistory()
             local success, list = pcall(history.GetSortedDropsForEncounter, encounter.encounterID)
             if success and type(list) == "table" then
                 for _, drop in ipairs(list) do
-                    if IsOpenDrop(drop) and GetItemIdentity(drop.itemHyperlink) then
+                    if IsOpenDrop(drop) and drop.lootListKey ~= nil and GetItemIdentity(drop.itemHyperlink) then
                         drops[#drops + 1] = {encounter = encounter.encounterID,
                             key = drop.lootListKey, itemID = GetItemIdentity(drop.itemHyperlink),
-                            link = drop.itemHyperlink, startTime = drop.startTime or 0,
+                            link = drop.itemHyperlink, startTime = Finite(drop.startTime, 0),
                             data = drop}
                     end
                 end
@@ -989,10 +1063,12 @@ local function ReadVoteHistory()
     end
     for _, roll in ipairs(active) do
         if not votes[roll.rollID] then
-            local best = nil
+            local best, exactCount, itemCount = nil, 0, 0
             for _, drop in ipairs(drops) do
                 local key = tostring(drop.encounter) .. ":" .. tostring(drop.key)
                 if not claimed[key] and drop.itemID == roll.itemID then
+                    itemCount = itemCount + 1
+                    if drop.link == roll.link then exactCount = exactCount + 1 end
                     if not best or (drop.link == roll.link and best.link ~= roll.link)
                         or ((drop.link == roll.link) == (best.link == roll.link)
                             and drop.startTime > best.startTime) then
@@ -1000,7 +1076,16 @@ local function ReadVoteHistory()
                     end
                 end
             end
-            Assign(roll, best)
+            -- No reliable correlation for identical links without a cached key.
+            -- Hide the counter instead of displaying another player's roll.
+            local competing = 0
+            for _, other in ipairs(active) do
+                if not votes[other.rollID] and other.itemID == roll.itemID
+                    and (exactCount == 0 or other.link == roll.link) then competing = competing + 1 end
+            end
+            if competing == 1 and (exactCount == 1 or (exactCount == 0 and itemCount == 1)) then
+                Assign(roll, best)
+            end
         end
     end
 end
@@ -1087,15 +1172,18 @@ local dragStartX, dragStartY = nil, nil
 local dragPoint, dragRelativePoint = nil, nil
 local dragDriver = CreateFrame("Frame")
 
+local altDragSurfaces = {}
 local function StopAltDragging()
     if not altDragging then return end
     altDragging = false
     dragDriver:SetScript("OnUpdate", nil)
     dragCursorX, dragCursorY = nil, nil
-    SaveRollPosition()
-    PositionAnchor()
-    PositionLootFrames()
-    PositionGamepadLoot()
+    SafeCall("save drag", SaveRollPosition)
+    if not InCombat() then
+        SafeCall("roll anchor", PositionAnchor)
+        PositionLootFrames()
+        PositionGamepadLoot()
+    end
 end
 
 local function CanAltMove()
@@ -1141,7 +1229,15 @@ local function StartAltDragging(cursorX, cursorY)
     dragStartX, dragStartY = Finite(x, 0), Finite(y, 0)
     dragCursorX, dragCursorY = cursorX, cursorY
     altDragging = true
-    dragDriver:SetScript("OnUpdate", function() UpdateAltDrag() end)
+    dragDriver:SetScript("OnUpdate", function()
+        if not SafeCall("Alt drag", UpdateAltDrag) then
+            for _, surface in pairs(altDragSurfaces) do
+                pcall(surface.EnableMouse, surface, false)
+                pcall(surface.Hide, surface)
+            end
+            StopAltDragging()
+        end
+    end)
 end
 
 UpdateAltDrag = function()
@@ -1174,14 +1270,13 @@ end
 -- A temporary child surface handles only Alt+mouse-down; its mouse events
 -- never reach the game world, unlike a global cursor poll alone. It does not
 -- replace or reparent the Blizzard buttons, and is hidden without Alt.
-local altDragSurfaces = {}
 local function RegisterAltDrag(frame)
     if not frame or not frame.CreateFontString or not frame.GetFrameLevel then return end
     if altDragSurfaces[frame] then return end
     local surface = CreateFrame("Frame", nil, frame)
     surface:SetAllPoints(frame)
     surface:SetFrameLevel(frame:GetFrameLevel() + 30)
-    surface:EnableMouse(true)
+    surface:EnableMouse(false)
     surface:RegisterForDrag("LeftButton")
     surface:SetScript("OnMouseDown", function(self, button)
         if button ~= "LeftButton" or not CanAltMove() or not IsAltKeyDown() then return end
@@ -1218,16 +1313,23 @@ local function UpdateAltDragSurfaces()
         if visible then
             local desired = frame:GetFrameLevel() + 30
             if surface:GetFrameLevel() ~= desired then surface:SetFrameLevel(desired) end
+            surface:EnableMouse(true)
             if not surface:IsShown() then surface:Show() end
-        elseif surface:IsShown() then
-            surface:Hide()
+        else
+            surface:EnableMouse(false)
+            if surface:IsShown() then surface:Hide() end
         end
     end
 end
 
 RefreshAltInput = function()
     if altDragging and (not CanAltMove() or not IsAltKeyDown()) then StopAltDragging() end
-    UpdateAltDragSurfaces()
+    if not SafeCall("Alt input", UpdateAltDragSurfaces) then
+        for _, surface in pairs(altDragSurfaces) do
+            pcall(surface.EnableMouse, surface, false)
+            pcall(surface.Hide, surface)
+        end
+    end
 end
 
 local hookRoll = false
@@ -1431,13 +1533,7 @@ local function ResetReceivedLocation()
     db.popupX, db.popupY = defaults.popupX, defaults.popupY
     -- Restore Blizzard's native alert host anchor when available. This host
     -- also controls unrelated notifications, so never leave it at our old spot.
-    if savedHostPoint and AlertFrame and CanMove(AlertFrame) and not EUIOwnsLootPosition("AlertFrame") then
-        local point = savedHostPoint
-        hostPositioning = true
-        AlertFrame:ClearAllPoints()
-        AlertFrame:SetPoint(point[1], point[2], point[3], point[4], point[5])
-        hostPositioning = false
-    end
+    RestoreAlertHost()
     PositionPopupAnchor()
 end
 ApplyEditPreviews = function()
@@ -1547,7 +1643,7 @@ local function EnsureEditSettings()
         UpdateSelectionOutlines()
     end)
 
-    Check(-142, "Show roll countdown", "showRollCountdown")
+    Check(-142, "Show roll countdown", "showRollCountdown", WakeCountdown)
 
     local function Slider(y, titleText, key, lo, hi, step, formatValue, callback)
         local row = CreateFrame("Frame", nil, rollView)
@@ -1714,6 +1810,7 @@ local function UpdateEditMode()
     local active = manager and manager.IsShown and manager:IsShown() and true or false
     if active == editModeActive then return end
     editModeActive = active
+    WakeCountdown()
     if active then
         StopAltDragging()
         UpdateAltDrag()
@@ -1788,6 +1885,7 @@ SlashCmdList["WILDROLLS"] = function(message)
         if settingsControls and settingsControls.showRollCountdown then
             settingsControls.showRollCountdown:SetChecked(WildLootRollDB.showRollCountdown)
         end
+        WakeCountdown()
         Print("Roll countdown " .. (WildLootRollDB.showRollCountdown and "enabled" or "disabled"))
     elseif command == "counts" then
         if argument == "on" then WildLootRollDB.showVoteCounts = true
@@ -1839,18 +1937,22 @@ local function FlushRefresh()
     local roll, votesDirty, popup, hooks = pendingRoll, pendingVotes, pendingPopup, pendingHooks
     pendingRoll, pendingVotes, pendingPopup, pendingHooks = false, false, false, false
     if hooks then
-        HookLootFrames()
-        HookGamepadLoot()
-        RegisterAltDrag(_G.GamepadGroupLootRollFrame)
-        InstallGlobalHooks()
+        SafeCall("loot hooks", HookLootFrames)
+        SafeCall("gamepad hooks", HookGamepadLoot)
+        SafeCall("gamepad drag hook", RegisterAltDrag, _G.GamepadGroupLootRollFrame)
+        SafeCall("global hooks", InstallGlobalHooks)
     end
     if roll then PositionLootFrames(); PositionGamepadLoot() end
-    if votesDirty then ReadVoteHistory(); UpdateVoteLabels() end
-    if popup then PositionLootWonAlerts() end
+    if votesDirty then
+        if not SafeCall("vote history", ReadVoteHistory) then votes = {} end
+        SafeCall("vote labels", UpdateVoteLabels)
+    end
+    if popup then SafeCall("loot alerts", PositionLootWonAlerts) end
     if roll or hooks then RefreshAltInput() end
 end
 QueueRefresh = function(roll, votesDirty, popup, hooks)
     if not editModeReady then return end
+    if roll or votesDirty or hooks then WakeCountdown() end
     pendingRoll = pendingRoll or roll
     pendingVotes = pendingVotes or votesDirty
     pendingPopup = pendingPopup or popup
@@ -1910,10 +2012,17 @@ eventFrame:SetScript("OnEvent", function(self, event, arg)
     elseif event == "START_LOOT_ROLL" or event == "CANCEL_LOOT_ROLL" or event == "CANCEL_ALL_LOOT_ROLLS" then
         QueueRefresh(true, true, false, true)
     elseif event:find("^LOOT_HISTORY_") then
+        if event == "LOOT_HISTORY_CLEAR_HISTORY" then rollHistoryKeys = {}; votes = {} end
         if WildLootRollDB.showVoteCounts then QueueRefresh(false, true, false) end
     elseif event == "MODIFIER_STATE_CHANGED" or event == "PLAYER_REGEN_DISABLED" then
         RefreshAltInput()
+        if event == "PLAYER_REGEN_DISABLED" and editDragMover then SafeCall("end edit drag", EndEditDrag, editDragMover) end
     elseif event == "PLAYER_REGEN_ENABLED" then
+        if not WildLootRollDB.popupCustom then SafeCall("restore alert host", RestoreAlertHost) end
+        if not editDragMover and not altDragging then
+            SafeCall("roll anchor", PositionAnchor)
+            SafeCall("popup anchor", PositionPopupAnchor)
+        end
         QueueRefresh(true, true, true, true)
     elseif event == "UI_SCALE_CHANGED" or event == "DISPLAY_SIZE_CHANGED" then
         if not altDragging and not editDragMover then PositionAnchor(); PositionPopupAnchor() end
@@ -2028,6 +2137,7 @@ do
     local hooked = {}
     local WAIT, MATCH, LIFE = 1.5, 15, 5
     local driver = CreateFrame("Frame")
+    local WakeReceived
     local function ItemKey(link)
         return type(link) == "string" and (link:match("|H(item:[^|]+)|h") or link:match("^item:(%d+)") or GetItemIdentity(link)) or nil
     end
@@ -2113,6 +2223,7 @@ do
         local old = observed[frame]
         if old and Same(old.key,key) and not old.hidden and GetTime()-old.time<0.1 then return end
         observed[frame] = {key=key, time=GetTime(), seen=false}
+        if WakeReceived then WakeReceived() end
     end
     local function Install()
         for _, name in ipairs({"LootWonAlertFrame_SetUp", "LootWonAlertFrame_ShowAlert"}) do
@@ -2169,7 +2280,7 @@ do
     end
     local function Tick()
         local now = GetTime()
-        if #records>0 then ScanNative(now); MatchNative() end
+        if #records>0 or next(observed) then ScanNative(now); MatchNative() end
         for i=#live,1,-1 do
             local toast = live[i]
             if toast.record.native or now>=toast.expires then HideToast(i) end
@@ -2198,9 +2309,10 @@ do
                 return
             end
         end
-        local record={key=key,link=link,quantity=math.max(1,tonumber(quantity) or 1),time=now}
+        local record={key=key,link=link,quantity=math.max(1, math.floor(Finite(quantity, 1))),time=now}
         record[source]=true
         records[#records+1]=record
+        if WakeReceived then WakeReceived() end
     end
     local function FormatMatches(message, template)
         if type(template)~="string" then return false end
@@ -2235,6 +2347,7 @@ do
             end
         end
         own[#own+1]={key=key,time=now,quantity=quantity}
+        if WakeReceived then WakeReceived() end
     end
     for _, event in ipairs({"ADDON_LOADED","PLAYER_ENTERING_WORLD","LOOT_ITEM_ROLL_WON","CHAT_MSG_LOOT"}) do
         pcall(driver.RegisterEvent,driver,event)
@@ -2245,10 +2358,29 @@ do
         elseif event=="CHAT_MSG_LOOT" then Chat(arg) end
     end)
     local elapsed=0
-    driver:SetScript("OnUpdate",function(_,dt)
+    local running = false
+    local function HasWork()
+        if #records>0 or #live>0 or #nativeAlerts>0 or #chatWins>0 or #chatReceipts>0 then return true end
+        local now = GetTime()
+        for _, info in pairs(observed) do
+            if now-info.time <= MATCH then return true end
+        end
+        return false
+    end
+    local function Update(_,dt)
+        if not editModeReady then return end
         elapsed=elapsed+dt
         if elapsed<0.15 then return end
         elapsed=0
-        if editModeReady and (#records>0 or #live>0 or #nativeAlerts>0 or #chatWins>0 or #chatReceipts>0) then Tick() end
-    end)
+        SafeCall("received alerts", Tick)
+        if not HasWork() then
+            running = false
+            driver:SetScript("OnUpdate", nil)
+        end
+    end
+    WakeReceived = function()
+        if running then return end
+        running, elapsed = true, 0
+        driver:SetScript("OnUpdate", Update)
+    end
 end

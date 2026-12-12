@@ -35,19 +35,21 @@ local L = LFGF.L
 
 local FRAME_NAME = "LFGForeverFrame"
 
--- 1165 x 692. The width is WeeklyRewardsFrame's (Blizzard_WeeklyRewards.xml),
--- picked as a real Blizzard panel of this size rather than an arbitrary
--- number. The height starts from Blizzard's LFGParentFrame height, 535
--- (ParentFrame.xml:30), plus what the filter column needs: the Miscellaneous
--- section (core/filterpanel_miscellaneous.lua), its gap (20), title (~16),
--- rule and gaps (16) and one 32-high row of filters, 84, rounded up to 85 so
--- ~15 stays free under the last section; then one 32-high grid row and its
--- 4 gap, 36, for each row added since: the Groups section's "Show groups
--- with..." dropdown (core/filterpanel_groupclasses.lua) and Miscellaneous's
--- Add to whispers box. The title's height is in no source, so the fit is
--- confirmed in the client.
--- .claude/rules/filter-miscellaneous-section.md, .claude/rules/group-class-filter.md,
--- .claude/rules/whisper-addition.md
+-- 1165 x 692, or 1165 x 728 while Enable advanced messaging is on. The width
+-- is WeeklyRewardsFrame's (Blizzard_WeeklyRewards.xml), picked as a real
+-- Blizzard panel of this size rather than an arbitrary number. The height is
+-- what the filter column needs, by the author's choice: the panels' top and
+-- bottom insets (60 + 26, INSET_TOP and INSET_BOTTOM below), the Filters
+-- tab's stack (the search row, then Find groups, Find players with its
+-- Dungeon distance row, Find players by class and Miscellaneous with their
+-- gaps: about 590 with ~16 titles, 626 with the Add to whispers row,
+-- core/filterpanel.lua), and about 16 free under the last section. The
+-- other tabs scroll, so they set no minimum.
+-- The titles' height is GameFontNormalLarge's line (16 in the font, 17 on
+-- Chinese clients, Fonts.xml SystemFont_Shadow_Large), which no source
+-- measures, so the fit is confirmed in the client.
+-- .claude/rules/groupfinder-window.md, *Resizing*;
+-- .claude/rules/filter-miscellaneous-section.md, *The height*
 --
 -- It is also the SMALLEST the window gets: the player can make it bigger with
 -- the grip in its bottom-right corner (BuildResizeButton below), never smaller.
@@ -57,7 +59,28 @@ local FRAME_NAME = "LFGForeverFrame"
 --
 -- At this width the window no longer fits every screen, which is what the
 -- fit on show (FitToScreen below) is for.
-local WIDTH, HEIGHT = 1165, 692
+local WIDTH = 1165
+
+-- The full window's height, by the author's choice: 692 while Enable
+-- advanced messaging is off, 728 while it is on, when Miscellaneous holds the
+-- Add to whispers row (36 more: a 32 row and its 4 gap). Read through
+-- FullHeight, never kept, so the window follows the setting at once.
+-- .claude/rules/whisper-addition.md; .claude/rules/dungeon-distance-filter.md
+local FULL_HEIGHT, ADVANCED_MESSAGING_HEIGHT = 692, 728
+
+--- The full window's default and smallest height for the setting as it is now.
+local function FullHeight()
+	if LFGF.AdvancedMessaging() == true then
+		return ADVANCED_MESSAGING_HEIGHT
+	end
+	return FULL_HEIGHT
+end
+
+-- Compact mode's smallest height, 610 by the author's choice: it has no
+-- filter column, so the Filters tab's stack sets nothing there. Its height
+-- before any compact resize still follows the full window's (ModeSize).
+-- .claude/rules/groupfinder-window.md, *Back to 692 for the class section*
+local COMPACT_MIN_HEIGHT = 610
 -- Addon identity lives in core/main.lua, which the .toc loads first.
 local TITLE = LFGF.TITLE
 
@@ -357,20 +380,20 @@ end
 local function SavedSize()
 	local width, height = LFGF.SavedValue("windowWidth"), LFGF.SavedValue("windowHeight")
 	if LFGF.IsFiniteNumber(width) and LFGF.IsFiniteNumber(height) then
-		return math.max(width, WIDTH), math.max(height, HEIGHT)
+		return math.max(width, WIDTH), math.max(height, FullHeight())
 	end
-	return WIDTH, HEIGHT
+	return WIDTH, FullHeight()
 end
 
 --- The smallest Compact mode gets: the default full window less the filter
---- column (556 x 692 in English), but never narrower than the search row it
---- carries needs -- the row's own width, its padding each side and the
---- content insets -- which matters only if a language pack widened the filter
---- panel a long way.
+--- column, and COMPACT_MIN_HEIGHT (556 x 610 in English), but never narrower
+--- than the search row it carries needs -- the row's own width, its padding
+--- each side and the content insets -- which matters only if a language pack
+--- widened the filter panel a long way.
 local function CompactMinimumSize()
 	local rowRoom = INSET_LEFT - INSET_RIGHT + 2 * LFGF.FilterShared.ROW_PADDING
 		+ LFGF.SEARCH_ROW_WIDTH
-	return math.max(WIDTH - filterColumnWidth, rowRoom), HEIGHT
+	return math.max(WIDTH - filterColumnWidth, rowRoom), COMPACT_MIN_HEIGHT
 end
 
 --- The smallest the window may be in the mode it is in.
@@ -378,7 +401,7 @@ local function MinimumSize()
 	if compact then
 		return CompactMinimumSize()
 	end
-	return WIDTH, HEIGHT
+	return WIDTH, FullHeight()
 end
 
 --- The size the window takes in the mode it is in. The full window's is
@@ -673,7 +696,7 @@ end
 local function BuildResizeButton(frame, content)
 	local grip = CreateFrame("Button", nil, content, "PanelResizeButtonTemplate")
 	grip:SetPoint("BOTTOMRIGHT", content, "BOTTOMRIGHT", -4, 4)
-	grip:Init(frame, WIDTH, HEIGHT)
+	grip:Init(frame, WIDTH, FullHeight())
 	grip:SetOnResizeStoppedCallback(SaveSize)
 	frame.onResizeStartCallback = function()
 		return PinTopLeft(frame)
@@ -979,7 +1002,7 @@ local function BuildWindow()
 	-- size and with no maximum. SetResizeBounds's maximums are optional
 	-- (SimpleFrameAPIDocumentation.lua:1445-1456).
 	frame:SetResizable(true)
-	frame:SetResizeBounds(WIDTH, HEIGHT)
+	frame:SetResizeBounds(WIDTH, FullHeight())
 	-- Hidden BEFORE the OnShow/OnHide scripts are attached, so building the
 	-- window does not play the close sound.
 	frame:Hide()
@@ -1033,6 +1056,16 @@ local function BuildWindow()
 	BuildResizeButton(frame, content)
 	BuildCompactToggle(frame, content)
 	ClampToScreen(frame)
+
+	-- Enable advanced messaging changes the full window's height
+	-- (FullHeight): the minimum follows in either mode, then the size (a
+	-- saved one is kept when it is taller) and the place, as Reset does.
+	-- Allowed in combat: a plain frame's SetSize and SetPoint are not refused.
+	EventRegistry:RegisterCallback(LFGF.EVENT_ADVANCED_MESSAGING_CHANGED, function()
+		ApplyMinimumSize(frame)
+		frame:SetSize(ModeSize())
+		FitAndPlace(frame)
+	end, frame)
 
 	-- Escape closes it: CloseAllWindows, Blizzard's Escape handler, ends in
 	-- CloseSpecialWindows, which hides every shown frame named here

@@ -44,12 +44,38 @@ local function status_text(record)
     return aux.color.label.enabled('Not checked')
 end
 
+function M.row_total(record)
+    local total = ceil(record.buyout_price or 0)
+    if total <= 0 and (record.unit_buyout_price or 0) > 0 then
+        total = ceil(record.unit_buyout_price * max(1, record.count or 1))
+    end
+    if total <= 0 and record.sale_status == 1 then
+        local bid = ceil(record.high_bid or 0)
+        if bid <= 0 then
+            bid = ceil(record.bid_price or 0)
+        end
+        total = bid
+    end
+    return total
+end
+
+function M.sold_gold(records)
+    local total, count = 0, 0
+    for _, record in ipairs(records or listing.records or empty) do
+        if record.sale_status == 1 then
+            count = count + 1
+            total = total + row_total(record)
+        end
+    end
+    return total, count
+end
+
 M.columns = {
     auction_listing.requirement_column(),
     auction_listing.item_level_column(),
     {
         title = 'Item',
-        width = .28,
+        width = .26,
         init = auction_listing.item_column_init,
         fill = auction_listing.item_column_fill,
         cmp = function(a, b, desc)
@@ -80,7 +106,7 @@ M.columns = {
     },
     {
         title = 'Your price\n(per item)',
-        width = .13,
+        width = .12,
         align = 'RIGHT',
         fill = function(cell, record)
             local price = ceil(record.unit_buyout_price or 0)
@@ -90,9 +116,22 @@ M.columns = {
             return sort_util.compare(a.unit_buyout_price or 0, b.unit_buyout_price or 0, desc)
         end,
     },
+    -- 0.9.1 (FB-077, ThePurplePhoenixx): gross total (qty x price per item) without mental math
+    {
+        title = 'Total',
+        width = .12,
+        align = 'RIGHT',
+        fill = function(cell, record)
+            local total = row_total(record)
+            cell.text:SetText(total > 0 and money.to_string(total, true) or '---')
+        end,
+        cmp = function(a, b, desc)
+            return sort_util.compare(row_total(a), row_total(b), desc)
+        end,
+    },
     {
         title = 'Lowest other\n(per item)',
-        width = .13,
+        width = .12,
         align = 'RIGHT',
         fill = function(cell, record)
             local status, _, lowest = auction_status(record)
@@ -126,7 +165,7 @@ listing = auction_listing.new(frame.listing, 22, columns)
 -- prices of an item under one row hid them, and on Forever several posted items are several
 -- identical auctions, which the Qty column showed as one.
 listing.one_row_each = true
-listing:SetSort(3, 8)
+listing:SetSort(3, 9)
 listing:Reset()
 listing.alt_hint = 'Alt-click: cancel'
 listing:SetHandler('OnClick', function(row, button)
@@ -162,7 +201,7 @@ do
     gui.text_color(detail, aux.color.label.enabled)
     checked_label = detail
 end
--- on the right: Cancel undercut, and which auction it cancels next
+-- on the right: Cancel undercut, total gold in mail from sold auctions, and which auction it cancels next
 do
     local btn = gui.button(frame)
     btn:SetPoint('TOPRIGHT', -5, -8)
@@ -170,6 +209,11 @@ do
     btn:SetWidth(150)
     btn:SetScript('OnClick', function() cancel_next_undercut() end)
     cancel_undercut_button = btn
+    -- 0.10.0.1 (FB-081, jebbush): total gold from sold auctions on line 1 opposite summary_label
+    local mail = gui.label(frame, gui.font_size.medium)
+    mail:SetPoint('TOPRIGHT', btn, 'TOPLEFT', -10, 2)
+    mail:SetJustifyH('RIGHT')
+    M.mail_label = mail
     local label = gui.label(frame, gui.font_size.small)
     label:SetPoint('RIGHT', btn, 'LEFT', -10, 0)
     label:SetJustifyH('RIGHT')
@@ -263,6 +307,20 @@ do
             checked = 'Prices not checked yet'
         end
         set(checked_label, 'checked', checked)
+
+        local mail_total = sold_gold()
+        local has_mail = mail_total > 0
+        local mail_text = has_mail and (aux.color.blue('Gold in mail: ') .. money.to_string(mail_total, true)) or ''
+        set(mail_label, 'mail', mail_text)
+        if last.has_mail ~= has_mail then
+            last.has_mail = has_mail
+            next_label:ClearAllPoints()
+            if has_mail then
+                next_label:SetPoint('TOPRIGHT', mail_label, 'BOTTOMRIGHT', 0, -2)
+            else
+                next_label:SetPoint('RIGHT', cancel_undercut_button, 'LEFT', -10, 0)
+            end
+        end
 
         local next = next_undercut()
         local undercut = counts.undercut or 0

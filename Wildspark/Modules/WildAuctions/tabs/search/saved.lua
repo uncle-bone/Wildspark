@@ -4,14 +4,13 @@ local aux = require 'aux'
 local filter_util = require 'aux.util.filter'
 local gui = require 'aux.gui'
 
-StaticPopupDialogs.AUX_REMOVE_FAVORITE_CONFIRMATION = {
+aux.popups.AUX_REMOVE_FAVORITE_CONFIRMATION = {
     text = 'Are you sure you want to remove this search from your favorites?',
     button1 = 'Yes',
     button2 = 'No',
     showAlert = 1,
     timeout = 0,
     hideOnEscape = 1,
-    preferredIndex = STATICPOPUP_NUMDIALOGS,
     -- 0.8.2.1 (outside review, R-20): the favorite itself, not its row number, which can change while
     -- the question is open (a reorder then removed another one)
     OnAccept = function(self, search)
@@ -23,7 +22,7 @@ StaticPopupDialogs.AUX_REMOVE_FAVORITE_CONFIRMATION = {
     end
 }
 
-StaticPopupDialogs.AUX_RENAME_FAVORITE = {
+aux.popups.AUX_RENAME_FAVORITE = {
     text = 'Enter name for filter:\n%s',
     button1 = 'Accept',
     button2 = 'Cancel',
@@ -31,7 +30,6 @@ StaticPopupDialogs.AUX_RENAME_FAVORITE = {
     hasEditBox = 1,
     timeout = 0,
     hideOnEscape = 1,
-    preferredIndex = STATICPOPUP_NUMDIALOGS,
     OnShow = function(self, data)
         self.editBox:SetText(data.filter_name or data.prettified)
         self.editBox:SetFocus()

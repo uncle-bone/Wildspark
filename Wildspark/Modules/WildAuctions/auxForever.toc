@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Author: shirsig
 ## Title: auxForever
-## Version: forever-0.10.0.1
+## Version: forever-0.10.1
 ## Notes: aux by shirsig, re-imagined by a fan
 ## SavedVariables: aux
 ## OptionalDeps: auxForever_AppData
@@ -22,6 +22,7 @@ core\cache.lua
 util\info.lua
 core\history.lua
 core\inventory.lua
+core\ledger.lua
 core\api.lua
 core\disenchant.lua
 util\filter.lua
@@ -33,6 +34,7 @@ core\tooltip.lua
 core\shortcut.lua
 
 gui\listing.lua
+gui\history_frame.lua
 gui\auction_listing.lua
 gui\item_listing.lua
 gui\buy_bar.lua
