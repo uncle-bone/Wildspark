@@ -126,6 +126,20 @@ local function UpdateItemCounts()
     return changed
 end
 
+-- Both scans above walk the whole database: thousands of IsOnQuest and GetItemCount
+-- calls. They run on the first query (usually the first creature tooltip) instead of
+-- at login, so a player who never inspects a mob does not pay for them.
+local playerStateReady = false
+ns.playerStateReady = false
+
+function ns.EnsurePlayerState()
+    if playerStateReady then return end
+    playerStateReady = true
+    ns.playerStateReady = true
+    UpdateQuestLog()
+    UpdateItemCounts()
+end
+
 -------------------------------------------------------------------------------
 -- Quest availability
 -------------------------------------------------------------------------------
@@ -170,6 +184,7 @@ end
 -- (/qd target passes explain to get the detailed reason for hidden drops).
 function ns.GetDropStatus(itemID, questID, chance, explain)
     if not ns.Quests[questID] then return nil, "quest not in data" end
+    ns.EnsurePlayerState()
     if ns.db.showAll then return "" end
 
     if chance and chance < ns.RARE_CHANCE and not ns.db.showRare then
@@ -195,6 +210,7 @@ end
 function ns.GetAvailableDrops(npcID)
     local drops = npcID and ns.Drops[npcID]
     if not drops then return end
+    ns.EnsurePlayerState()
     local result = availableCache[npcID]
     if result ~= nil then return result or nil end
     for _, drop in ipairs(drops) do
@@ -212,6 +228,7 @@ end
 function ns.GetFirstAvailableItem(npcID)
     local drops = npcID and ns.Drops[npcID]
     if not drops then return end
+    ns.EnsurePlayerState()
     for _, drop in ipairs(drops) do
         if ns.GetCachedStatus(drop) then
             return drop[1]
@@ -296,11 +313,16 @@ local eventFrame = CreateFrame("Frame")
 -- (e.g. a nameplate error keeping the minimap button from updating). Each distinct
 -- error is printed once, since the game hides Lua errors by default.
 local reportedErrors = {}
+-- The error still reaches the client error handler below. It reaches the chat
+-- frame only with /wildspark debug on; /ws diag shows the count and the last one.
 local function ReportError(err)
     err = tostring(err)
+    ns.errorCount = (ns.errorCount or 0) + 1
+    ns.lastError = err
     if not reportedErrors[err] then
         reportedErrors[err] = true
-        print(ns.PREFIX .. "|cffff4040error:|r " .. err)
+        local debugPrint = addonNS.DebugPrint
+        if debugPrint then debugPrint(ns.PREFIX .. "|cffff4040error:|r " .. err) end
     end
     local handler = geterrorhandler and geterrorhandler()
     if handler then handler(err) end
@@ -376,6 +398,9 @@ local function RunScheduledRefresh()
 end
 
 function ns.ScheduleRefresh(kind)
+    -- Nothing has been scanned before the first query, and that query reads the true
+    -- state, so an event must not walk the whole database first.
+    if not playerStateReady then return end
     if kind == "questlog" then
         pendingQuestLog = true
     elseif kind == "bags" then
@@ -411,6 +436,30 @@ local function OnItemInfoReceived(itemID, success)
     C_Timer.After(0.2, RunItemInfoHandlers) -- items often arrive in bursts
 end
 
+-- Counts for /ws diag. The static data tables never change at run time, so their
+-- counts are cached; the quest index keeps growing until it is built.
+local function CountKeys(list)
+    local total = 0
+    if type(list) == "table" then
+        for _ in pairs(list) do total = total + 1 end
+    end
+    return total
+end
+
+local statsCache
+function ns.InfoStats()
+    if statsCache then return statsCache end
+    local stats = {
+        drops = CountKeys(ns.Drops),
+        quests = CountKeys(ns.Quests),
+        items = CountKeys(ns.Items),
+        questItemDropsByNpc = CountKeys(ns.questItemDropsByNpc),
+        respawnRows = CountKeys(addonNS.WildInfoRespawnDB),
+    }
+    if ns.questIndexState == "ready" then statsCache = stats end
+    return stats
+end
+
 -------------------------------------------------------------------------------
 -- Events
 -------------------------------------------------------------------------------
@@ -419,8 +468,7 @@ local function OnPlayerLogin()
     playerRace = select(3, UnitRace("player"))
     playerClass = select(3, UnitClass("player"))
     playerLevel = UnitLevel("player")
-    UpdateQuestLog()
-    UpdateItemCounts()
+    -- The quest log and bag scans run on the first drop query: ns.EnsurePlayerState().
 
     ns.RegisterEvent("QUEST_LOG_UPDATE", function() ns.ScheduleRefresh("questlog") end)
     ns.RegisterEvent("QUEST_TURNED_IN", function()

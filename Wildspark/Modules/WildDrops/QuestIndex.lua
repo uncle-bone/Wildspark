@@ -97,6 +97,7 @@ local RECORD_CACHE_SIZE = 32
 local recordCache, recordCacheOrder, recordCacheNext = {}, {}, 1
 
 function ns.GetQuestItemDrops(npcID)
+    ns.EnsureQuestIndex()
     local index = ns.questItemDropsByNpc
     local packed = index and index[npcID]
     if not packed then return nil end
@@ -132,11 +133,23 @@ function ns.GetQuestItemDrops(npcID)
     return list
 end
 
-ns.OnLogin(function()
+-- The index is built in small timed batches, so a full database pass never runs
+-- inside a tooltip callback. It starts on the first query (ns.EnsureQuestIndex)
+-- instead of at login: the build returns at once and continues on the timer.
+ns.questIndexState = "idle"
+local indexStarted = false
+
+function ns.EnsureQuestIndex()
+    if indexStarted then return end
+    indexStarted = true
+    -- "ready" also means "nothing to build": queries then fall back as they did
+    -- before the index existed, instead of waiting for work that never starts.
+    ns.questIndexState = "ready"
     if not (LibStub and C_Timer and C_Timer.After) then return end
     local questDB = SafeCall(LibStub, "LibQuestDB-1.0", true)
     local questieDB = _G.LibQuestieDB
     if not questDB or not questDB.GetItemDrops or not questDB.GetDropRate then return end
+    ns.questIndexState = "building"
 
     local itemQuests = {}
     local questIDs = questieDB and questieDB.Quest and SafeCall(questieDB.Quest.GetAllIds) or {}
@@ -379,10 +392,11 @@ ns.OnLogin(function()
         ns.questItemLinks = links
         ns.questItemRateSources = rateSources
         ns.questItemDropsByNpc = building
+        ns.questIndexState = "ready"
         if GameTooltip and GameTooltip:IsShown() and GameTooltip.RefreshData then
             pcall(GameTooltip.RefreshData, GameTooltip)
         end
     end
 
     C_Timer.After(0.1, BuildChunk)
-end)
+end

@@ -178,6 +178,11 @@ local function Print(msg)
 	print(L.PREFIX .. msg)
 end
 
+-- Sortie de diagnostic : ne parle que si /wildspark debug est allumé
+local function DebugPrint(msg)
+	if db and db.debug then Print(msg) end
+end
+
 local function IsSecret(value)
 	return issecretvalue ~= nil and issecretvalue(value)
 end
@@ -2211,6 +2216,7 @@ end
 -- Ce dont les fichiers suivants se servent
 ns.SafeCall, ns.IsSecret, ns.NameKey, ns.Flag = SafeCall, IsSecret, NameKey, Flag
 ns.LIMITS, ns.CATEGORY_ORDER, ns.Print = LIMITS, CATEGORY_ORDER, Print
+ns.DebugPrint = DebugPrint
 ns.GetOption, ns.SetOption, ns.IsCategoryShown, ns.SetCategory = GetOption, SetOption, IsCategoryShown, SetCategory
 ns.HasOwnSettings, ns.ClearOwnSettings, ns.GetColor, ns.SetColor = HasOwnSettings, ClearOwnSettings, Color, SetColor
 ns.IgnoreTarget, ns.IgnoredNames = IgnoreTarget, IgnoredNames
@@ -2321,6 +2327,7 @@ local function ShowHelp()
 	for _, line in ipairs(L.HELP) do print("  " .. Fill(line)) end
 	print("  /wildspark place - place a newly learned spell in an empty action slot")
 	print("  /wildspark buffs - open the WildBuffs settings")
+	print("  /wildspark diag - opens the self-check page")
 end
 
 -- Chaque commande re�oit son argument, et le nombre qu'il repr�sente s'il en est un. Celle
@@ -2639,6 +2646,11 @@ end
 function COMMANDS.debug()
 	SetOption("debug", not db.debug)
 	Print(L.SETTING:format(L.DEBUG, Flag(db.debug)))
+end
+
+-- Ouvre la page d'auto-contrôle (Diag.lua) : versions, points d'entrée, données, chiffres
+function COMMANDS.diag()
+	if ns.ShowDiag then ns.ShowDiag() else Print(L.MSG_RESTART) end
 end
 
 -- Ce � quoi le nom d'un objet est compar� pour le reconna�tre comme objet de qu�te

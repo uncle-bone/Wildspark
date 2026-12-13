@@ -449,6 +449,7 @@ L.HELP = {
 	"/wildspark debug - describes each object targeted and what Wildspark makes of it",
 	"/wildspark objectives - lists the quest objectives that object names are compared to",
 	"/wildspark status - shows the values the client actually applies",
+	"/wildspark diag - opens the self-check page: module versions, hooks, data sizes, live numbers and a report you can copy",
 	"/wildspark help - shows this list",
 }
 
@@ -507,3 +508,8 @@ L.WILDLOOTROLLS_EDIT_TITLE = "Wild Rolls"
 L.WILDLOOTROLLS_PREVIEW = "Example loot item"
 L.WILDLOOTROLLS_INSTRUCTION = "Use Edit Mode to move the loot-roll previews and loot-received alert."
 
+
+-- Recherche dans le menu (Menu.lua)
+L.SEARCH = "Search settings"
+L.SEARCH_TIP = "Type part of a setting name. Click a result to open its page."
+L.SEARCH_NONE = "No setting found."

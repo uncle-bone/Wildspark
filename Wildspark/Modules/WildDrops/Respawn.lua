@@ -16,6 +16,8 @@ local MAX_NPC_RECORDS = 500
 local pendingDeaths = {} -- [npcID] = { at = time, guid = guid }; session-only to avoid offline gaps
 local platesByUnit = {}  -- [nameplate unit] = { npcID, guid }
 local visibleByNpc = {}  -- [npcID] = number of currently visible plates
+local samplesCleaned = false -- saved sample cleanup runs on the first respawn query
+local CleanSavedSamples
 
 local function EnsureSamples()
     if not ns.db then return end
@@ -255,6 +257,7 @@ end
 
 function ns.GetRespawnText(npcID)
     if not ns.db or ns.db.enabled == false or ns.db.respawnEnabled == false then return end
+    CleanSavedSamples()
     local samplesByNpc = ns.db.respawnSamples
     local samples = type(samplesByNpc) == "table" and samplesByNpc[npcID]
     local estimate, count, sharedCount
@@ -297,11 +300,15 @@ if ns.RegisterLifecycleListener then
     })
 end
 
-ns.OnLogin(function()
+-- Drop malformed and stale samples once, on the first respawn query rather than at
+-- login: the saved table is small, but a player who never inspects a mob should not
+-- touch it.
+function CleanSavedSamples()
+    if samplesCleaned then return end
+    samplesCleaned = true
     EnsureSamples()
     if not ns.db then return end
 
-    -- Drop malformed and stale samples during login, not from tooltip code.
     local now = time()
     for npcID, samples in pairs(ns.db.respawnSamples) do
         if type(samples) ~= "table" then
@@ -319,4 +326,8 @@ ns.OnLogin(function()
             if #samples == 0 then ns.db.respawnSamples[npcID] = nil end
         end
     end
+end
+
+ns.OnLogin(function()
+    EnsureSamples()
 end)

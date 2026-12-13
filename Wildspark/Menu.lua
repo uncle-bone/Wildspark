@@ -59,6 +59,25 @@ local ARC_CHOICES = { { 0, "ARC_0" }, { 1, "ARC_1" }, { 2, "ARC_2" } }
 local menu                    -- fenêtre des réglages, créée à sa première ouverture
 local minimapButton
 local pages = {}              -- nom d'une page ("look", "nodes", "settings") -> son cadre
+
+-- Recherche de réglage : chaque contrôle se range ici avec le texte qui le nomme, sa page et,
+-- pour la page des objets, la catégorie qu'il règle. Le cadre d'une page donne son nom.
+local searchEntries = {}
+local pageFrames = setmetatable({}, { __mode = "k" })
+local hideSearchResults  -- posé avec la boîte de recherche ; masque la liste des résultats
+
+local function Index(control, name, scope)
+	local frame = control
+	for _ = 1, 5 do
+		frame = frame and frame.GetParent and frame:GetParent()
+		if not frame then return end
+		local page = pageFrames[frame]
+		if page then
+			searchEntries[#searchEntries + 1] = { control = control, name = name, page = page, scope = scope }
+			return
+		end
+	end
+end
 local refreshers = {}         -- une fonction par contrôle, qui le remet en accord avec les réglages
 local captions = {}           -- une fonction par texte fixe de la fenêtre, qui le pose dans la langue courante
 local refreshing = false      -- pendant ce temps, un curseur qui bouge ne doit rien régler
@@ -172,6 +191,7 @@ local function AddCheckbox(column, name, get, set)
 		Dim(label, available, 1, 1, 1)
 	end
 	refreshers[#refreshers + 1] = function() check:SetChecked(get()) end
+	Index(check, name)
 	return check
 end
 
@@ -212,6 +232,7 @@ local function AddSlider(column, name, key, pattern, scoped, inline)
 	end
 	Caption(label, name)
 	slider:Init(get(), limits[1], limits[2], limits[2] - limits[1])
+	Index(row, name)
 	slider:RegisterCallback(MinimalSliderWithSteppersMixin.Event.OnValueChanged, function(_, number)
 		number = math.floor(number + 0.5)
 		value:SetText(Format(number))
@@ -263,6 +284,7 @@ local function AddFont(column, name, width)
 	end
 	-- un client qui n'a que la police du jeu garde deux crans, et la ligne grisée
 	stepper:Init(1, 1, math.max(#list, 2), math.max(#list, 2) - 1)
+	Index(row, name)
 	stepper:RegisterCallback(MinimalSliderWithSteppersMixin.Event.OnValueChanged, function(_, number)
 		local key = list[math.floor(number + 0.5)]
 		if not key then return end
@@ -297,6 +319,7 @@ local function AddChoice(column, name, choices, get, set, perRow)
 	local height = top + math.ceil(#choices / perRow) * RADIO_ROW
 	local row = CreateFrame("Frame", nil, column.parent)
 	row:SetSize(column.width, height - 4)
+	Index(row, name)
 	row:SetPoint("TOPLEFT", column.x, column.y)
 	row:EnableMouse(true)
 	column.y = column.y - height
@@ -347,6 +370,7 @@ local function AddEffects(column)
 	local label = row:CreateFontString(nil, "ARTWORK", "GameFontNormal")
 	label:SetPoint("TOPLEFT", 0, -2)
 	Caption(label, "EFFECT")
+	Index(row, "EFFECT")
 	SetTooltip(row, "EFFECT")
 	local get, set = ScopedGetter("effect"), ScopedSetter("effect")
 	local buttons, layers = {}, {}
@@ -523,6 +547,7 @@ local function AddKeybind(column, name)
 	button:RegisterForClicks("AnyUp")
 	button:EnableKeyboard(false) -- ne pas capter de touches tant qu'on n'écoute pas
 	keybindButton = button
+	Index(row, name)
 	local listening = false  -- le bouton attend une touche
 	local contested          -- touche qui sert déjà ailleurs, en attente d'une seconde pression
 
@@ -617,6 +642,7 @@ end
 -- Montre une page : "settings", ou "look", avec les objets dont elle règle l'apparence s'ils
 -- sont donnés ("all", ou une catégorie, que la fenêtre d'aperçu montre alors si elle est ouverte)
 local function Open(name, scope)
+	if hideSearchResults then hideSearchResults() end
 	openPage, effectScope = name, scope or effectScope
 	for key, page in pairs(pages) do page:SetShown(key == name) end
 	RefreshMenu()
@@ -644,6 +670,7 @@ local function AddEntry(column, name, icon, key)
 	row:SetPoint("TOPLEFT", 6, column.y)
 	column.y = column.y - ENTRY
 	row.scope = scope
+	Index(row, name, scope)
 	row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
 	local chosen = row:CreateTexture(nil, "BACKGROUND")
 	chosen:SetAllPoints()
@@ -771,6 +798,7 @@ local function CreateMenu()
 		page:SetSize(WIDTH - 2 * EDGE - TAB_RAIL_WIDTH, height)
 		page:SetPoint("TOPLEFT", EDGE, -TOP)
 		pages[tab[1]] = page
+		pageFrames[page] = tab[1]
 	end
 
 	local page, column
@@ -1213,12 +1241,144 @@ local function CreateMenu()
 	captions[#captions + 1] = Sign
 	Sign()
 
+	-- Recherche de réglage : une boîte au pied de la fenêtre, à gauche de la version, et la liste
+	-- de ses résultats au-dessus d'elle. Un résultat ouvre sa page et montre le réglage 2 secondes.
+	local boxBack = Skin.Card(frame, 158, 22)
+	boxBack:SetPoint("RIGHT", version, "LEFT", -10, 0)
+	boxBack:SetFrameLevel(frame:GetFrameLevel() + 2)
+	local box = CreateFrame("EditBox", nil, boxBack)
+	box:SetSize(146, 18)
+	box:SetPoint("LEFT", 6, 0)
+	box:SetAutoFocus(false)
+	box:SetFontObject(ChatFontNormal)
+	box:SetTextInsets(0, 0, 0, 0)
+	box:SetMaxLetters(40)
+	box:SetTextColor(1, 1, 1)
+	local hint = box:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+	hint:SetPoint("LEFT", 0, 0)
+	local function HintText() hint:SetText(L.SEARCH) end
+	captions[#captions + 1] = HintText
+	HintText()
+	SetTooltip(boxBack, "SEARCH")
+
+	local found = Skin.Card(frame, 320, 8 * 18 + 12)
+	found:SetPoint("BOTTOMLEFT", boxBack, "TOPLEFT", 0, 6)
+	found:SetFrameStrata("DIALOG")
+	found:Hide()
+
+	local function HideResults()
+		found:Hide()
+	end
+	hideSearchResults = HideResults
+
+	local flash, flashUntil
+	local resultRows, matches = {}, {}
+
+	-- Ouvre la page du réglage trouvé et le montre 2 secondes
+	local function Jump(entry)
+		HideResults()
+		box:SetText("")
+		Open(entry.page, entry.scope)
+		if flash then flash:Hide() end
+		flash = frame:CreateTexture(nil, "OVERLAY")
+		flash:SetTexture("Interface\\Buttons\\CheckButtonHilight")
+		flash:SetBlendMode("ADD")
+		flash:SetVertexColor(1, 0.82, 0)
+		flash:SetAllPoints(entry.control)
+		flash:Show()
+		flashUntil = GetTime() + 2
+	end
+
+	for index = 1, 8 do
+		local row = CreateFrame("Button", nil, found)
+		row:SetPoint("TOPLEFT", 6, -6 - (index - 1) * 18)
+		row:SetSize(308, 18)
+		row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+		local label = row:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+		label:SetPoint("LEFT", 0, 0)
+		label:SetPoint("RIGHT", 0, 0)
+		label:SetJustifyH("LEFT")
+		label:SetWordWrap(false)
+		row.label = label
+		row:SetScript("OnClick", function(self)
+			if not self.entry then return end
+			PlaySound(SOUNDKIT.IG_MAINMENU_OPTION)
+			Jump(self.entry)
+		end)
+		resultRows[index] = row
+	end
+
+	local function UpdateHint()
+		local focused = box.HasFocus and box:HasFocus()
+		if (box:GetText() or "") == "" and not focused then hint:Show() else hint:Hide() end
+	end
+	UpdateHint()
+
+	-- Cherche le texte tapé dans le nom et l'infobulle de chaque contrôle indexé
+	local function Search()
+		local text = strlower((box:GetText() or ""):match("^%s*(.-)%s*$"))
+		wipe(matches)
+		if text == "" then
+			UpdateHint()
+			return HideResults()
+		end
+		for _, entry in ipairs(searchEntries) do
+			local tipKey = entry.name .. "_TIP"
+			local tip = L[tipKey]
+			if tip == tipKey then tip = "" end
+			if strfind(strlower(tostring(L[entry.name]) .. " " .. tostring(tip)), text, 1, true) then
+				matches[#matches + 1] = entry
+			end
+		end
+		local shown = math.min(#matches, #resultRows)
+		for index, row in ipairs(resultRows) do
+			if index <= shown then
+				row.entry = matches[index]
+				row.label:SetText(L[matches[index].name])
+				row:SetShown(true)
+			elseif #matches == 0 and index == 1 then
+				row.entry = nil
+				row.label:SetText("|cff808080" .. L.SEARCH_NONE .. "|r")
+				row:SetShown(true)
+				shown = 1
+			else
+				row.entry = nil
+				row:SetShown(false)
+			end
+		end
+		found:SetHeight(math.max(shown, 1) * 18 + 12)
+		found:Show()
+	end
+
+	box:SetScript("OnTextChanged", function()
+		UpdateHint()
+		Search()
+	end)
+	box:SetScript("OnEditFocusGained", UpdateHint)
+	box:SetScript("OnEditFocusLost", UpdateHint)
+	box:SetScript("OnEscapePressed", function(self)
+		self:SetText("")
+		self:ClearFocus()
+		HideResults()
+	end)
+	box:SetScript("OnEnterPressed", function(self)
+		if #matches == 1 then Jump(matches[1]) else Search() end
+		self:ClearFocus()
+	end)
+	box:SetScript("OnUpdate", function()
+		if flashUntil and GetTime() > flashUntil then
+			flashUntil = nil
+			if flash then flash:Hide() end
+		end
+	end)
+
 	frame:SetScript("OnShow", function()
 		PlaySound(SOUNDKIT.IG_MAINMENU_OPEN)
 		RefreshMenu()
 	end)
 	frame:SetScript("OnHide", function()
 		PlaySound(SOUNDKIT.IG_MAINMENU_CLOSE)
+		if hideSearchResults then hideSearchResults() end
 		confirmLeft = nil
 		if previewStarted and ns.ClosePreview then ns.ClosePreview() end
 		previewStarted = false
