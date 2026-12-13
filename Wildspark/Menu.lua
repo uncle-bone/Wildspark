@@ -50,7 +50,7 @@ local NODES_ICON = "INV_Misc_Map_01"
 local NODES_HEIGHT = 320      -- hauteur des deux panneaux de la page de la minimap
 
 -- Titre de chaque page sous la barre de titre ; celle des objets compose le sien (LookTitle)
-local PAGE_TITLES = { nodes = "NODES_PAGE", wildmaps = "WILDMAPS_TAB", settings = "SETTINGS", buffs = "BUFFS_TAB", camping = "CAMPING_TAB", auctions = "WILDAUCTIONS_TAB", groups = "WILDGROUPS_TAB", info = "WILDINFO_TAB", lootrolls = "WILDLOOTROLLS_TAB" }
+local PAGE_TITLES = { nodes = "NODES_PAGE", wildmaps = "WILDMAPS_TAB", settings = "SETTINGS", buffs = "BUFFS_TAB", camping = "CAMPING_TAB", auctions = "WILDAUCTIONS_TAB", groups = "WILDGROUPS_TAB", info = "WILDINFO_TAB" }
 
 -- Choix d'un réglage : { valeur, nom du texte } ; ou { valeur, nil, libellé } quand le libellé
 -- ne se traduit pas
@@ -758,7 +758,6 @@ local function CreateMenu()
 	if _G.WildAuctions then list[#list + 1] = { "auctions", ICONS .. "INV_Misc_Coin_01", "WILDAUCTIONS_TAB" } end
 	if ns.WildGroups then list[#list + 1] = { "groups", ICONS .. "INV_SideTab_GroupFinder_c60", "WILDGROUPS_TAB" } end
 	if ns.WildInfo then list[#list + 1] = { "info", MEDIA .. "icon.tga", "WILDINFO_TAB" } end
-	if ns.WildLootRolls then list[#list + 1] = { "lootrolls", ICONS .. "INV_Misc_Dice_02", "WILDLOOTROLLS_TAB" } end
 	frame.tabs = {}
 	local tab_top, tab_bottom = 58, 12
 	local tab_size, tab_gap = 40, 3
@@ -1086,42 +1085,6 @@ local function CreateMenu()
 		AddCheckbox(column, "WILDINFO_RESPAWN", info.GetRespawnEnabled, info.SetRespawnEnabled)
 	end
 
-	page = pages.lootrolls
-	if page and ns.WildLootRolls then
-		local rolls = ns.WildLootRolls
-		column = NewCard(page, 0, 0, page:GetWidth(), height, "WILDLOOTROLLS_TAB")
-		local note = column.parent:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-		note:SetPoint("TOPLEFT", column.x, column.y)
-		note:SetWidth(column.width)
-		note:SetJustifyH("LEFT")
-		note:SetWordWrap(true)
-		note:SetText(L.WILDLOOTROLLS_NOTE)
-		column.y = column.y - note:GetStringHeight() - 12
-		AddCheckbox(column, "WILDLOOTROLLS_ENABLED", rolls.IsEnabled, rolls.SetEnabled)
-		AddCheckbox(column, "WILDLOOTROLLS_COUNTS", rolls.GetVoteCounts, rolls.SetVoteCounts)
-		AddCheckbox(column, "WILDLOOTROLLS_EDIT_PREVIEWS", rolls.GetEditPreviews, rolls.SetEditPreviews)
-		AddCheckbox(column, "WILDLOOTROLLS_RECEIVED_PREVIEW", rolls.GetReceivedPreview, rolls.SetReceivedPreview)
-		AddCheckbox(column, "WILDLOOTROLLS_STACK", rolls.GetStackUpwards, rolls.SetStackUpwards)
-
-		local place = AddButton(column.parent, "WILDLOOTROLLS_PLACE", rolls.TogglePlacement, 210)
-		place:SetPoint("TOPLEFT", column.x, column.y - 4)
-		column.y = column.y - 34
-
-		local function AddButtonRow(leftName, leftAction, rightName, rightAction)
-			local left = AddButton(column.parent, leftName, leftAction, 100)
-			left:SetPoint("TOPLEFT", column.x, column.y - 4)
-			local right = AddButton(column.parent, rightName, rightAction, 100)
-			right:SetPoint("LEFT", left, "RIGHT", 8, 0)
-			column.y = column.y - 30
-		end
-		AddButtonRow("WILDLOOTROLLS_SMALLER", function() rolls.AdjustScale(-0.1) end,
-			"WILDLOOTROLLS_LARGER", function() rolls.AdjustScale(0.1) end)
-		AddButtonRow("WILDLOOTROLLS_SPACING_LESS", function() rolls.AdjustSpacing(-5) end,
-			"WILDLOOTROLLS_SPACING_MORE", function() rolls.AdjustSpacing(5) end)
-		AddButtonRow("WILDLOOTROLLS_PREVIEW_LESS", function() rolls.AdjustPreviewCount(-1) end,
-			"WILDLOOTROLLS_PREVIEW_MORE", function() rolls.AdjustPreviewCount(1) end)
-	end
-
 	-- Page de la minimap : à gauche les icônes des filons et des plantes ; à droite l'alternance des
 	-- deux pistages, pour qui a les deux métiers. Rien n'y explique les couleurs des anneaux : une
 	-- légende y était, que le joueur a fait retirer.
@@ -1244,7 +1207,8 @@ local function CreateMenu()
 	-- Recherche de réglage : une boîte au pied de la fenêtre, à gauche de la version, et la liste
 	-- de ses résultats au-dessus d'elle. Un résultat ouvre sa page et montre le réglage 2 secondes.
 	local boxBack = Skin.Card(frame, 158, 22)
-	boxBack:SetPoint("RIGHT", version, "LEFT", -10, 0)
+	-- en haut de la fenetre, a droite du titre : au pied, la boite couvrait le bouton d'apercu
+	boxBack:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -(EDGE + TAB_RAIL_WIDTH), -34)
 	boxBack:SetFrameLevel(frame:GetFrameLevel() + 2)
 	local box = CreateFrame("EditBox", nil, boxBack)
 	box:SetSize(146, 18)
@@ -1262,7 +1226,7 @@ local function CreateMenu()
 	SetTooltip(boxBack, "SEARCH")
 
 	local found = Skin.Card(frame, 320, 8 * 18 + 12)
-	found:SetPoint("BOTTOMLEFT", boxBack, "TOPLEFT", 0, 6)
+	found:SetPoint("TOPRIGHT", boxBack, "BOTTOMRIGHT", 0, -6)
 	found:SetFrameStrata("DIALOG")
 	found:Hide()
 

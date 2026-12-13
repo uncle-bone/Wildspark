@@ -71,7 +71,6 @@ end
 local function ModuleLines(lines)
 	local groups = ns.WildGroups or _G.LFGForever
 	local auctions = _G.WildAuctions
-	local rolls = ns.WildLootRolls
 	local maps = ns.WildMaps
 	local info = ns.WildInfo
 	local buffs = _G.WildBuffs
@@ -81,7 +80,6 @@ local function ModuleLines(lines)
 	local list = {
 		{ "WildGroups", Meta("X-WildGroups-Version"), groups, "OpenSettings" },
 		{ "WildAuctions", Meta("X-WildAuctions-Version"), auctions, "OpenWindow" },
-		{ "WildRolls", Meta("X-WildRolls-Version"), rolls, "TogglePlacement" },
 		{ "WildMaps", Meta("X-WildMaps-Version"), maps, "isOn" },
 		{ "WildInfo", nil, info, "IsEnabled" },
 		{ "WildBuffs", nil, buffs, "OpenOptions" },

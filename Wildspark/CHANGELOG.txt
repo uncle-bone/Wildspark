@@ -1,3 +1,7 @@
+WildSpark 2.2.84
+- Remove the WildRolls module from the package. Blizzard loot roll frames and the loot-received alert are unchanged. The source stays in `archive/WildRolls` on GitHub, with steps to bring it back.
+- Move the settings search box from the footer to the top right corner, so it no longer covers the Preview button.
+- Package checks passed; live in-game behavior was not tested.
 WildSpark 2.2.83
 - Add /ws diag: a self-check page with the version of every module, its hooks, WildInfo data sizes, FPS, memory, event counts and a Copy report button.
 - Add a search box to the settings window. Type part of a setting name, then click the result to open its page and flash the control.

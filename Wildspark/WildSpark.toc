@@ -2,15 +2,14 @@
 ## OptionalDeps: Questie, Blizzard_UnitFrame
 ## Title: WildSpark
 ## Author: Uncle Bone
-## Notes: Glow for ore, herbs, quest objects and chests, herbs and veins on the minimap, plus WildMaps, WildInfo drop and respawn tooltips, WildBuffs, WildFire camping, WildAuctions, WildGroups, WildRolls and a self-check page (/ws diag).
-## Notes-frFR: Fait briller filons, plantes, objets de quête et coffres, montre plantes et filons sur la minimap, et ajoute WildMaps, les infobulles de butin et de réapparition WildInfo, WildBuffs, le camping WildFire, WildAuctions, WildGroups, WildRolls et une page d'auto-contrôle (/ws diag).
-## Notes-deDE: Lässt Erzadern, Kräuter, Questobjekte und Truhen leuchten, zeigt Kräuter und Erze auf der Minikarte, und bringt WildMaps, WildInfo-Tooltips für Beute und Respawn, WildBuffs, WildFire-Camping, WildAuctions, WildGroups, WildRolls und eine Selbsttest-Seite (/ws diag) mit.
-## Notes-esES: Hace brillar filones, hierbas, objetos de misión y cofres, muestra hierbas y filones en el minimapa, y añade WildMaps, los tooltips de botín y reaparición de WildInfo, WildBuffs, el campamento WildFire, WildAuctions, WildGroups, WildRolls y una página de autodiagnóstico (/ws diag).
-## Notes-esMX: Hace brillar filones, hierbas, objetos de misión y cofres, muestra hierbas y filones en el minimapa, y añade WildMaps, los tooltips de botín y reaparición de WildInfo, WildBuffs, el campamento WildFire, WildAuctions, WildGroups, WildRolls y una página de autodiagnóstico (/ws diag).
-## Notes-ruRU: Подсвечивает руду, травы, предметы заданий и сундуки, показывает травы и руду на миникарте и добавляет WildMaps, подсказки WildInfo о добыче и возрождении, WildBuffs, лагеря WildFire, WildAuctions, WildGroups, WildRolls и страницу самопроверки (/ws diag).
-## Version: 2.2.83
+## Notes: Glow for ore, herbs, quest objects and chests, herbs and veins on the minimap, plus WildMaps, WildInfo drop and respawn tooltips, WildBuffs, WildFire camping, WildAuctions, WildGroups and a self-check page (/ws diag).
+## Notes-frFR: Fait briller filons, plantes, objets de quête et coffres, montre plantes et filons sur la minimap, et ajoute WildMaps, les infobulles de butin et de réapparition WildInfo, WildBuffs, le camping WildFire, WildAuctions, WildGroups et une page d'auto-contrôle (/ws diag).
+## Notes-deDE: Lässt Erzadern, Kräuter, Questobjekte und Truhen leuchten, zeigt Kräuter und Erze auf der Minikarte, und bringt WildMaps, WildInfo-Tooltips für Beute und Respawn, WildBuffs, WildFire-Camping, WildAuctions, WildGroups und eine Selbsttest-Seite (/ws diag) mit.
+## Notes-esES: Hace brillar filones, hierbas, objetos de misión y cofres, muestra hierbas y filones en el minimapa, y añade WildMaps, los tooltips de botín y reaparición de WildInfo, WildBuffs, el campamento WildFire, WildAuctions, WildGroups y una página de autodiagnóstico (/ws diag).
+## Notes-esMX: Hace brillar filones, hierbas, objetos de misión y cofres, muestra hierbas y filones en el minimapa, y añade WildMaps, los tooltips de botín y reaparición de WildInfo, WildBuffs, el campamento WildFire, WildAuctions, WildGroups y una página de autodiagnóstico (/ws diag).
+## Notes-ruRU: Подсвечивает руду, травы, предметы заданий и сундуки, показывает травы и руду на миникарте и добавляет WildMaps, подсказки WildInfo о добыче и возрождении, WildBuffs, лагеря WildFire, WildAuctions, WildGroups и страницу самопроверки (/ws diag).
+## Version: 2.2.84
 ## X-WildFireKit-Version: 1.12.1
-## X-WildRolls-Version: 1.3.11
 ## X-WildMaps-Version: 0.2.0
 ## X-WildMaps-Display-Name: WildMaps
 ## IconTexture: Interface\AddOns\WildSpark\Media\icon.tga
@@ -20,7 +19,7 @@
 ## AddonCompartmentFunc: Wildspark_WildGroups_OnAddonCompartmentClick
 ## AddonCompartmentFuncOnEnter: Wildspark_WildGroups_OnAddonCompartmentEnter
 ## AddonCompartmentFuncOnLeave: Wildspark_WildGroups_OnAddonCompartmentLeave
-## SavedVariables: WildsparkDB, ForeverBuffs_DB, CampingKitDB, KitDockDB, WildAuctionsDB, aux, LFGForeverDB, WildLootRollDB, WildDropsDB, WildInfoRespawnDB, WildInfoDropRatesDB
+## SavedVariables: WildsparkDB, ForeverBuffs_DB, CampingKitDB, KitDockDB, WildAuctionsDB, aux, LFGForeverDB, WildDropsDB, WildInfoRespawnDB, WildInfoDropRatesDB
 ## SavedVariablesPerCharacter: WildsparkCharDB, ForeverBuffs_CharDB, CampingKitCharDB, LFGForeverCharDB
 ## AllowLoadGameType: mainline
 
@@ -134063,7 +134062,6 @@ Modules\WildGroups\core\minimap.lua
 Modules\WildGroups\core\slash.lua
 Modules\WildGroupsNotifications.lua
 Modules\WildGroupsAdapter.lua
-LootRollMover.lua
 
 Modules\WildDrops\Data.lua
 Modules\WildDrops\ManualData.lua

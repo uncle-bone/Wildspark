@@ -1,16 +1,21 @@
 # WildSpark
 
-> **[Download WildSpark 2.2.83 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/tag/v2.2.83)**
+> **[Download WildSpark 2.2.84 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/tag/v2.2.84)**
 
-**Latest stable release: 2.2.83 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever data, and WildInfo's quest-drop datasets are embedded and load automatically with WildSpark.
+**Latest stable release: 2.2.84 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever data, and WildInfo's quest-drop datasets are embedded and load automatically with WildSpark.
 
-WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, buffs, the WildMaps minimap lens, WildFire camping, auctions, group finding, and WildInfo respawn estimates. Version 2.2.83 adds a self-check page (`/ws diag`), a settings search box, and WildInfo data that loads on the first creature tooltip. Version 2.2.82 bundles LFG Forever 3.7.0 for WildGroups, auxForever 0.10.1 for WildAuctions, ForeverLootRollMover 1.3.11 for WildRolls, and Camping Kit 1.12.1 for WildFire Kit.
+WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, buffs, the WildMaps minimap lens, WildFire camping, auctions, group finding, and WildInfo respawn estimates. Version 2.2.84 removes the WildRolls module and moves the settings search box out of the footer. Version 2.2.83 adds a self-check page (`/ws diag`), a settings search box, and WildInfo data that loads on the first creature tooltip. Version 2.2.82 bundles LFG Forever 3.7.0 for WildGroups, auxForever 0.10.1 for WildAuctions, ForeverLootRollMover 1.3.11 for WildRolls, and Camping Kit 1.12.1 for WildFire Kit.
 
-Install the single `WildSpark` folder from the ZIP into `Interface/AddOns`. WildMaps keeps the integrated Minimap Lens based on the authorized Quantum Dungeon Tools lens source. The dungeon atlas and WildGear are saved on the GitHub archive branch `archive/wildgear-2.2.59` for possible future work.
+Install the single `WildSpark` folder from the ZIP into `Interface/AddOns`. WildMaps keeps the integrated Minimap Lens based on the authorized Quantum Dungeon Tools lens source. The WildRolls module, the dungeon atlas and WildGear are kept in the `archive` folder of this repository for possible future work.
 
 WildMaps enlarges the current minimap in place and restores its original size, position, shape, tracking and zoom when closed. The separate dungeon atlas has been removed from the active package.
 
 
+
+## What's new in 2.2.84
+- Remove the WildRolls module. Blizzard loot roll frames and the loot-received alert stay as they are. The source is kept in `archive/WildRolls`, with steps to bring it back.
+- Move the settings search box to the top right corner, so it no longer covers the Preview button.
+- Package checks passed; live in-game behavior was not tested.
 ## What's new in 2.2.83
 - Add `/ws diag`: a self-check page that lists every module and version, its hooks, WildInfo data sizes, FPS, memory use and event counts. One button selects the whole report for Ctrl+C.
 - Add a search box to the settings window. It finds a setting by part of its name and jumps to it.
