@@ -4,9 +4,9 @@
 
 **Latest stable release: 2.3.1 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever data, and WildInfo's quest-drop datasets are embedded and load automatically with WildSpark.
 
-WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, buffs, the WildMaps minimap lens, WildFire camping, auctions, group finding, and WildInfo respawn estimates. Version 2.3.1 takes WildAuctions out of the package and keeps it in the repository archive. Version 2.3.0 replaced the old auction module with the AuctionMaster addon. Version 2.2.84 removes the WildRolls module and moves the settings search box out of the footer. Version 2.2.83 adds a self-check page (`/ws diag`), a settings search box, and WildInfo data that loads on the first creature tooltip. Version 2.2.82 bundles LFG Forever 3.7.0 for WildGroups, auxForever 0.10.1 for WildAuctions, ForeverLootRollMover 1.3.11 for WildRolls, and Camping Kit 1.12.1 for WildFire Kit.
+WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, buffs, the WildMaps minimap lens, WildFire camping, group finding and WildInfo respawn estimates. Version 2.3.1 is a stable release. It takes the auction module out of the package: WildAuctions is built and checked, then kept in the repository archive with steps to bring it back. WildSpark now ships one folder again.
 
-Install the `WildSpark` folder from the ZIP into `Interface/AddOns`. WildMaps keeps the integrated Minimap Lens based on the authorized Quantum Dungeon Tools lens source. The WildAuctions and WildRolls addons, the dungeon atlas and WildGear are kept in the `archive` folder of this repository for possible future work.
+Install the `WildSpark` folder from the ZIP into `Interface/AddOns`. The ZIP is built for WoW Forever 1.60.1. WildMaps keeps the integrated Minimap Lens based on the authorized Quantum Dungeon Tools lens source. The WildAuctions and WildRolls addons, the dungeon atlas and WildGear are kept in the `archive` folder of this repository for possible future work.
 
 WildMaps enlarges the current minimap in place and restores its original size, position, shape, tracking and zoom when closed. The separate dungeon atlas has been removed from the active package.
 
