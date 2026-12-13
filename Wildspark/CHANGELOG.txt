@@ -1,3 +1,7 @@
+WildSpark 2.3.1
+- Remove WildAuctions from the package. WildSpark ships one folder again, and the Auctions tab is gone from the settings window.
+- The new WildAuctions build (AuctionMaster 11.9.3, default undercut, new emblem) is kept in `archive/WildAuctions`, with steps to bring it back. Release 2.3.0 still holds the two-folder ZIP.
+- Package checks passed; live in-game behavior was not tested.
 WildSpark 2.3.0
 - Replace the old auction module: WildAuctions is now the AuctionMaster addon, renamed and bundled as a second install folder next to WildSpark.
 - WildAuctions options: remove the changelog link, the Discord link and the version line.
