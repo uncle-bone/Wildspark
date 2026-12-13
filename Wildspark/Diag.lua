@@ -35,14 +35,19 @@ for _, event in ipairs(EVENT_LIST) do
 	end
 end
 
-local function Meta(field)
+-- La version d'un addon donné : WildAuctions vit dans son propre dossier, pas dans WildSpark.
+local function AddonMeta(name, field)
 	local getter = C_AddOns and C_AddOns.GetAddOnMetadata or _G.GetAddOnMetadata
 	if type(getter) ~= "function" then return nil end
-	local ok, value = pcall(getter, ADDON_NAME, field)
+	local ok, value = pcall(getter, name, field)
 	if ok and type(value) == "string" then
 		value = value:gsub("^%s+", ""):gsub("%s+$", "")
 		if value ~= "" and value ~= "nil" then return value end
 	end
+end
+
+local function Meta(field)
+	return AddonMeta(ADDON_NAME, field)
 end
 
 local function Count(t)
@@ -59,6 +64,7 @@ end
 
 local function Entry(module, ...)
 	if type(module) ~= "table" then return "missing" end
+	if select("#", ...) == 0 then return "" end
 	for index = 1, select("#", ...) do
 		local name = select(index, ...)
 		if type(module[name]) == "function" then return name end
@@ -66,11 +72,14 @@ local function Entry(module, ...)
 	return "loaded, no entry"
 end
 
--- Module table, in menu order. `version` is read from the TOC: the modules are
--- baked into WildSpark, so they carry no version of their own.
+-- Module table, in menu order. `version` is read from the TOC of each addon: the
+-- modules are baked into WildSpark, WildAuctions has a folder of its own.
 local function ModuleLines(lines)
 	local groups = ns.WildGroups or _G.LFGForever
-	local auctions = _G.WildAuctions
+	-- WildAuctions est un addon à part, livré avec WildSpark : ni table de module ni action ici
+	local auctionsLoaded = IsAddOnLoaded("WildAuctions") and true or false
+	local auctions = auctionsLoaded and (_G.AuctionMaster or {}) or nil
+	local auctionsVersion = AddonMeta("WildAuctions", "Version")
 	local maps = ns.WildMaps
 	local info = ns.WildInfo
 	local buffs = _G.WildBuffs
@@ -79,7 +88,7 @@ local function ModuleLines(lines)
 
 	local list = {
 		{ "WildGroups", Meta("X-WildGroups-Version"), groups, "OpenSettings" },
-		{ "WildAuctions", Meta("X-WildAuctions-Version"), auctions, "OpenWindow" },
+		{ "WildAuctions", auctionsVersion, auctions },
 		{ "WildMaps", Meta("X-WildMaps-Version"), maps, "isOn" },
 		{ "WildInfo", nil, info, "IsEnabled" },
 		{ "WildBuffs", nil, buffs, "OpenOptions" },
@@ -94,7 +103,7 @@ local function ModuleLines(lines)
 			name,
 			version or (loaded and "version unknown" or "-"),
 			loaded and "loaded" or "missing",
-			loaded and Entry(module, entry) or "-"
+			loaded and (entry and Entry(module, entry) or "loaded") or "-"
 		)
 	end
 end

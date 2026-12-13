@@ -454,9 +454,10 @@ L.HELP = {
 }
 
 L.WILDAUCTIONS_TAB = "WildAuctions"
-L.WILDAUCTIONS_NOTE = "Auction house tools by Uncle Bone. Select the Auction House button to open WildAuctions."
-L.WILDAUCTIONS_ENABLED = "Enable WildAuctions"
-L.WILDAUCTIONS_OPEN = "Open Auction House"
+L.WILDAUCTIONS_NOTE = "WildAuctions is an addon folder of its own. It comes with WildSpark, and its options open with /am."
+L.WILDAUCTIONS_OPEN = "Open WildAuctions options"
+L.WILDAUCTIONS_VERSION = "Installed version %s"
+L.WILDAUCTIONS_MISSING = "WildAuctions is not installed. Copy its folder into Interface/AddOns."
 
 L.WILDGROUPS_TAB = "WildGroups"
 L.WILDGROUPS_NOTE = "Opens the full LFG Forever group browser, filters, and whisper tools. When enabled, WildGroups also adds its own launcher tab to Blizzard's Looking For Group pane."

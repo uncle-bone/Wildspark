@@ -1,3 +1,10 @@
+WildSpark 2.3.0
+- Replace the old auction module: WildAuctions is now the AuctionMaster addon, renamed and bundled as a second install folder next to WildSpark.
+- WildAuctions options: remove the changelog link, the Discord link and the version line.
+- WildAuctions: new emblem on the auction house frame in place of the AM circle.
+- WildAuctions Sell options: new "Undercut the lowest price by" setting. The sell form starts its price that much below the lowest auction of the item. 0 turns it off.
+- WildSpark settings, Auctions page: a button that opens the WildAuctions options.
+- Package checks passed; live in-game behavior was not tested.
 WildSpark 2.2.84
 - Remove the WildRolls module from the package. Blizzard loot roll frames and the loot-received alert are unchanged. The source stays in `archive/WildRolls` on GitHub, with steps to bring it back.
 - Move the settings search box from the footer to the top right corner, so it no longer covers the Preview button.

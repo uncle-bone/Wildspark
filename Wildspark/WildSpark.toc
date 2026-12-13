@@ -8,18 +8,16 @@
 ## Notes-esES: Hace brillar filones, hierbas, objetos de misión y cofres, muestra hierbas y filones en el minimapa, y añade WildMaps, los tooltips de botín y reaparición de WildInfo, WildBuffs, el campamento WildFire, WildAuctions, WildGroups y una página de autodiagnóstico (/ws diag).
 ## Notes-esMX: Hace brillar filones, hierbas, objetos de misión y cofres, muestra hierbas y filones en el minimapa, y añade WildMaps, los tooltips de botín y reaparición de WildInfo, WildBuffs, el campamento WildFire, WildAuctions, WildGroups y una página de autodiagnóstico (/ws diag).
 ## Notes-ruRU: Подсвечивает руду, травы, предметы заданий и сундуки, показывает травы и руду на миникарте и добавляет WildMaps, подсказки WildInfo о добыче и возрождении, WildBuffs, лагеря WildFire, WildAuctions, WildGroups и страницу самопроверки (/ws diag).
-## Version: 2.2.84
+## Version: 2.3.0
 ## X-WildFireKit-Version: 1.12.1
 ## X-WildMaps-Version: 0.2.0
 ## X-WildMaps-Display-Name: WildMaps
 ## IconTexture: Interface\AddOns\WildSpark\Media\icon.tga
 ## X-WildGroups-Version: 3.7.0
-## X-AuxForever-Version: forever-0.10.1
-## X-WildAuctions-Version: forever-0.10.1
 ## AddonCompartmentFunc: Wildspark_WildGroups_OnAddonCompartmentClick
 ## AddonCompartmentFuncOnEnter: Wildspark_WildGroups_OnAddonCompartmentEnter
 ## AddonCompartmentFuncOnLeave: Wildspark_WildGroups_OnAddonCompartmentLeave
-## SavedVariables: WildsparkDB, ForeverBuffs_DB, CampingKitDB, KitDockDB, WildAuctionsDB, aux, LFGForeverDB, WildDropsDB, WildInfoRespawnDB, WildInfoDropRatesDB
+## SavedVariables: WildsparkDB, ForeverBuffs_DB, CampingKitDB, KitDockDB, LFGForeverDB, WildDropsDB, WildInfoRespawnDB, WildInfoDropRatesDB
 ## SavedVariablesPerCharacter: WildsparkCharDB, ForeverBuffs_CharDB, CampingKitCharDB, LFGForeverCharDB
 ## AllowLoadGameType: mainline
 
@@ -47,60 +45,11 @@ WildFireKitEmbedded\CampOthers.lua
 WildFireKitEmbedded\CampMap.lua
 WildFireKitEmbedded\CampMap.xml
 WildFireKitEmbedded\CampSearch.lua
-Modules\WildAuctions\libs\package.lua
-Modules\WildAuctions\compat.lua
-Modules\WildAuctions\util.lua
-Modules\WildAuctions\aux-addon.lua
-Modules\WildAuctions\control.lua
 ## X-Contract-Version: 5
 ## X-Flavor: Forever
 ## X-Mode: baked
 ## X-BUILD-COMMIT: 3544060832c89501431f34cad50f08a036cb137c
 ## X-BUILD-TIME: 2023-11-14T22:13:20Z
-Modules\WildAuctions\color.lua
-Modules\WildAuctions\gui\core.lua
-Modules\WildAuctions\frame.lua
-Modules\WildAuctions\util\persistence.lua
-Modules\WildAuctions\util\sort.lua
-Modules\WildAuctions\util\money.lua
-Modules\WildAuctions\core\cache.lua
-Modules\WildAuctions\util\info.lua
-Modules\WildAuctions\core\history.lua
-Modules\WildAuctions\core\inventory.lua
-Modules\WildAuctions\core\ledger.lua
-Modules\WildAuctions\core\api.lua
-Modules\WildAuctions\core\disenchant.lua
-Modules\WildAuctions\util\filter.lua
-Modules\WildAuctions\util\completion.lua
-Modules\WildAuctions\core\slash.lua
-Modules\WildAuctions\core\scan.lua
-Modules\WildAuctions\util\scan.lua
-Modules\WildAuctions\core\tooltip.lua
-Modules\WildAuctions\core\shortcut.lua
-Modules\WildAuctions\gui\listing.lua
-Modules\WildAuctions\gui\history_frame.lua
-Modules\WildAuctions\gui\auction_listing.lua
-Modules\WildAuctions\gui\item_listing.lua
-Modules\WildAuctions\gui\buy_bar.lua
-Modules\WildAuctions\tabs\search\core.lua
-Modules\WildAuctions\tabs\search\results.lua
-Modules\WildAuctions\tabs\search\saved.lua
-Modules\WildAuctions\tabs\search\filter.lua
-Modules\WildAuctions\tabs\search\frame.lua
-Modules\WildAuctions\tabs\search\quick.lua
-Modules\WildAuctions\tabs\search\builder.lua
-Modules\WildAuctions\tabs\search\recipe.lua
-Modules\WildAuctions\tabs\search\shopping.lua
-Modules\WildAuctions\tabs\search\crate.lua
-Modules\WildAuctions\tabs\sniper\core.lua
-Modules\WildAuctions\tabs\sniper\frame.lua
-Modules\WildAuctions\tabs\post\core.lua
-Modules\WildAuctions\tabs\post\frame.lua
-Modules\WildAuctions\tabs\auctions\core.lua
-Modules\WildAuctions\tabs\auctions\frame.lua
-Modules\WildAuctions\tabs\bids\core.lua
-Modules\WildAuctions\tabs\bids\frame.lua
-Modules\WildAuctions\gamepad.lua
 Nodes.lua
 NodeScan.lua
 Skin.lua
@@ -108,7 +57,6 @@ Modules\WildMaps\TargetTracking.lua
 Menu.lua
 Diag.lua
 Preview.lua
-Modules\WildAuctionsModule.lua
 
 Modules\WildGroupsInit.lua
 ## X-Quest-2-2: oQOBGT+x

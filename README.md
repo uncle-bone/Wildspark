@@ -1,16 +1,30 @@
 # WildSpark
 
-> **[Download WildSpark 2.2.84 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/tag/v2.2.84)**
+> **[Download WildSpark 2.3.0 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/tag/v2.3.0)**
 
-**Latest stable release: 2.2.84 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever data, and WildInfo's quest-drop datasets are embedded and load automatically with WildSpark.
+**Latest stable release: 2.3.0 for WoW Forever 1.60.1.** The package contains two install folders, `WildSpark` and `WildAuctions`. QuestDB, QuestieDB Forever data, and WildInfo's quest-drop datasets are embedded and load automatically with WildSpark.
 
-WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, buffs, the WildMaps minimap lens, WildFire camping, auctions, group finding, and WildInfo respawn estimates. Version 2.2.84 removes the WildRolls module and moves the settings search box out of the footer. Version 2.2.83 adds a self-check page (`/ws diag`), a settings search box, and WildInfo data that loads on the first creature tooltip. Version 2.2.82 bundles LFG Forever 3.7.0 for WildGroups, auxForever 0.10.1 for WildAuctions, ForeverLootRollMover 1.3.11 for WildRolls, and Camping Kit 1.12.1 for WildFire Kit.
+WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, buffs, the WildMaps minimap lens, WildFire camping, auctions, group finding, and WildInfo respawn estimates. Version 2.3.0 replaces the old WildAuctions module with the AuctionMaster addon, removes its changelog, Discord and version links, adds a default undercut price and a new emblem. Version 2.2.84 removes the WildRolls module and moves the settings search box out of the footer. Version 2.2.83 adds a self-check page (`/ws diag`), a settings search box, and WildInfo data that loads on the first creature tooltip. Version 2.2.82 bundles LFG Forever 3.7.0 for WildGroups, auxForever 0.10.1 for WildAuctions, ForeverLootRollMover 1.3.11 for WildRolls, and Camping Kit 1.12.1 for WildFire Kit.
 
-Install the single `WildSpark` folder from the ZIP into `Interface/AddOns`. WildMaps keeps the integrated Minimap Lens based on the authorized Quantum Dungeon Tools lens source. The WildRolls module, the dungeon atlas and WildGear are kept in the `archive` folder of this repository for possible future work.
+Install both the `WildSpark` and the `WildAuctions` folder from the ZIP into `Interface/AddOns`. WildMaps keeps the integrated Minimap Lens based on the authorized Quantum Dungeon Tools lens source. The WildRolls module, the dungeon atlas and WildGear are kept in the `archive` folder of this repository for possible future work.
 
 WildMaps enlarges the current minimap in place and restores its original size, position, shape, tracking and zoom when closed. The separate dungeon atlas has been removed from the active package.
 
 
+
+## What's new in 2.3.0
+
+- Replace the old auction module with the AuctionMaster addon. It keeps the name WildAuctions and ships as a second folder in the same ZIP.
+
+- WildAuctions options: the Changelog link, the Discord link and the version line are gone.
+
+- WildAuctions: a new emblem replaces the AM circle on the auction house frame.
+
+- WildAuctions Sell options: new "Undercut the lowest price by" setting, 0 to 50 percent. 0 turns it off.
+
+- WildSpark settings, Auctions page: one button opens the WildAuctions options.
+
+- Package checks passed; live in-game behavior was not tested.
 
 ## What's new in 2.2.84
 - Remove the WildRolls module. Blizzard loot roll frames and the loot-received alert stay as they are. The source is kept in `archive/WildRolls`, with steps to bring it back.
@@ -229,7 +243,7 @@ The main WildSpark minimap button is visible by default. Separate WildBuffs and 
 
 ## Install
 
-Download the ZIP, extract it, and place the included `WildSpark` folder in the Forever client's `Interface/AddOns` directory. Enable WildSpark; its embedded quest databases load with it. Disable standalone copies of integrated modules such as WildBuffs, Camping Kit, WildAuctions, or LFGForever to avoid running duplicate copies.
+Download the ZIP, extract it, and place the included `WildSpark` and `WildAuctions` folders in the Forever client's `Interface/AddOns` directory. Enable WildSpark; its embedded quest databases load with it. Disable standalone copies of integrated modules such as WildBuffs, Camping Kit, WildAuctions, or LFGForever to avoid running duplicate copies.
 
 ## Third-party notices
 
