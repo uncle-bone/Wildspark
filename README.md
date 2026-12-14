@@ -1,6 +1,10 @@
 # WildSpark
 
-> **[Download WildSpark 2.4.0 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.4.0/WildSpark-2.4.0.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.4.0))
+> **Test build, not the stable release.** This branch ships WildSpark 2.4.1-test.1 with WildAuctions back in the package. The stable release stays 2.4.0.
+
+> **[Download the test build, WildSpark 2.4.1-test.1](https://github.com/uncle-bone/Wildspark/releases/download/v2.4.1-test.1/WildSpark-2.4.1-test.1.zip)** ([test notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.4.1-test.1))
+
+> The stable release is still [WildSpark 2.4.0](https://github.com/uncle-bone/Wildspark/releases/tag/v2.4.0).
 
 **Latest stable release: 2.4.0 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever data, and WildInfo's quest-drop datasets are embedded and load automatically with WildSpark.
 

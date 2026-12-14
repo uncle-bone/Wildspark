@@ -50,7 +50,7 @@ local NODES_ICON = "INV_Misc_Map_01"
 local NODES_HEIGHT = 320      -- hauteur des deux panneaux de la page de la minimap
 
 -- Titre de chaque page sous la barre de titre ; celle des objets compose le sien (LookTitle)
-local PAGE_TITLES = { nodes = "NODES_PAGE", wildmaps = "WILDMAPS_TAB", settings = "SETTINGS", buffs = "BUFFS_TAB", camping = "CAMPING_TAB", groups = "WILDGROUPS_TAB", info = "WILDINFO_TAB", lootrolls = "WILDLOOTROLLS_TAB" }
+local PAGE_TITLES = { nodes = "NODES_PAGE", wildmaps = "WILDMAPS_TAB", settings = "SETTINGS", buffs = "BUFFS_TAB", camping = "CAMPING_TAB", auctions = "WILDAUCTIONS_TAB", groups = "WILDGROUPS_TAB", info = "WILDINFO_TAB", lootrolls = "WILDLOOTROLLS_TAB" }
 
 -- Choix d'un réglage : { valeur, nom du texte } ; ou { valeur, nil, libellé } quand le libellé
 -- ne se traduit pas
@@ -755,6 +755,7 @@ local function CreateMenu()
 	list[#list + 1] = { "settings", ICONS .. SETTINGS_ICON, "SETTINGS" }
 	if _G.WildBuffs then list[#list + 1] = { "buffs", ICONS .. "Spell_Holy_GreaterHeal", "BUFFS_TAB" } end
 	if ns.kit then list[#list + 1] = { "camping", MEDIA .. "WildFireIcon", "CAMPING_TAB" } end
+	list[#list + 1] = { "auctions", ICONS .. "INV_Misc_Coin_01", "WILDAUCTIONS_TAB" }
 	if ns.WildGroups then list[#list + 1] = { "groups", ICONS .. "INV_SideTab_GroupFinder_c60", "WILDGROUPS_TAB" } end
 	if ns.WildInfo then list[#list + 1] = { "info", MEDIA .. "icon.tga", "WILDINFO_TAB" } end
 	if ns.WildLootRolls then list[#list + 1] = { "lootrolls", ICONS .. "INV_Misc_Dice_02", "WILDLOOTROLLS_TAB" } end
@@ -1034,6 +1035,38 @@ local function CreateMenu()
 		options:SetPoint("LEFT", openKit, "RIGHT", 8, 0)
 	end
 
+	-- WildAuctions est un addon à part, livré dans le même téléchargement : cette page ne règle
+	-- rien elle-même, elle ouvre le panneau de réglages de l'addon
+	page = pages.auctions
+	if page then
+		column = NewCard(page, 0, 0, page:GetWidth(), height, "WILDAUCTIONS_TAB")
+		local note = column.parent:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+		note:SetPoint("TOPLEFT", column.x, column.y)
+		note:SetWidth(column.width)
+		note:SetJustifyH("LEFT")
+		note:SetWordWrap(true)
+		note:SetText(L.WILDAUCTIONS_NOTE)
+		column.y = column.y - note:GetStringHeight() - 12
+		local loaded = IsAddOnLoaded("WildAuctions") and true or false
+		local open = AddButton(column.parent, "WILDAUCTIONS_OPEN", function()
+			if IsAddOnLoaded("WildAuctions") and SlashCmdList["AUCTIONMASTER"] then
+				SlashCmdList["AUCTIONMASTER"]("options")
+			end
+		end, 220)
+		open:SetPoint("TOPLEFT", column.x, column.y - 4)
+		if not loaded then open:Disable() end
+		local state = column.parent:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+		state:SetPoint("TOPLEFT", open, "BOTTOMLEFT", 2, -10)
+		state:SetWidth(column.width)
+		state:SetJustifyH("LEFT")
+		if not loaded then
+			state:SetText(L.WILDAUCTIONS_MISSING)
+		else
+			local getter = C_AddOns and C_AddOns.GetAddOnMetadata or _G.GetAddOnMetadata
+			local version = getter and getter("WildAuctions", "Version")
+			state:SetText(version and L.WILDAUCTIONS_VERSION:format(version) or "")
+		end
+	end
 
 	page = pages.groups
 	if page and ns.WildGroups then

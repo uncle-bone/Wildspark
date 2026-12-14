@@ -1,3 +1,9 @@
+WildSpark 2.4.1-test.1 (test build, not stable)
+- Test build with WildAuctions back in the package. It ships two folders, WildSpark and WildAuctions, in one ZIP.
+- The settings window has the Auctions tab again, with one button that opens the WildAuctions options.
+- WildAuctions is the AuctionMaster 11.9.3 build: no changelog, Discord or version links, new emblem, and the "Undercut the lowest price by" setting.
+- WildRolls stays in. This build has both modules.
+- Package checks passed; live in-game behavior was not tested.
 WildSpark 2.4.0
 - Bring back the WildRolls module (ForeverLootRollMover 1.3.11) with the author's permission, and its Wild Rolls tab in the settings window.
 - Move Blizzard's group loot roll windows and the loot-received alert in Edit Mode, with vote counts, gamepad support, scale, spacing, stack direction and preview controls.
