@@ -46,10 +46,11 @@ jobs:
           cd ..
           unzip -Z1 "WildSpark-$VERSION.zip" | grep -qx 'WildSpark/WildSpark.toc'
           unzip -Z1 "WildSpark-$VERSION.zip" | grep -qx 'WildSpark/Diag.lua'
+          unzip -Z1 "WildSpark-$VERSION.zip" | grep -qx 'WildSpark/LootRollMover.lua'
           unzip -Z1 "WildSpark-$VERSION.zip" | grep -qx 'WildSpark/Libs/QuestDB/LibQuestDB-1.0.lua'
           unzip -Z1 "WildSpark-$VERSION.zip" | grep -qx 'WildSpark/Libs/QuestieDB/QuestieDB_Forever.toc'
           unzip -p "WildSpark-$VERSION.zip" WildSpark/WildSpark.toc | grep -Fx "## Version: $VERSION"
-          if unzip -Z1 "WildSpark-$VERSION.zip" | grep -Eqi 'WildSpark/(Modules/WildAuctions/|Modules/WildRolls/|LootRollMover\.lua|Modules/WildLayer/|LeashHelper\.lua)'; then
+          if unzip -Z1 "WildSpark-$VERSION.zip" | grep -Eqi 'WildSpark/(Modules/WildAuctions/|Modules/WildLayer/|LeashHelper\.lua)'; then
             echo "An archived module is in the active ZIP."
             exit 1
           fi

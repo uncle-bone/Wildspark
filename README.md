@@ -1,16 +1,26 @@
 # WildSpark
 
-> **[Download WildSpark 2.3.2 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/tag/v2.3.2)**
+> **[Download WildSpark 2.4.0 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/tag/v2.4.0)**
 
-**Latest stable release: 2.3.2 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever data, and WildInfo's quest-drop datasets are embedded and load automatically with WildSpark.
+**Latest stable release: 2.4.0 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever data, and WildInfo's quest-drop datasets are embedded and load automatically with WildSpark.
 
-WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, buffs, the WildMaps minimap lens, WildFire camping, group finding and WildInfo respawn estimates. Version 2.3.2 is a stable release. It fixes the chat reply error in dungeons and raids: the addon no longer opens the chat input box itself, so the R key keeps working in the whole session.
+WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, buffs, the WildMaps minimap lens, WildFire camping, group finding and WildInfo respawn estimates. Version 2.4.0 is a stable release. It brings back the WildRolls module, so you can move Blizzard's loot roll windows and the loot-received alert in Edit Mode.
 
-Install the `WildSpark` folder from the ZIP into `Interface/AddOns`. The ZIP is built for WoW Forever 1.60.1. WildMaps keeps the integrated Minimap Lens based on the authorized Quantum Dungeon Tools lens source. The WildAuctions and WildRolls addons, the dungeon atlas and WildGear are kept in the `archive` folder of this repository for possible future work.
+Install the `WildSpark` folder from the ZIP into `Interface/AddOns`. The ZIP is built for WoW Forever 1.60.1. WildMaps keeps the integrated Minimap Lens based on the authorized Quantum Dungeon Tools lens source. The WildAuctions addon, the dungeon atlas, WildGear and the old WildLayer tools are kept in the `archive` folder of this repository for possible future work.
 
 WildMaps enlarges the current minimap in place and restores its original size, position, shape, tracking and zoom when closed. The separate dungeon atlas has been removed from the active package.
 
 
+
+## What's new in 2.4.0
+
+- Bring back the WildRolls module (ForeverLootRollMover 1.3.11), with the author's permission. The settings window has a Wild Rolls tab again.
+
+- Move Blizzard's group loot roll windows and the loot-received alert in Edit Mode. Vote counts, gamepad support, scale, spacing, stack direction and the preview controls are included. Need, Greed and Pass stay Blizzard's.
+
+- The module is active again in the ZIP, and the package checks now fail if `LootRollMover.lua` is missing.
+
+- Package checks passed; live in-game behavior was not tested.
 
 ## What's new in 2.3.2
 
