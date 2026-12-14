@@ -1,16 +1,24 @@
 # WildSpark
 
-> **[Download WildSpark 2.3.1 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/tag/v2.3.1)**
+> **[Download WildSpark 2.3.2 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/tag/v2.3.2)**
 
-**Latest stable release: 2.3.1 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever data, and WildInfo's quest-drop datasets are embedded and load automatically with WildSpark.
+**Latest stable release: 2.3.2 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever data, and WildInfo's quest-drop datasets are embedded and load automatically with WildSpark.
 
-WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, buffs, the WildMaps minimap lens, WildFire camping, group finding and WildInfo respawn estimates. Version 2.3.1 is a stable release. It takes the auction module out of the package: WildAuctions is built and checked, then kept in the repository archive with steps to bring it back. WildSpark now ships one folder again.
+WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, buffs, the WildMaps minimap lens, WildFire camping, group finding and WildInfo respawn estimates. Version 2.3.2 is a stable release. It fixes the chat reply error in dungeons and raids: the addon no longer opens the chat input box itself, so the R key keeps working in the whole session.
 
 Install the `WildSpark` folder from the ZIP into `Interface/AddOns`. The ZIP is built for WoW Forever 1.60.1. WildMaps keeps the integrated Minimap Lens based on the authorized Quantum Dungeon Tools lens source. The WildAuctions and WildRolls addons, the dungeon atlas and WildGear are kept in the `archive` folder of this repository for possible future work.
 
 WildMaps enlarges the current minimap in place and restores its original size, position, shape, tracking and zoom when closed. The separate dungeon atlas has been removed from the active package.
 
 
+
+## What's new in 2.3.2
+
+- Fix the chat reply error in a dungeon, a raid or an encounter: pressing R (reply) could stop with "attempt to compare local 'value' (a secret string value, while execution tainted by 'WildSpark')".
+
+- Ask to Join with no message and Send Message in the group list menu now print the leader's name as a clickable link in chat. Click the name to open a whisper. WildFire's camp Whisper button sends the whisper directly.
+
+- Package checks passed; live in-game behavior was not tested.
 
 ## What's new in 2.3.1
 

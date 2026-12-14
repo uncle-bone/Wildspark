@@ -68,7 +68,7 @@ local WHISPER_LOG_SIZE_TOOLTIP = L.SETTINGS_WHISPER_LOG_SIZE_TOOLTIP
 -------------------------------------------------------
 -- A checkbox, and under it the message it sends. ON by default, keeping what
 -- Ask to Join has always done. Off -- or on with an empty message -- Ask to Join
--- opens a whisper for the player to type in (LFGF.AskToJoinMessage, main.lua).
+-- prints a clickable name in chat instead (LFGF.AskToJoinMessage, main.lua).
 local AUTO_WHISPER_LABEL = L.SETTINGS_ASK_TO_JOIN_AUTO_WHISPER_LABEL
 local AUTO_WHISPER_TOOLTIP = L.SETTINGS_ASK_TO_JOIN_AUTO_WHISPER_TOOLTIP
 

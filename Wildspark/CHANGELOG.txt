@@ -1,3 +1,7 @@
+WildSpark 2.3.2
+- Fix the chat reply error in a dungeon, a raid or an encounter: pressing R (reply) could stop with "attempt to compare local 'value' (a secret string value, while execution tainted by 'WildSpark')". The addon no longer opens the chat input box itself, because that taints the reply path until /reload.
+- Ask to Join with no message and Send Message in the group list menu now print the leader's name as a clickable link in chat. WildFire's camp Whisper button sends the whisper directly.
+- Package checks passed; live in-game behavior was not tested.
 WildSpark 2.3.1
 - Remove WildAuctions from the package. WildSpark ships one folder again, and the Auctions tab is gone from the settings window.
 - The new WildAuctions build (AuctionMaster 11.9.3, default undercut, new emblem) is kept in `archive/WildAuctions`, with steps to bring it back. Release 2.3.0 still holds the two-folder ZIP.

@@ -9,7 +9,7 @@ local addonName, ns = ...
 -- lookup channel (CampLookup.lua): their speakers answer in a few seconds,
 -- and the camps show here and as faded tent pins on your maps. Joining a
 -- player's group puts you on their layer, so each one has a Whisper button
--- that fills in a message asking for an invite; you press Enter to send it.
+-- that sends a message asking for an invite.
 --
 -- The kit keeps asking every couple of minutes while the window is open,
 -- and for two more after it closes (so you can check the map or whisper
@@ -161,16 +161,19 @@ function Search.Ask()
 end
 
 local function Whisper(f)
-    if not f.contact then return end
+    if not f.contact or U.Sealed(f.contact) then return end
     local names = WantedHere(f)
     local what = #names > 0 and table.concat(names, " and ") or "camp"
     local where = Coords(f)
     local text = ("Hi! Could you invite me to your layer? I'd like to use the %s at the camp%s."):format(what,
         where and (" near " .. where) or "")
-    local line = "/w " .. f.contact .. " " .. text
-    local open = (ChatFrameUtil and ChatFrameUtil.OpenChat) or ChatFrame_OpenChat
-    if not (open and pcall(open, line)) and ns.kit then
-        ns.kit:Print(line, true)
+    -- SENT, NOT PREFILLED: opening the chat box from addon code writes
+    -- LAST_ACTIVE_CHAT_EDIT_BOX on our stack, and that global stays insecure
+    -- until /reload; the reply key then errors on a secret whisper target
+    -- (ChatFrameUtil.GetLastTellTarget).
+    local send = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
+    if not (send and pcall(send, text, "WHISPER", nil, f.contact)) and ns.kit then
+        ns.kit:Print(("/w %s %s"):format(f.contact, text), true)
     end
 end
 
@@ -241,7 +244,7 @@ local function MakeRow(i)
         if not f then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:AddLine("Ask for an invite")
-        GameTooltip:AddLine(("Starts a whisper to %s asking to join their group, which puts you on their layer. Nothing is sent until you press Enter."):format(f.from or "?"),
+        GameTooltip:AddLine(("Sends a whisper to %s asking to join their group, which puts you on their layer."):format(f.from or "?"),
             1, 1, 1, true)
         GameTooltip:Show()
     end)

@@ -64,6 +64,30 @@ function LFGF.PrintSystemMessage(text)
 	ChatFrameUtil.DisplaySystemMessageInPrimary(text)
 end
 
+--- One chat line with a player's name as a clickable link, "Click [Name] to
+--- whisper.", for the two places that need a whisper box: Ask to Join with no
+--- message to send, and the players list's Send Message.
+---
+--- THE LINK IS THE FIX, NOT A STYLE CHOICE. ChatFrameUtil.SendTell and OpenChat
+--- open the edit box by writing LAST_ACTIVE_CHAT_EDIT_BOX while our code is on
+--- the stack, and that global stays insecure until /reload. The reply key then
+--- reads it, runs insecure, and ChatFrameUtil.GetLastTellTarget compares the
+--- last whisper target -- a secret string in a dungeon, a raid or an encounter
+--- -- so the client raises "attempt to compare local 'value' (a secret string
+--- value, while execution tainted by 'WildSpark')" on every R. A chat-frame
+--- hyperlink is dispatched by the client to Blizzard's own handler, which opens
+--- the box clean. Nothing in this addon may call SendTell or OpenChat.
+---
+--- A hidden name gets no line: it could not be whispered to anyway.
+function LFGF.PrintWhisperLink(name)
+	local readable = LFGF.Readable(name, nil)
+	if readable == nil or readable == "" then
+		return false
+	end
+	LFGF.Print(L.WHISPER_LINK_FORMAT:format(("|Hplayer:%s|h[%s]|h"):format(readable, readable)))
+	return true
+end
+
 -- The addon's icon, shared by the window's portrait and by the tab it adds to
 -- Blizzard's Group Finder, so the two read as one feature.
 --

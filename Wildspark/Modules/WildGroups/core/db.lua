@@ -47,7 +47,7 @@ LFGF.SAVED_KEYS = {
 	{ key = "whisperLogSize", scope = ACCOUNT, variable = "LFGFOREVER_WHISPER_LOG_SIZE",
 		type = "number", default = 200, min = 1 },
 
-	-- Ask to Join: whisper the leader with the message, or open a whisper box.
+	-- Ask to Join: whisper the leader with the message, or print a chat link.
 	{ key = "askToJoinAutoWhisper", scope = ACCOUNT, variable = "LFGFOREVER_ASK_TO_JOIN_AUTO_WHISPER",
 		type = "boolean", default = true },
 	-- The Ask to Join whisper, PER CHARACTER since 0.11.0. Six placeholders are

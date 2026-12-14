@@ -69,7 +69,7 @@ local L = {
 		"How many received whispers the Whispers tab keeps. When there are more, the oldest are removed.",
 	SETTINGS_ASK_TO_JOIN_AUTO_WHISPER_LABEL = "Auto-whisper on Ask to Join",
 	SETTINGS_ASK_TO_JOIN_AUTO_WHISPER_TOOLTIP = "When on, Ask to Join whispers the group leader your message. "
-		.. "When off, it opens a whisper so you can type your own.",
+		.. "When off, it prints the leader's name as a link in chat, so you can whisper your own message.",
 	SETTINGS_ASK_TO_JOIN_MESSAGE_LABEL = "Message",
 	SETTINGS_ASK_TO_JOIN_MESSAGE_TOOLTIP = "%class% and %level% become your class and level. %talents% becomes your active talent tree: the one you have spent the most points in. %role% becomes the roles you selected in Blizzard's Group Finder. "
 		.. "%dungeon% becomes the dungeon you are trying to join, in your game's client language. "
@@ -406,6 +406,9 @@ local L = {
 	-- of Blizzard's, in Blizzard's own words. Suggest Invite takes Group
 	-- Invite's place for a group member who cannot invite.
 	SEND_MESSAGE = Blizzard("SEND_MESSAGE", "Send Message"),
+	-- The chat line Ask to Join and Send Message print instead of opening a
+	-- whisper box from our code (LFGF.PrintWhisperLink, core/main.lua).
+	WHISPER_LINK_FORMAT = "Click %s to whisper.",
 	SUGGEST_INVITE = Blizzard("SUGGEST_INVITE", "Suggest Invite"),
 	REPORT_ADVERTISEMENT = Blizzard("REPORT_GROUP_FINDER_ADVERTISEMENT", "Report Advertisement"),
 	-- The chat line Suggest Invite prints instead when the party is full.
