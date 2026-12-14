@@ -3,7 +3,7 @@
 ## Notes: Auction house selling, price statistics, ledger and shopping lists for WildSpark.
 ## Author: Udorn
 ## X-WildSpark-Module: yes
-## Version: 2.4.1-test.1
+## Version: 2.3.0
 ## X-AuctionMaster-Version: 11.9.3
 ## Category: Auctions
 ## SavedVariables: AuctionMasterDB

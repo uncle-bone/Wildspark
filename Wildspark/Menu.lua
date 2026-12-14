@@ -1035,8 +1035,8 @@ local function CreateMenu()
 		options:SetPoint("LEFT", openKit, "RIGHT", 8, 0)
 	end
 
-	-- WildAuctions est un addon à part, livré dans le même téléchargement : cette page ne règle
-	-- rien elle-même, elle ouvre le panneau de réglages de l'addon
+	-- WildAuctions vit dans WildSpark : cette page ne règle rien elle-même, elle ouvre
+	-- le panneau de réglages du module
 	page = pages.auctions
 	if page then
 		column = NewCard(page, 0, 0, page:GetWidth(), height, "WILDAUCTIONS_TAB")
@@ -1047,9 +1047,9 @@ local function CreateMenu()
 		note:SetWordWrap(true)
 		note:SetText(L.WILDAUCTIONS_NOTE)
 		column.y = column.y - note:GetStringHeight() - 12
-		local loaded = IsAddOnLoaded("WildAuctions") and true or false
+		local loaded = ns.AuctionMaster and true or false
 		local open = AddButton(column.parent, "WILDAUCTIONS_OPEN", function()
-			if IsAddOnLoaded("WildAuctions") and SlashCmdList["AUCTIONMASTER"] then
+			if SlashCmdList["AUCTIONMASTER"] then
 				SlashCmdList["AUCTIONMASTER"]("options")
 			end
 		end, 220)
@@ -1062,8 +1062,7 @@ local function CreateMenu()
 		if not loaded then
 			state:SetText(L.WILDAUCTIONS_MISSING)
 		else
-			local getter = C_AddOns and C_AddOns.GetAddOnMetadata or _G.GetAddOnMetadata
-			local version = getter and getter("WildAuctions", "Version")
+			local version = ns.AuctionMaster and ns.AuctionMaster.version
 			state:SetText(version and L.WILDAUCTIONS_VERSION:format(version) or "")
 		end
 	end

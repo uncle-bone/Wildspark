@@ -72,15 +72,12 @@ local function Entry(module, ...)
 	return "loaded, no entry"
 end
 
--- Module table, in menu order. `version` is read from the TOC of each addon: the
--- modules are baked into WildSpark, WildAuctions has a folder of its own.
+-- Module table, in menu order. `version` is read from the TOC of WildSpark.
 local function ModuleLines(lines)
 	local groups = ns.WildGroups or _G.LFGForever
 	local rolls = ns.WildLootRolls
-	-- WildAuctions est un addon à part, livré avec WildSpark : ni table de module ni action ici
-	local auctionsLoaded = IsAddOnLoaded("WildAuctions") and true or false
-	local auctions = auctionsLoaded and (_G.AuctionMaster or {}) or nil
-	local auctionsVersion = AddonMeta("WildAuctions", "Version")
+	local auctions = ns.AuctionMaster
+	local auctionsVersion = Meta("X-WildAuctions-Version")
 	local maps = ns.WildMaps
 	local info = ns.WildInfo
 	local buffs = _G.WildBuffs

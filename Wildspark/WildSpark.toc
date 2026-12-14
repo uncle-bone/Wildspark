@@ -8,7 +8,7 @@
 ## Notes-esES: Hace brillar filones, hierbas, objetos de misión y cofres, muestra hierbas y filones en el minimapa, y añade WildMaps, los tooltips de botín y reaparición de WildInfo, WildBuffs, el campamento WildFire, WildGroups, WildRolls y una página de autodiagnóstico (/ws diag).
 ## Notes-esMX: Hace brillar filones, hierbas, objetos de misión y cofres, muestra hierbas y filones en el minimapa, y añade WildMaps, los tooltips de botín y reaparición de WildInfo, WildBuffs, el campamento WildFire, WildGroups, WildRolls y una página de autodiagnóstico (/ws diag).
 ## Notes-ruRU: Подсвечивает руду, травы, предметы заданий и сундуки, показывает травы и руду на миникарте и добавляет WildMaps, подсказки WildInfo о добыче и возрождении, WildBuffs, лагеря WildFire, WildGroups, WildRolls и страницу самопроверки (/ws diag).
-## Version: 2.4.1-test.1
+## Version: 2.4.1-test.2
 ## X-WildFireKit-Version: 1.12.1
 ## X-WildRolls-Version: 1.3.11
 ## X-WildAuctions-Version: 11.9.3
@@ -19,7 +19,7 @@
 ## AddonCompartmentFunc: Wildspark_WildGroups_OnAddonCompartmentClick
 ## AddonCompartmentFuncOnEnter: Wildspark_WildGroups_OnAddonCompartmentEnter
 ## AddonCompartmentFuncOnLeave: Wildspark_WildGroups_OnAddonCompartmentLeave
-## SavedVariables: WildsparkDB, ForeverBuffs_DB, CampingKitDB, KitDockDB, LFGForeverDB, WildLootRollDB, WildDropsDB, WildInfoRespawnDB, WildInfoDropRatesDB
+## SavedVariables: WildsparkDB, ForeverBuffs_DB, CampingKitDB, KitDockDB, LFGForeverDB, WildLootRollDB, AuctionMasterDB, WildDropsDB, WildInfoRespawnDB, WildInfoDropRatesDB
 ## SavedVariablesPerCharacter: WildsparkCharDB, ForeverBuffs_CharDB, CampingKitCharDB, LFGForeverCharDB
 ## AllowLoadGameType: mainline
 
@@ -56,6 +56,91 @@ Nodes.lua
 NodeScan.lua
 Skin.lua
 Modules\WildMaps\TargetTracking.lua
+Modules\WildAuctions\Bootstrap.lua
+Modules\WildAuctions\src\locale\Locale.lua
+Modules\WildAuctions\src\locale\enUS.lua
+Modules\WildAuctions\src\locale\deDE.lua
+Modules\WildAuctions\src\core\Client.lua
+Modules\WildAuctions\src\core\Settings.lua
+Modules\WildAuctions\src\core\Print.lua
+Modules\WildAuctions\src\core\Format.lua
+Modules\WildAuctions\src\core\Theme.lua
+Modules\WildAuctions\src\core\Database.lua
+Modules\WildAuctions\src\core\DebugLog.lua
+Modules\WildAuctions\src\core\Events.lua
+Modules\WildAuctions\src\core\TaintProbe.lua
+Modules\WildAuctions\src\core\AuctionHouse.lua
+Modules\WildAuctions\src\core\Characters.lua
+Modules\WildAuctions\src\core\Compat.lua
+Modules\WildAuctions\src\scan\ItemDbKey.lua
+Modules\WildAuctions\src\scan\ItemStore.lua
+Modules\WildAuctions\src\Core.lua
+Modules\WildAuctions\src\config\ModePresets.lua
+Modules\WildAuctions\src\config\Mode.lua
+Modules\WildAuctions\src\config\Options.lua
+Modules\WildAuctions\src\Portrait.lua
+Modules\WildAuctions\src\ui\Widgets.lua
+Modules\WildAuctions\src\ui\Native.lua
+Modules\WildAuctions\src\ui\OptionsWindow.lua
+Modules\WildAuctions\src\ui\Attachment.lua
+Modules\WildAuctions\src\ui\MainWindow.lua
+Modules\WildAuctions\src\ui\ScanButton.lua
+Modules\WildAuctions\src\scan\BrowseScan.lua
+Modules\WildAuctions\src\scan\Scan.lua
+Modules\WildAuctions\src\scan\ItemSearch.lua
+Modules\WildAuctions\src\scan\SearchQueue.lua
+Modules\WildAuctions\src\api\API.lua
+Modules\WildAuctions\src\bargains\Bargains.lua
+Modules\WildAuctions\src\tooltip\Tooltip.lua
+Modules\WildAuctions\src\tooltip\ItemTooltip.lua
+Modules\WildAuctions\src\sell\SellSettings.lua
+Modules\WildAuctions\src\sell\DirectBuy.lua
+Modules\WildAuctions\src\sell\SellScan.lua
+Modules\WildAuctions\src\sell\OwnAuctions.lua
+Modules\WildAuctions\src\sell\SellForm.lua
+Modules\WildAuctions\src\inventory\Inventory.lua
+Modules\WildAuctions\src\inventory\Mailbox.lua
+Modules\WildAuctions\src\ledger\Ledger.lua
+Modules\WildAuctions\src\ledger\LedgerMail.lua
+Modules\WildAuctions\src\ledger\LedgerRecorder.lua
+Modules\WildAuctions\src\ledger\LedgerMerchant.lua
+Modules\WildAuctions\src\ledger\MerchantRecorder.lua
+Modules\WildAuctions\src\ledger\LedgerCraft.lua
+Modules\WildAuctions\src\ledger\CraftRecorder.lua
+Modules\WildAuctions\src\ledger\LedgerLoot.lua
+Modules\WildAuctions\src\ledger\LootRecorder.lua
+Modules\WildAuctions\src\ledger\StockRecorder.lua
+Modules\WildAuctions\src\ledger\LedgerDemo.lua
+Modules\WildAuctions\src\professions\MerchantScanner.lua
+Modules\WildAuctions\src\professions\VendorItems.lua
+Modules\WildAuctions\src\professions\ShoppingList.lua
+Modules\WildAuctions\src\professions\ProfessionScanner.lua
+Modules\WildAuctions\src\professions\RecipeCost.lua
+Modules\WildAuctions\src\professions\RecipeList.lua
+Modules\WildAuctions\src\professions\RecipeSummary.lua
+Modules\WildAuctions\src\professions\Leveling.lua
+Modules\WildAuctions\src\professions\ProfessionsFrame.lua
+Modules\WildAuctions\src\ui\LedgerTab.lua
+Modules\WildAuctions\src\ui\LedgerOverview.lua
+Modules\WildAuctions\src\ui\LedgerDetail.lua
+Modules\WildAuctions\src\ui\RecipesTab.lua
+Modules\WildAuctions\src\ui\ShoppingRows.lua
+Modules\WildAuctions\src\ui\BargainsPanel.lua
+Modules\WildAuctions\src\ui\ShoppingPanel.lua
+Modules\WildAuctions\src\disenchant\Disenchant.lua
+Modules\WildAuctions\src\disenchant\DisenchantTooltip.lua
+Modules\WildAuctions\src\tooltip\TrainerTooltip.lua
+Modules\WildAuctions\src\sell\SellHistory.lua
+Modules\WildAuctions\src\sell\SellPanel.lua
+Modules\WildAuctions\src\ui\AuctionsView.lua
+Modules\WildAuctions\src\ui\CraftPanel.lua
+Modules\WildAuctions\src\ui\CraftList.lua
+Modules\WildAuctions\src\tracker\ShoppingTracker.lua
+Modules\WildAuctions\src\tracker\ObjectiveTracker.lua
+Modules\WildAuctions\src\tracker\WatchFrameTracker.lua
+Modules\WildAuctions\src\ui\CharactersWindow.lua
+Modules\WildAuctions\src\ui\ModeDialog.lua
+Modules\WildAuctions\srcForever\disenchant\ForeverRules.lua
 Menu.lua
 Diag.lua
 Preview.lua

@@ -1,8 +1,8 @@
 # WildSpark
 
-> **Test build, not the stable release.** This branch ships WildSpark 2.4.1-test.1 with WildAuctions back in the package. The stable release stays 2.4.0.
+> **Test build, not the stable release.** This branch ships WildSpark 2.4.1-test.2 with WildAuctions back inside WildSpark. The stable release stays 2.4.0.
 
-> **[Download the test build, WildSpark 2.4.1-test.1](https://github.com/uncle-bone/Wildspark/releases/download/v2.4.1-test.1/WildSpark-2.4.1-test.1.zip)** ([test notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.4.1-test.1))
+> **[Download the test build, WildSpark 2.4.1-test.2](https://github.com/uncle-bone/Wildspark/releases/download/v2.4.1-test.2/WildSpark-2.4.1-test.2.zip)** ([test notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.4.1-test.2))
 
 > The stable release is still [WildSpark 2.4.0](https://github.com/uncle-bone/Wildspark/releases/tag/v2.4.0).
 
@@ -10,11 +10,27 @@
 
 WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, buffs, the WildMaps minimap lens, WildFire camping, group finding and WildInfo respawn estimates. Version 2.4.0 is a stable release. It brings back the WildRolls module, so you can move Blizzard's loot roll windows and the loot-received alert in Edit Mode.
 
-Install the `WildSpark` folder from the ZIP into `Interface/AddOns`. The ZIP is built for WoW Forever 1.60.1. WildMaps keeps the integrated Minimap Lens based on the authorized Quantum Dungeon Tools lens source. The WildAuctions addon, the dungeon atlas, WildGear and the old WildLayer tools are kept in the `archive` folder of this repository for possible future work.
+Install the `WildSpark` folder from the ZIP into `Interface/AddOns`. The ZIP is built for WoW Forever 1.60.1. WildAuctions is a module inside WildSpark, so there is still one addon folder and one line in the addon list. WildMaps keeps the integrated Minimap Lens based on the authorized Quantum Dungeon Tools lens source. The dungeon atlas, WildGear and the old WildLayer tools are kept in the `archive` folder of this repository for possible future work.
 
 WildMaps enlarges the current minimap in place and restores its original size, position, shape, tracking and zoom when closed. The separate dungeon atlas has been removed from the active package.
 
 
+
+## What's new in 2.4.1-test.2 (test build)
+
+- WildAuctions is back as a module inside WildSpark. It is not a folder of its own, and it has no line of its own in the addon list.
+
+- The module files load from `Wildspark/Modules/WildAuctions/` with the WildSpark TOC. The game client loads one addon, `WildSpark`.
+
+- The settings window has the Auctions tab again. The page shows the module version and one button that opens the WildAuctions options.
+
+- WildAuctions is the AuctionMaster 11.9.3 build: the changelog, Discord and version links are gone, the emblem is new, and the Sell options have the "Undercut the lowest price by" setting.
+
+- WildRolls stays in this build. You get both modules in one package.
+
+- The `/ws diag` page lists the module and its version.
+
+- Package checks passed; live in-game behavior was not tested.
 
 ## What's new in 2.4.0
 
