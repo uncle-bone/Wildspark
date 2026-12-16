@@ -2328,6 +2328,7 @@ local function ShowHelp()
 	print("  /wildspark place - place a newly learned spell in an empty action slot")
 	print("  /wildspark buffs - open the WildBuffs settings")
 	print("  /wildspark diag - opens the self-check page")
+	print("  /wildspark target - show or hide the WildTarget boss box; /wildspark target help lists all subcommands")
 end
 
 -- Chaque commande re�oit son argument, et le nombre qu'il repr�sente s'il en est un. Celle
@@ -2651,6 +2652,10 @@ end
 -- Ouvre la page d'auto-contrôle (Diag.lua) : versions, points d'entrée, données, chiffres
 function COMMANDS.diag()
 	if ns.ShowDiag then ns.ShowDiag() else Print(L.MSG_RESTART) end
+end
+
+function COMMANDS.target(arg)
+	if ns.WildTarget and ns.WildTarget.Command then return ns.WildTarget.Command(arg) end
 end
 
 -- Ce � quoi le nom d'un objet est compar� pour le reconna�tre comme objet de qu�te

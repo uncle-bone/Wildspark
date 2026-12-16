@@ -8,7 +8,8 @@
 ## Notes-esES: Hace brillar filones, hierbas, objetos de misión y cofres, muestra hierbas y filones en el minimapa, y añade WildMaps, los tooltips de botín y reaparición de WildInfo, WildBuffs, el campamento WildFire, WildGroups, WildRolls y una página de autodiagnóstico (/ws diag).
 ## Notes-esMX: Hace brillar filones, hierbas, objetos de misión y cofres, muestra hierbas y filones en el minimapa, y añade WildMaps, los tooltips de botín y reaparición de WildInfo, WildBuffs, el campamento WildFire, WildGroups, WildRolls y una página de autodiagnóstico (/ws diag).
 ## Notes-ruRU: Подсвечивает руду, травы, предметы заданий и сундуки, показывает травы и руду на миникарте и добавляет WildMaps, подсказки WildInfo о добыче и возрождении, WildBuffs, лагеря WildFire, WildGroups, WildRolls и страницу самопроверки (/ws diag).
-## Version: 2.4.0
+## Version: 2.4.1
+## X-WildTarget-Version: 1.0.0
 ## X-WildFireKit-Version: 1.12.1
 ## X-WildRolls-Version: 1.3.11
 ## X-WildMaps-Version: 0.2.0
@@ -55,6 +56,10 @@ Nodes.lua
 NodeScan.lua
 Skin.lua
 Modules\WildMaps\TargetTracking.lua
+Modules\WildTarget\Bootstrap.lua
+Modules\WildTarget\Data.lua
+Modules\WildTarget\Core.lua
+Modules\WildTarget\UI.lua
 Menu.lua
 Diag.lua
 Preview.lua

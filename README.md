@@ -1,16 +1,25 @@
 # WildSpark
 
-> **[Download WildSpark 2.4.0 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.4.0/WildSpark-2.4.0.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.4.0))
+> **[Download WildSpark 2.4.1 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.4.1/WildSpark-2.4.1.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.4.1))
 
-**Latest stable release: 2.4.0 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever data, and WildInfo's quest-drop datasets are embedded and load automatically with WildSpark.
+**Latest stable release: 2.4.1 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever data, and WildInfo's quest-drop datasets are embedded and load automatically with WildSpark.
 
-WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, buffs, the WildMaps minimap lens, WildFire camping, group finding and WildInfo respawn estimates. Version 2.4.0 is a stable release. It brings back the WildRolls module, so you can move Blizzard's loot roll windows and the loot-received alert in Edit Mode.
+WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, buffs, the WildMaps minimap lens, WildFire camping, group finding, WildInfo respawn estimates and the WildTarget boss box. Version 2.4.1 is a stable release. It adds WildTarget as a module inside WildSpark, with its own settings tab.
 
-Install the `WildSpark` folder from the ZIP into `Interface/AddOns`. The ZIP is built for WoW Forever 1.60.1. WildMaps keeps the integrated Minimap Lens based on the authorized Quantum Dungeon Tools lens source. The WildAuctions addon, the dungeon atlas, WildGear and the old WildLayer tools are kept in the `archive` folder of this repository for possible future work.
+Install the `WildSpark` folder from the ZIP into `Interface/AddOns`. The ZIP is built for WoW Forever 1.60.1. WildTarget is a module inside WildSpark, so there is still one addon folder and one line in the addon list. WildMaps keeps the integrated Minimap Lens based on the authorized Quantum Dungeon Tools lens source. The WildAuctions addon, the dungeon atlas, WildGear and the old WildLayer tools are kept in the `archive` folder of this repository for possible future work.
 
 WildMaps enlarges the current minimap in place and restores its original size, position, shape, tracking and zoom when closed. The separate dungeon atlas has been removed from the active package.
 
 
+
+## What's new in 2.4.1
+
+- Add the WildTarget module, the Dungeon Tracker boss box, inside WildSpark. It is not a separate addon folder and has no line of its own in the addon list.
+- Shows a movable box with every boss of the dungeon or raid you are in. Left-click a boss to target it; normal bosses open the raid mark bar, and rare or optional bosses get a skull.
+- Dead bosses grey out with a red X. Kills reset on a new visit. Wing arrows switch shared instances such as Scarlet Monastery, Blackrock Spire, Dire Maul and Stratholme.
+- Add the WildTarget settings tab with its own icon, lock, reset and test controls.
+- Use `/ws target` for the box and its lock, unlock, reset, help and test subcommands.
+- Package checks passed; live in-game behavior was not tested.
 
 ## What's new in 2.4.0
 

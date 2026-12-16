@@ -1,4 +1,7 @@
-WildSpark 2.4.0
+WildSpark 2.4.1
+- Add the WildTarget module, the Dungeon Tracker boss box, inside WildSpark. It has its own tab in the settings window and no separate addon folder.
+- Use /ws target for the box and its lock, unlock, reset, help and test commands.
+- Package checks passed; live in-game behavior was not tested.
 - Bring back the WildRolls module (ForeverLootRollMover 1.3.11) with the author's permission, and its Wild Rolls tab in the settings window.
 - Move Blizzard's group loot roll windows and the loot-received alert in Edit Mode, with vote counts, gamepad support, scale, spacing, stack direction and preview controls.
 - Add a package check that fails when LootRollMover.lua is missing from the ZIP.

@@ -78,6 +78,7 @@ local function ModuleLines(lines)
 	local rolls = ns.WildLootRolls
 	local maps = ns.WildMaps
 	local info = ns.WildInfo
+	local target = ns.WildTarget
 	local buffs = _G.WildBuffs
 	local kit = ns.kit
 	local layer = _G.WildLayer
@@ -87,6 +88,7 @@ local function ModuleLines(lines)
 		{ "WildRolls", Meta("X-WildRolls-Version"), rolls, "TogglePlacement" },
 		{ "WildMaps", Meta("X-WildMaps-Version"), maps, "isOn" },
 		{ "WildInfo", nil, info, "IsEnabled" },
+		{ "WildTarget", Meta("X-WildTarget-Version"), target, "Command" },
 		{ "WildBuffs", nil, buffs, "OpenOptions" },
 		{ "WildFire Kit", Meta("X-WildFireKit-Version"), kit, "OpenSettings" },
 		{ "WildLayer", nil, layer, "GetName" },

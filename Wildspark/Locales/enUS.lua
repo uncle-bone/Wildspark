@@ -505,6 +505,20 @@ L.WILDLOOTROLLS_PREVIEW = "Example loot item"
 L.WILDLOOTROLLS_INSTRUCTION = "Use Edit Mode to move the loot-roll previews and loot-received alert."
 
 
+L.WILDTARGET_TAB = "WildTarget"
+L.WILDTARGET_NOTE = "Shows every boss of the dungeon or raid you are in. Left-click a boss to target it. Normal bosses also open the raid mark bar; rare and optional bosses get a skull. Kills reset when you leave."
+L.WILDTARGET_LOCKED = "Lock box position"
+L.WILDTARGET_LOCKED_TIP = "Stop dragging the WildTarget box. Unlock it here or with /ws target unlock."
+L.WILDTARGET_RESET = "Reset position"
+L.WILDTARGET_RESET_TIP = "Move the WildTarget box back to its default place."
+L.WILDTARGET_TEST = "Test box"
+L.WILDTARGET_TEST_TIP = "Show the box outside a dungeon with a sample dungeon."
+L.WILDTARGET_TEST_DEAD = "Toggle dead bosses"
+L.WILDTARGET_TEST_DEAD_TIP = "Switch every boss of the test dungeon between dead and alive."
+L.WILDTARGET_TEST_OFF = "Stop test"
+L.WILDTARGET_TEST_OFF_TIP = "Stop showing the test dungeon."
+L.WILDTARGET_COMMANDS = "Commands: /ws target (show or hide), /ws target lock, unlock, reset, help, test, test <dungeon>, test dead, test off."
+
 -- Recherche dans le menu (Menu.lua)
 L.SEARCH = "Search settings"
 L.SEARCH_TIP = "Type part of a setting name. Click a result to open its page."

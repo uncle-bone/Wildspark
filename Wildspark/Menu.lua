@@ -47,10 +47,11 @@ local CATEGORY_ICONS = {
 }
 local SETTINGS_ICON = "Trade_Engineering"
 local NODES_ICON = "INV_Misc_Map_01"
+local WILDTARGET_ICON = "INV_Misc_Head_Dragon_01"
 local NODES_HEIGHT = 320      -- hauteur des deux panneaux de la page de la minimap
 
 -- Titre de chaque page sous la barre de titre ; celle des objets compose le sien (LookTitle)
-local PAGE_TITLES = { nodes = "NODES_PAGE", wildmaps = "WILDMAPS_TAB", settings = "SETTINGS", buffs = "BUFFS_TAB", camping = "CAMPING_TAB", groups = "WILDGROUPS_TAB", info = "WILDINFO_TAB", lootrolls = "WILDLOOTROLLS_TAB" }
+local PAGE_TITLES = { nodes = "NODES_PAGE", wildmaps = "WILDMAPS_TAB", settings = "SETTINGS", buffs = "BUFFS_TAB", camping = "CAMPING_TAB", groups = "WILDGROUPS_TAB", info = "WILDINFO_TAB", target = "WILDTARGET_TAB", lootrolls = "WILDLOOTROLLS_TAB" }
 
 -- Choix d'un réglage : { valeur, nom du texte } ; ou { valeur, nil, libellé } quand le libellé
 -- ne se traduit pas
@@ -757,6 +758,7 @@ local function CreateMenu()
 	if ns.kit then list[#list + 1] = { "camping", MEDIA .. "WildFireIcon", "CAMPING_TAB" } end
 	if ns.WildGroups then list[#list + 1] = { "groups", ICONS .. "INV_SideTab_GroupFinder_c60", "WILDGROUPS_TAB" } end
 	if ns.WildInfo then list[#list + 1] = { "info", MEDIA .. "icon.tga", "WILDINFO_TAB" } end
+	if ns.WildTarget then list[#list + 1] = { "target", ICONS .. WILDTARGET_ICON, "WILDTARGET_TAB" } end
 	if ns.WildLootRolls then list[#list + 1] = { "lootrolls", ICONS .. "INV_Misc_Dice_02", "WILDLOOTROLLS_TAB" } end
 	frame.tabs = {}
 	local tab_top, tab_bottom = 58, 12
@@ -1105,6 +1107,47 @@ local function CreateMenu()
 			"WILDLOOTROLLS_SPACING_MORE", function() rolls.AdjustSpacing(5) end)
 		AddButtonRow("WILDLOOTROLLS_PREVIEW_LESS", function() rolls.AdjustPreviewCount(-1) end,
 			"WILDLOOTROLLS_PREVIEW_MORE", function() rolls.AdjustPreviewCount(1) end)
+	end
+
+	page = pages.target
+	if page and ns.WildTarget then
+		local target = ns.WildTarget
+		column = NewCard(page, 0, 0, page:GetWidth(), height, "WILDTARGET_TAB")
+		local note = column.parent:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+		note:SetPoint("TOPLEFT", column.x, column.y)
+		note:SetWidth(column.width)
+		note:SetJustifyH("LEFT")
+		note:SetWordWrap(true)
+		note:SetText(L.WILDTARGET_NOTE)
+		column.y = column.y - note:GetStringHeight() - 12
+		AddCheckbox(column, "WILDTARGET_LOCKED", function() return target.DB().locked end, function(on)
+			target.DB().locked = on and true or false
+		end)
+		local reset = AddButton(column.parent, "WILDTARGET_RESET", function()
+			target.DB().pos = nil
+			if target.UI then target.UI.ResetPosition() end
+		end, 200)
+		reset:SetPoint("TOPLEFT", column.x, column.y - 4)
+		column.y = column.y - 34
+		local test = AddButton(column.parent, "WILDTARGET_TEST", function()
+			target.StartTest()
+		end, 130)
+		test:SetPoint("TOPLEFT", column.x, column.y - 4)
+		local dead = AddButton(column.parent, "WILDTARGET_TEST_DEAD", function()
+			target.TestToggleDead()
+		end, 160)
+		dead:SetPoint("LEFT", test, "RIGHT", 8, 0)
+		local stop = AddButton(column.parent, "WILDTARGET_TEST_OFF", function()
+			target.StopTest()
+		end, 110)
+		stop:SetPoint("LEFT", dead, "RIGHT", 8, 0)
+		column.y = column.y - 34
+		local commands = column.parent:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+		commands:SetPoint("TOPLEFT", column.x, column.y)
+		commands:SetWidth(column.width)
+		commands:SetJustifyH("LEFT")
+		commands:SetWordWrap(true)
+		Caption(commands, "WILDTARGET_COMMANDS")
 	end
 
 	-- Page de la minimap : à gauche les icônes des filons et des plantes ; à droite l'alternance des
