@@ -282,12 +282,49 @@ local function showLines(tooltip, lines)
   end
 end
 
-local function unitOf(tooltip)
-  if tooltip ~= GameTooltip or not tooltip.GetUnit then
+local UNIT_FALLBACKS = { "mouseover", "target", "focus" }
+
+local function unitGUID(token)
+  local ok, guid = pcall(UnitGUID, token)
+  if not ok then
     return nil
   end
-  local _, unit = tooltip:GetUnit()
-  return readable(unit)
+  return readable(guid)
+end
+
+-- Forever returns a secret unit token from GameTooltip:GetUnit() for units
+-- outside the player's party/raid. The tooltip data still carries a readable
+-- GUID in the open world, so match it against readable tokens first.
+local function unitOf(tooltip, data)
+  if tooltip ~= GameTooltip then
+    return nil
+  end
+  local guid = data and readable(data.guid) or nil
+  if type(guid) == "string" and guid ~= "" then
+    if unitGUID("player") == guid then
+      return "player"
+    end
+    for _, token in ipairs(UNIT_FALLBACKS) do
+      if unitGUID(token) == guid then
+        return token
+      end
+    end
+    if UnitTokenFromGUID then
+      local ok, token = pcall(UnitTokenFromGUID, guid)
+      token = ok and readable(token) or nil
+      if type(token) == "string" and token ~= "" then
+        return token
+      end
+    end
+  end
+  if tooltip.GetUnit then
+    local ok, _, unit = pcall(tooltip.GetUnit, tooltip)
+    unit = ok and readable(unit) or nil
+    if type(unit) == "string" and unit ~= "" then
+      return unit
+    end
+  end
+  return nil
 end
 
 local function addLines(tooltip, unit)
@@ -327,8 +364,8 @@ end
 
 local function hookTooltip()
   if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
-    TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit, function(tooltip)
-      safeAdd(tooltip, unitOf(tooltip))
+    TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit, function(tooltip, data)
+      safeAdd(tooltip, unitOf(tooltip, data))
     end)
   elseif GameTooltip and GameTooltip.HookScript then
     GameTooltip:HookScript("OnTooltipSetUnit", function(tooltip)

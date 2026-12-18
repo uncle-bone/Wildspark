@@ -124,6 +124,19 @@ local function HookLines(lines)
 		.. ", aotc.gg " .. Flag(core.db and core.db.rankingsAotc)
 	lines[#lines + 1] = "  WildInfo errors        : " .. tostring(core.errorCount or 0)
 		.. " (last: " .. tostring(core.lastError or "none") .. ")"
+	local gs = addonNS.WildInfoGearScore
+	if type(gs) == "table" then
+		local playerLine = "?"
+		if type(gs.GetOption) == "function" then playerLine = Flag(gs.GetOption("showUnitTooltip")) end
+		lines[#lines + 1] = "  GearScore tooltip    : player " .. playerLine
+			.. ", errors " .. tostring(gs.errorCount or 0)
+			.. " (last: " .. tostring(gs.lastError or "none") .. ")"
+	end
+	local aotc, wcl = addonNS.WildInfoAotc, addonNS.WildInfoWcl
+	if (aotc and aotc.lastError) or (wcl and wcl.lastError) then
+		lines[#lines + 1] = "  Rankings errors      : aotc.gg " .. tostring(aotc and aotc.lastError or "none")
+			.. ", WCL " .. tostring(wcl and wcl.lastError or "none")
+	end
 	lines[#lines + 1] = "  Debug output           : " .. Flag(ns.db and ns.db.debug) .. " (/ws debug)"
 end
 

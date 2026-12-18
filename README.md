@@ -1,16 +1,23 @@
 # WildSpark
 
-> **[Download WildSpark 2.7.0 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.7.0/WildSpark-2.7.0.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.7.0))
+> **[Download WildSpark 2.7.1 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.7.1/WildSpark-2.7.1.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.7.1))
 
-**Latest stable release: 2.7.0 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever data, WildInfo's quest-drop and respawn datasets, WildInfo's embedded GearScoreForever 1.6.0 module, WildInfo's aotc.gg ranking packages for US, EU, KR and TW and WildInfo's Warcraft Logs US PvE Forever rankings are embedded and load automatically with WildSpark.
+**Latest stable release: 2.7.1 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever data, WildInfo's quest-drop and respawn datasets, WildInfo's embedded GearScoreForever 1.6.0 module, WildInfo's aotc.gg ranking packages for US, EU, KR and TW and WildInfo's Warcraft Logs US PvE Forever rankings are embedded and load automatically with WildSpark.
 
-WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, player ranking tooltips, buffs, the WildMaps minimap lens, WildFire camping, group finding, WildInfo respawn estimates and the WildTarget boss box. Version 2.7.0 embeds GearScoreForever 1.6.0 in WildInfo with its own settings inside the WildInfo tab, and removes the older aotc.gg Gear Score display from WildInfo. It keeps Warcraft Logs and aotc.gg rankings for Honorable Kills, BG K/D, First to 60, raid clears and parses, plus all earlier updates.
+WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, player ranking tooltips, buffs, the WildMaps minimap lens, WildFire camping, group finding, WildInfo respawn estimates and the WildTarget boss box. Version 2.7.1 embeds GearScoreForever 1.6.0 in WildInfo with its own settings inside the WildInfo tab, fixes WildInfo ranking and GearScore player tooltip lines for other players, and removes the older aotc.gg Gear Score display from WildInfo. It keeps Warcraft Logs and aotc.gg rankings for Honorable Kills, BG K/D, First to 60, raid clears and parses, plus all earlier updates.
 
 Install the `WildSpark` folder from the ZIP into `Interface/AddOns`. The ZIP is built for WoW Forever 1.60.1. WildTarget is a module inside WildSpark, so there is still one addon folder and one line in the addon list. WildMaps keeps the integrated Minimap Lens based on the authorized Quantum Dungeon Tools lens source. The WildAuctions addon, the dungeon atlas, WildGear and the old WildLayer tools are kept in the `archive` folder of this repository for possible future work.
 
 WildMaps enlarges the current minimap in place and restores its original size, position, shape, tracking and zoom when closed. The separate dungeon atlas has been removed from the active package.
 
 
+
+## What's new in 2.7.1
+
+- Fix WildInfo ranking lines and GearScore player tooltip lines missing on other players. WoW Forever returns a secret unit token from `GameTooltip:GetUnit()` for units outside your party, so the addon now resolves the hovered unit from the readable tooltip GUID and readable `mouseover` / `target` / `focus` tokens, with `GetUnit()` as fallback.
+- This also fixes Shift detail redraws, live rank refresh after inspection, GearScore target lines and GearScore inspect updates for those players.
+- `/ws diag` now shows GearScore player-tooltip state and last tooltip errors, plus ranking tooltip errors when present.
+- Package checks passed; live in-game behavior was not tested.
 
 ## What's new in 2.7.0
 

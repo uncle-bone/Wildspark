@@ -1,3 +1,7 @@
+WildSpark 2.7.1
+- Fix WildInfo ranking lines and GearScore player tooltip lines missing on other players. Forever returns a secret unit token from GameTooltip:GetUnit() for units outside your party, so the addon now resolves the hovered unit from the tooltip GUID and readable mouseover/target/focus tokens. This also fixes Shift detail redraws, inspect updates and target lines for those players.
+- Add GearScore tooltip state and last errors to /ws diag.
+- Package checks passed; live in-game behavior was not tested.
 WildSpark 2.7.0
 - Embed GearScoreForever 1.6.0 by Daeler ("GearScore (Forever)") in WildInfo. It shows Gear Score and average item level in player and item tooltips, character sheet and inspect window, with enchants, enchant check, group enchants, talent button, language and theme options.
 - Move all GearScoreForever options into a scrollable section of the WildInfo settings tab. Settings use WildDropsDB.gearScore. GearScoreForever has no standalone addon entry, no minimap button and no addon compartment entry; /gs, /gearscore and /gs config open WildInfo.

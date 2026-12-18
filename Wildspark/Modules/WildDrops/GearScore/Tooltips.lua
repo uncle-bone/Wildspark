@@ -59,10 +59,37 @@ local function AddTalentLine(tooltip, guid)
   return true
 end
 
-local function TooltipUnit(tooltip)
+local UNIT_FALLBACKS = { "mouseover", "target", "focus" }
+
+local function TooltipUnit(tooltip, data, wantGuid)
+  -- Forever returns a secret unit token from GetUnit() for units outside the
+  -- player's party/raid. Use the readable tooltip GUID against readable tokens
+  -- first, then fall back to GetUnit() for solo/group tokens.
+  local guid = NS.Safe(data and data.guid) or NS.Safe(wantGuid)
+  if type(guid) == "string" and guid ~= "" then
+    if guid == NS.GUID("player") then return "player" end
+    for _, token in ipairs(UNIT_FALLBACKS) do
+      if NS.GUID(token) == guid then return token end
+    end
+    if UnitTokenFromGUID then
+      local ok, token = pcall(UnitTokenFromGUID, guid)
+      token = ok and NS.Safe(token) or nil
+      if type(token) == "string" and token ~= "" then return token end
+    end
+  end
   local ok, _, unit = pcall(tooltip.GetUnit, tooltip)
-  if not ok then return nil end
-  return NS.Safe(unit)
+  unit = ok and NS.Safe(unit) or nil
+  if type(unit) == "string" and unit ~= "" then return unit end
+  return nil
+end
+
+local function CurrentTooltipUnit(tooltip, wantGuid)
+  local data
+  if tooltip.GetPrimaryTooltipData then
+    local ok, value = pcall(tooltip.GetPrimaryTooltipData, tooltip)
+    if ok then data = value end
+  end
+  return TooltipUnit(tooltip, data, wantGuid)
 end
 
 -- =========================================================
@@ -128,10 +155,14 @@ targetWatcher:SetScript("OnUpdate", function(self, elapsed)
     self:Hide()
     return
   end
-  local unit = TooltipUnit(GameTooltip)
+  local unit = CurrentTooltipUnit(GameTooltip, guid)
   if unit and NS.GUID(unit) == guid then
     local ok, err = pcall(UpdateTargetLine, GameTooltip, unit)
-    if not ok and NS.debug then NS.Print(err) end
+    if not ok then
+      NS.lastError = err
+      NS.errorCount = (NS.errorCount or 0) + 1
+      if NS.debug then NS.Print(err) end
+    end
   end
 end)
 
@@ -143,9 +174,9 @@ local function AddTargetLine(tooltip, unit, guid)
   targetWatcher:Show()
 end
 
-local function OnUnitTooltip(tooltip)
+local function OnUnitTooltip(tooltip, data)
   if tooltip ~= GameTooltip then return end
-  local unit = TooltipUnit(tooltip)
+  local unit = TooltipUnit(tooltip, data)
   if not unit then return end
   local ok, isPlayer = pcall(UnitIsPlayer, unit)
   if not ok or not NS.Safe(isPlayer) then return end
@@ -176,7 +207,7 @@ end
 NS.OnScoreUpdated(function(guid, entry)
   if not GameTooltip:IsShown() or GameTooltip.gsfGuid == guid then return end
   if not NS.DB().showUnitTooltip or entry.score <= 0 then return end
-  local unit = TooltipUnit(GameTooltip)
+  local unit = CurrentTooltipUnit(GameTooltip, guid)
   if unit and NS.GUID(unit) == guid then
     AddUnitLines(GameTooltip, entry)
     GameTooltip.gsfGuid = guid
@@ -188,7 +219,7 @@ end)
 -- Talents lus un peu après le score (relectures différées de Talents.lua).
 function NS.NotifyTalents(guid)
   if not GameTooltip:IsShown() or GameTooltip.gsfTalents == guid then return end
-  local unit = TooltipUnit(GameTooltip)
+  local unit = CurrentTooltipUnit(GameTooltip, guid)
   if unit and NS.GUID(unit) == guid and AddTalentLine(GameTooltip, guid) then
     GameTooltip:Show()
   end
@@ -202,7 +233,11 @@ end)
 local function SafeCall(fn)
   return function(tooltip, ...)
     local ok, err = pcall(fn, tooltip, ...)
-    if not ok and NS.debug then NS.Print(err) end
+    if not ok then
+      NS.lastError = err
+      NS.errorCount = (NS.errorCount or 0) + 1
+      if NS.debug then NS.Print(err) end
+    end
   end
 end
 
