@@ -500,6 +500,7 @@ eventFrame:SetScript("OnEvent", function(self, event, ...)
             if ns.db[key] == nil then ns.db[key] = value end
         end
         if type(ns.db.aotcShow) ~= "table" then ns.db.aotcShow = {} end
+        if type(ns.db.gearScore) ~= "table" then ns.db.gearScore = {} end
         if type(ns.db.wclShow) ~= "table" then ns.db.wclShow = {} end
         self:UnregisterEvent("ADDON_LOADED")
     elseif event == "PLAYER_LOGIN" then

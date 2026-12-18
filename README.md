@@ -1,16 +1,25 @@
 # WildSpark
 
-> **[Download WildSpark 2.6.0 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.6.0/WildSpark-2.6.0.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.6.0))
+> **[Download WildSpark 2.7.0 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.7.0/WildSpark-2.7.0.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.7.0))
 
-**Latest stable release: 2.6.0 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever data, WildInfo's quest-drop datasets, WildInfo's aotc.gg ranking packages for US, EU, KR and TW and WildInfo's Warcraft Logs US PvE Forever rankings are embedded and load automatically with WildSpark.
+**Latest stable release: 2.7.0 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever data, WildInfo's quest-drop and respawn datasets, WildInfo's embedded GearScoreForever 1.6.0 module, WildInfo's aotc.gg ranking packages for US, EU, KR and TW and WildInfo's Warcraft Logs US PvE Forever rankings are embedded and load automatically with WildSpark.
 
-WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, player ranking tooltips, buffs, the WildMaps minimap lens, WildFire camping, group finding, WildInfo respawn estimates and the WildTarget boss box. Version 2.6.0 adds Warcraft Logs US PvE Forever rankings to WildInfo player tooltips: Best Avg %, per-spec Best Avg %, boss parse percentages and world/class/spec ranks on Shift. It keeps the 2.5.0 aotc.gg rankings and all earlier updates.
+WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, player ranking tooltips, buffs, the WildMaps minimap lens, WildFire camping, group finding, WildInfo respawn estimates and the WildTarget boss box. Version 2.7.0 embeds GearScoreForever 1.6.0 in WildInfo with its own settings inside the WildInfo tab, and removes the older aotc.gg Gear Score display from WildInfo. It keeps Warcraft Logs and aotc.gg rankings for Honorable Kills, BG K/D, First to 60, raid clears and parses, plus all earlier updates.
 
 Install the `WildSpark` folder from the ZIP into `Interface/AddOns`. The ZIP is built for WoW Forever 1.60.1. WildTarget is a module inside WildSpark, so there is still one addon folder and one line in the addon list. WildMaps keeps the integrated Minimap Lens based on the authorized Quantum Dungeon Tools lens source. The WildAuctions addon, the dungeon atlas, WildGear and the old WildLayer tools are kept in the `archive` folder of this repository for possible future work.
 
 WildMaps enlarges the current minimap in place and restores its original size, position, shape, tracking and zoom when closed. The separate dungeon atlas has been removed from the active package.
 
 
+
+## What's new in 2.7.0
+
+- Embed GearScoreForever 1.6.0 by Daeler ("GearScore (Forever)") in WildInfo. Player and item tooltips, character sheet, inspect window, enchants, enchant check, group enchants, talents button, language and theme are part of the single WildSpark addon.
+- All GearScoreForever options are in a new scrollable GearScore section at the bottom of the WildInfo settings tab. Settings are stored in `WildDropsDB.gearScore`. There is no separate addon entry, no minimap button and no addon compartment button; `/gs`, `/gearscore` and `/gs config` remain and open the WildInfo tab.
+- Remove the old aotc.gg Gear Score and average item level line, its settings checkbox and its live item scan from WildInfo. Honorable Kills, BG K/D, First to 60, raid clear rankings and Warcraft Logs rankings remain.
+- Refresh WildInfo data: QuestDropRates v1.4.28 ForeverDB rates (913 quest items / 1,818 creature rates, Dec 18, 2026), the Everloot snapshot of 2026-12-18 (5,235 public NPC/item rates) and the CMaNGOS Classic respawn reference (7,167 NPC records). QuestieDB Forever 1.1.15 and LibQuestDB 0.2.3 remain the latest releases.
+- The `wowf` API/MCP provides Blizzard item, creature and quest static data only; it has no drop-rate or respawn-timer fields, so it was not used for WildInfo rates.
+- Package checks passed; live in-game behavior was not tested.
 
 ## What's new in 2.6.0
 
@@ -306,7 +315,7 @@ Download the ZIP, extract it, and place the included `WildSpark` folder in the F
 
 ## Third-party notices
 
-WildSpark retains license and attribution files for its embedded components in their respective folders. The original Camping Kit artwork is excluded; WildFire uses replacement artwork with its own license notice. WildInfo (formerly WildDrops) is included and modified with permission from the Questionable Drops author. Its data combines QuestieDB Forever, QuestDropRates, QuestDB, Wowhead, and existing WildSpark rows. Respawn estimates use local and peer-shared observations first, then a clearly labeled Classic respawn reference table for ordinary NPCs and rares. Reference times are not verified for WoW Forever.
+WildSpark retains license and attribution files for its embedded components in their respective folders. The original Camping Kit artwork is excluded; WildFire uses replacement artwork with its own license notice. WildInfo (formerly WildDrops) is included and modified with permission from the Questionable Drops author. Its data combines QuestieDB Forever, QuestDropRates, QuestDB, Wowhead, and existing WildSpark rows. GearScoreForever 1.6.0 by Daeler (GearScore (Forever)) is embedded as a WildInfo submodule; its options are in the WildInfo tab and its settings are in `WildDropsDB.gearScore`. Respawn estimates use local and peer-shared observations first, then a clearly labeled Classic respawn reference table for ordinary NPCs and rares. Reference times are not verified for WoW Forever.
 
 WildBuffs caster details adapt NewBuffWhoDis v1.0.0 by DairyManilow with permission under the MIT License; its copyright and license notice are included in `Wildspark/Modules/WildBuffs/CasterInfo-LICENSE.txt`.
 

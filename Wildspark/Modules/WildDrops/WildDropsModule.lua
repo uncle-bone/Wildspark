@@ -172,3 +172,18 @@ function module.GetWclDataDate()
     local wcl = addonNS.WildInfoWcl
     return wcl ~= nil and wcl.DataDate() or "unknown"
 end
+
+function module.GetGearScoreOption(key)
+    local gs = addonNS.WildInfoGearScore
+    return gs ~= nil and gs.GetOption(key) or nil
+end
+
+function module.SetGearScoreOption(key, value)
+    local gs = addonNS.WildInfoGearScore
+    if gs then return gs.SetOption(key, value) end
+end
+
+function module.BuildGearScorePanel(parent, width, onSizeChanged)
+    local gs = addonNS.WildInfoGearScore
+    return gs ~= nil and gs.BuildOptionsPanel ~= nil and gs.BuildOptionsPanel(parent, width, onSizeChanged) or nil
+end

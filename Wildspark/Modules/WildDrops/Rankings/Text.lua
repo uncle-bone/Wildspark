@@ -210,11 +210,6 @@ function Text.tooltipLines(entries, classId, raids)
   end
   entries = entries or {}
   local lines = {}
-  local gs = entries.gs
-  if gs then
-    local class = Text.className(classId) and gs.class or nil
-    lines[#lines + 1] = line("GS", Text.grouped(gs.value), cellColored(class), cellColored(gs.world))
-  end
   local hk = entries.hk
   if hk then
     lines[#lines + 1] = line("HKs", Text.grouped(hk.value), nil, cellColored(hk))
@@ -642,15 +637,6 @@ function Text.describe(entries, exact, raids)
   end
   entries = entries or {}
   local parts = {}
-  local gs = entries.gs
-  if gs then
-    parts[#parts + 1] = "gs{value="
-      .. tostring(gs.value)
-      .. " world "
-      .. describeCell(gs.world)
-      .. (gs.class and ("; class " .. describeCell(gs.class)) or "; class none")
-      .. "}"
-  end
   if entries.hk then
     parts[#parts + 1] = "hk{value="
       .. tostring(entries.hk.value)

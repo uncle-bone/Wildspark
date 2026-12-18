@@ -1062,8 +1062,16 @@ local function CreateMenu()
 	page = pages.info
 	if page and ns.WildInfo then
 		local info = ns.WildInfo
-		local half = (page:GetWidth() - GAP) / 2
-		column = NewCard(page, 0, 0, half, height, "WILDINFO_TAB")
+		local scroll = CreateFrame("ScrollFrame", "WildSparkInfoScroll", page, "UIPanelScrollFrameTemplate")
+		scroll:SetPoint("TOPLEFT", 0, 0)
+		scroll:SetPoint("BOTTOMRIGHT", -24, 0)
+		local content = CreateFrame("Frame", nil, scroll)
+		local contentWidth = page:GetWidth() - 24
+		content:SetSize(contentWidth, height)
+		scroll:SetScrollChild(content)
+		pageFrames[content] = "info"
+		local half = (contentWidth - GAP) / 2
+		column = NewCard(content, 0, 0, half, height, "WILDINFO_TAB")
 		local note = column.parent:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
 		note:SetPoint("TOPLEFT", column.x, column.y)
 		note:SetWidth(column.width)
@@ -1077,8 +1085,10 @@ local function CreateMenu()
 		AddCheckbox(column, "WILDINFO_NORMAL_DROPS", info.GetNormalDropsEnabled, info.SetNormalDropsEnabled)
 		AddCheckbox(column, "WILDINFO_RARE", info.GetShowRare, info.SetShowRare)
 		AddCheckbox(column, "WILDINFO_RESPAWN", info.GetRespawnEnabled, info.SetRespawnEnabled)
+		local leftHeight = -column.y + 12
+		column.parent:SetHeight(leftHeight)
 
-		column = NewCard(page, half + GAP, 0, half, height, "WILDINFO_RANKINGS_TAB")
+		column = NewCard(content, half + GAP, 0, half, height, "WILDINFO_RANKINGS_TAB")
 		local rankNote = column.parent:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
 		rankNote:SetPoint("TOPLEFT", column.x, column.y)
 		rankNote:SetWidth(column.width)
@@ -1092,8 +1102,6 @@ local function CreateMenu()
 		column.y = column.y - rankNote:GetStringHeight() - 12
 		AddCheckbox(column, "WILDINFO_RANKINGS_ENABLED", info.GetRankingsEnabled, info.SetRankingsEnabled)
 		AddCheckbox(column, "WILDINFO_RANKINGS_AOTC", info.GetAotcEnabled, info.SetAotcEnabled)
-		AddCheckbox(column, "WILDINFO_AOTC_GS", function() return info.GetAotcLineShown("gs") end,
-			function(value) info.SetAotcLineShown("gs", value) end)
 		AddCheckbox(column, "WILDINFO_AOTC_HK", function() return info.GetAotcLineShown("hk") end,
 			function(value) info.SetAotcLineShown("hk", value) end)
 		AddCheckbox(column, "WILDINFO_AOTC_KD", function() return info.GetAotcLineShown("kd") end,
@@ -1123,6 +1131,29 @@ local function CreateMenu()
 			function(value) info.SetWclLineShown("specs", value) end)
 		AddCheckbox(column, "WILDINFO_WCL_BOSSES", function() return info.GetWclLineShown("bosses") end,
 			function(value) info.SetWclLineShown("bosses", value) end)
+		local rightHeight = -column.y + 12
+		column.parent:SetHeight(rightHeight)
+
+		local topHeight = math.max(leftHeight, rightHeight)
+		local gearCard = NewCard(content, 0, -topHeight - GAP, contentWidth, 120, "WILDINFO_GEARSCORE_TAB")
+		local gs = ns.WildInfoGearScore
+		if gs and gs.BuildOptionsPanel then
+			local gearTop = -gearCard.y
+			local function ResizeGear(h)
+				h = tonumber(h) or 1
+				local cardHeight = gearTop + h + 14
+				gearCard.parent:SetHeight(cardHeight)
+				content:SetHeight(math.max(height, topHeight + GAP + cardHeight + 4))
+				scroll:UpdateScrollChildRect()
+			end
+			local panel = gs.BuildOptionsPanel(gearCard.parent, gearCard.width, ResizeGear)
+			panel:SetPoint("TOPLEFT", gearCard.x, gearCard.y)
+			ResizeGear(panel:GetHeight())
+		else
+			gearCard.parent:SetHeight(60)
+			content:SetHeight(math.max(height, topHeight + GAP + 64))
+			scroll:UpdateScrollChildRect()
+		end
 	end
 
 	page = pages.lootrolls

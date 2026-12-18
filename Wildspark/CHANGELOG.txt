@@ -1,3 +1,9 @@
+WildSpark 2.7.0
+- Embed GearScoreForever 1.6.0 by Daeler ("GearScore (Forever)") in WildInfo. It shows Gear Score and average item level in player and item tooltips, character sheet and inspect window, with enchants, enchant check, group enchants, talent button, language and theme options.
+- Move all GearScoreForever options into a scrollable section of the WildInfo settings tab. Settings use WildDropsDB.gearScore. GearScoreForever has no standalone addon entry, no minimap button and no addon compartment entry; /gs, /gearscore and /gs config open WildInfo.
+- Remove the old aotc.gg Gear Score and average item level line, its WildInfo checkbox, its locale strings and its live item scan. Keep Honorable Kills, BG K/D, First to 60, raid clears and Warcraft Logs rankings.
+- Refresh WildInfo data: QuestDropRates v1.4.28 ForeverDB rates (913 quest items / 1,818 creature rates, Dec 18, 2026), Everloot snapshot 2026-12-18 (5,235 public NPC/item rates) and CMaNGOS Classic respawn reference (7,167 NPC records). QuestieDB Forever 1.1.15 and LibQuestDB 0.2.3 are still current.
+- Package checks passed; live in-game behavior was not tested.
 WildSpark 2.6.0
 - Add Warcraft Logs US PvE Forever player rankings to WildInfo player tooltips: Best Avg % per raid, per-spec Best Avg %, and per-boss parse percentages with world, class and spec ranks while holding Shift.
 - Add Warcraft Logs source and line toggles to the WildInfo Rankings card and embed the US PvE Warcraft Logs Forever snapshot.

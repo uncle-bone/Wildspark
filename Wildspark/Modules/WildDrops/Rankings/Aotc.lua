@@ -15,7 +15,7 @@ R.Aotc = Aotc
 addonNS.WildInfoAotc = Aotc
 
 local MAX_LEVEL = 60
-local LINE_KEYS = { "gs", "hk", "kd", "ft" }
+local LINE_KEYS = { "hk", "kd", "ft" }
 local KNOWN_RAIDS = { "Onyxia's Lair", "Barrow Deeps", "Hyjal Summit" }
 local REGIONS = { [1] = "us", [2] = "kr", [3] = "eu", [4] = "tw" }
 
@@ -175,7 +175,7 @@ function Aotc.AnyShown()
 end
 
 function Aotc.WantsLive()
-  return Aotc.LineShown("gs") or Aotc.LineShown("hk")
+  return Aotc.LineShown("hk")
 end
 
 function Aotc.Filter(entries, raids)
@@ -237,16 +237,14 @@ local function applyLive(info, unit, request)
     end
     return
   end
-  local gs = Aotc.LineShown("gs") and Lookup.gsCells(data, live.gs, info.classId) or nil
   local hk = Aotc.LineShown("hk") and Lookup.hkCell(data, live.hk) or nil
-  if not gs and not hk then
+  if not hk then
     return
   end
   local entries = {}
   for key, value in pairs(info.entries or {}) do
     entries[key] = value
   end
-  entries.gs = gs or entries.gs
   entries.hk = hk or entries.hk
   info.entries = entries
   info.live = live

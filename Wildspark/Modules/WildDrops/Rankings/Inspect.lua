@@ -1,9 +1,10 @@
--- aotc.gg addon: the live Gear Score and Honorable Kills of a hovered
--- player, read with the game's inspect API (NotifyInspect, INSPECT_READY,
--- RequestInspectHonorData, INSPECT_HONOR_UPDATE), so the tooltip shows
--- fresher values than the daily data package. AotcGG.lua asks for a unit
--- (Inspect.request), reads the result from the cache (Inspect.cached) and
--- ranks it with the package's own tables (Lookup.gsCells, Lookup.hkCell).
+-- aotc.gg addon: the live Honorable Kills of a hovered player, read with
+-- the game's inspect API (NotifyInspect, INSPECT_READY, RequestInspectHonorData,
+-- INSPECT_HONOR_UPDATE), so the tooltip shows fresher values than the daily
+-- data package. Aotc.lua asks for a unit (Inspect.request), reads the result
+-- from the cache (Inspect.cached) and ranks it with the package's own table
+-- (Lookup.hkCell). WildInfo's Gear Score now comes from the GearScore
+-- submodule, so this file no longer reads item links.
 --
 -- It never throws into the tooltip: every handler runs under pcall, and a
 -- failure ends the request with nothing cached, so the package's values
@@ -12,7 +13,6 @@
 local _, addonNS = ...
 local ns = addonNS.WildInfoRankings or {}
 addonNS.WildInfoRankings = ns
-local GearScore = ns.GearScore
 
 local Inspect = {}
 
@@ -328,32 +328,13 @@ local function readHonor(request, gs)
   end)
 end
 
-local function readGear(request, attempt)
+local function readGear(request)
   safe(request, function()
     if pending ~= request then
       return
     end
-    local token = tokenOf(request.guid, request.unit)
-    if not token then
-      finish(request, nil, nil)
-      return
-    end
-    local items, complete, stats = readItems(token)
-    lastStats[request.guid] = stats
-    if not complete then
-      if attempt < Inspect.ITEM_RETRIES then
-        C_Timer.After(Inspect.ITEM_RETRY_DELAY, function()
-          readGear(request, attempt + 1)
-        end)
-      else
-        -- Still incomplete: no Gear Score (a partial one would be wrong),
-        -- the package's stays; the Honorable Kills are still read.
-        request.reason = "items not loaded"
-        readHonor(request, nil)
-      end
-      return
-    end
-    readHonor(request, GearScore.calculate(items, request.classId))
+    -- Gear Score is handled by GearScoreForever; read only Honorable Kills.
+    readHonor(request, nil)
   end)
 end
 
@@ -364,7 +345,7 @@ local function onEvent(_, event, arg1)
   end
   if event == "INSPECT_READY" and request.stage == "ready" and readable(arg1) == request.guid then
     request.stage = "gear"
-    readGear(request, 0)
+    readGear(request)
   elseif event == "INSPECT_HONOR_UPDATE" then
     -- Kept in any stage: it may fire on its own, before the honor step.
     request.honorEvent = request.honorEvent or request.stage

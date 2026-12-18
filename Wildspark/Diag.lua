@@ -88,6 +88,7 @@ local function ModuleLines(lines)
 		{ "WildRolls", Meta("X-WildRolls-Version"), rolls, "TogglePlacement" },
 		{ "WildMaps", Meta("X-WildMaps-Version"), maps, "isOn" },
 		{ "WildInfo", nil, info, "IsEnabled" },
+		{ "GearScore", Meta("X-WildInfo-GearScore-Version"), ns.WildInfoGearScore, "GetOption" },
 		{ "WildTarget", Meta("X-WildTarget-Version"), target, "Command" },
 		{ "WildBuffs", nil, buffs, "OpenOptions" },
 		{ "WildFire Kit", Meta("X-WildFireKit-Version"), kit, "OpenSettings" },

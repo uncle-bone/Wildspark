@@ -8,7 +8,8 @@
 ## Notes-esES: Hace brillar filones, hierbas, objetos de misión y cofres, muestra hierbas y filones en el minimapa, y añade WildMaps, los tooltips de botín y reaparición de WildInfo, WildBuffs, el campamento WildFire, WildGroups, WildRolls y una página de autodiagnóstico (/ws diag).
 ## Notes-esMX: Hace brillar filones, hierbas, objetos de misión y cofres, muestra hierbas y filones en el minimapa, y añade WildMaps, los tooltips de botín y reaparición de WildInfo, WildBuffs, el campamento WildFire, WildGroups, WildRolls y una página de autodiagnóstico (/ws diag).
 ## Notes-ruRU: Подсвечивает руду, травы, предметы заданий и сундуки, показывает травы и руду на миникарте и добавляет WildMaps, подсказки WildInfo о добыче и возрождении, WildBuffs, лагеря WildFire, WildGroups, WildRolls и страницу самопроверки (/ws diag).
-## Version: 2.6.0
+## Version: 2.7.0
+## X-WildInfo-GearScore-Version: 1.6.0
 ## X-WildInfo-Aotc-Version: 1.1.0-20261218
 ## X-WildInfo-Wcl-Version: 1.0.0
 ## X-WildTarget-Version: 1.0.0
@@ -134845,7 +134846,6 @@ Modules\WildDrops\Core.lua
 Modules\WildDrops\Rankings\Unicode.lua
 Modules\WildDrops\Rankings\Lookup.lua
 Modules\WildDrops\Rankings\Text.lua
-Modules\WildDrops\Rankings\GearScore.lua
 Modules\WildDrops\Rankings\Inspect.lua
 Modules\WildDrops\Rankings\Data_US.lua
 Modules\WildDrops\Rankings\Data_EU.lua
@@ -134854,6 +134854,28 @@ Modules\WildDrops\Rankings\Data_TW.lua
 Modules\WildDrops\Rankings\Aotc.lua
 Modules\WildDrops\Rankings\WclData_US.lua
 Modules\WildDrops\Rankings\Wcl.lua
+Modules\WildDrops\GearScore\Core.lua
+Modules\WildDrops\GearScore\Locales\Locales.lua
+Modules\WildDrops\GearScore\Locales\frFR.lua
+Modules\WildDrops\GearScore\Locales\deDE.lua
+Modules\WildDrops\GearScore\Locales\esES.lua
+Modules\WildDrops\GearScore\Locales\itIT.lua
+Modules\WildDrops\GearScore\Locales\koKR.lua
+Modules\WildDrops\GearScore\Locales\ptBR.lua
+Modules\WildDrops\GearScore\Locales\ruRU.lua
+Modules\WildDrops\GearScore\Locales\zhCN.lua
+Modules\WildDrops\GearScore\Locales\zhTW.lua
+Modules\WildDrops\GearScore\Skin.lua
+Modules\WildDrops\GearScore\Score.lua
+Modules\WildDrops\GearScore\Inspect.lua
+Modules\WildDrops\GearScore\Tooltips.lua
+Modules\WildDrops\GearScore\PaperDoll.lua
+Modules\WildDrops\GearScore\Enchants.lua
+Modules\WildDrops\GearScore\EnchantCheck.lua
+Modules\WildDrops\GearScore\Talents.lua
+Modules\WildDrops\GearScore\Version.lua
+Modules\WildDrops\GearScore\Commands.lua
+Modules\WildDrops\GearScore\Options.lua
 Modules\WildDrops\RespawnData.lua
 Modules\WildDrops\Respawn.lua
 Modules\WildDrops\QuestIndex.lua

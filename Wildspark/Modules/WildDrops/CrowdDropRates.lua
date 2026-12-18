@@ -5,7 +5,7 @@
 -- API field "kills" counts recorded loot windows, not every creature killed.
 local _, addonNS = ...
 addonNS.WildInfoCrowdDropRates = {
-    dataAsOf = "2026-12-18T19:21:05.720Z",
+    dataAsOf = "2026-12-18T22:01:08.725Z",
     data = {
         [3] = {
             [887] = { rate = 16.666667, drops = 2, windows = 12, reporters = 4, tier = "confirmed" },
