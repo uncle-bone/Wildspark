@@ -1,3 +1,9 @@
+WildSpark 2.5.0
+- Integrate aotc.gg WoW Forever player rankings into WildInfo player tooltips: Gear Score, Honorable Kills, BG K/D, First to 60 and Onyxia's Lair / Barrow Deeps / Hyjal Summit clear rankings, with optional live inspect refresh for GS and HKs. Hold Shift for detailed percentages.
+- Add a WildInfo Rankings card in the WildInfo settings tab with master, source, per-line and per-raid display toggles, plus the embedded data snapshot date.
+- Embed the aotc.gg addon 1.1.0-20261218 data for US, EU, KR and TW; refresh it weekly with `.github/scripts/update_wildinfo_rankings.py --aotc <aotcgg.zip>`.
+- Archon Tooltip was reviewed but is not embedded: its current addon and supplied ZIP contain only a retail Midnight US dataset (zone 53 The Venomous Abyss) with no WoW Forever name or zone support, so it cannot show Forever rankings.
+- Package checks passed; live in-game behavior was not tested.
 WildSpark 2.4.2
 - Update WildGroups to upstream LFG Forever 3.10.0: the 1-star player warning popup and setting, a 40-player recent ratings history that includes raids, "No bosses defeated" filters for players and groups, dead-boss skull markers on listings, activity-list search, Apply groups in the Raid manager, and related changes. WildSpark keeps its name, menu, no automatic open or close of Blizzard's Group Finder, and excludes the Gamepad UI code.
 - Update WildInfo to QuestieDB Forever 1.1.15, LibQuestDB v0.2.3, QuestDropRates v1.4.27 data (901 quest items / 1,796 creature rates) and the Everloot snapshot of 2026-12-18 (5,235 NPC/item rates).

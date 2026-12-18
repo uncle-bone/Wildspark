@@ -95,3 +95,50 @@ function module.SetRespawnEnabled(enabled)
     if core and core.Refresh then core.Refresh() end
     if addonNS.CampNet then addonNS.CampNet.Apply() end
 end
+
+function module.GetRankingsEnabled()
+    local aotc = addonNS.WildInfoAotc
+    return aotc ~= nil and aotc.RankingsEnabled() or false
+end
+
+function module.SetRankingsEnabled(enabled)
+    local db = settings()
+    if not db then return end
+    db.rankings = enabled and true or false
+    if core and core.Refresh then core.Refresh() end
+end
+
+function module.GetAotcEnabled()
+    local aotc = addonNS.WildInfoAotc
+    return aotc ~= nil and aotc.AotcEnabled() or false
+end
+
+function module.SetAotcEnabled(enabled)
+    local db = settings()
+    if not db then return end
+    db.rankingsAotc = enabled and true or false
+    if core and core.Refresh then core.Refresh() end
+end
+
+function module.GetAotcLineShown(key)
+    local aotc = addonNS.WildInfoAotc
+    return aotc ~= nil and aotc.LineShown(key) or false
+end
+
+function module.SetAotcLineShown(key, enabled)
+    local db = settings()
+    if not db then return end
+    if type(db.aotcShow) ~= "table" then db.aotcShow = {} end
+    db.aotcShow[key] = enabled and true or false
+    if core and core.Refresh then core.Refresh() end
+end
+
+function module.GetAotcRaidNames()
+    local aotc = addonNS.WildInfoAotc
+    return aotc ~= nil and aotc.RaidNames() or {}
+end
+
+function module.GetRankingsDataDate()
+    local aotc = addonNS.WildInfoAotc
+    return aotc ~= nil and aotc.DataDate() or "unknown"
+end

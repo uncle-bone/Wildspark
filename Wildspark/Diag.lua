@@ -119,6 +119,8 @@ local function HookLines(lines)
 	lines[#lines + 1] = "  WildInfo settings      : tooltip " .. Flag(core.db and core.db.tooltip)
 		.. ", quest drops " .. Flag(core.db and core.db.showQuestDrops)
 		.. ", normal drops " .. Flag(core.db and core.db.showNormalDrops)
+		.. ", rankings " .. Flag(core.db and core.db.rankings)
+		.. ", aotc.gg " .. Flag(core.db and core.db.rankingsAotc)
 	lines[#lines + 1] = "  WildInfo errors        : " .. tostring(core.errorCount or 0)
 		.. " (last: " .. tostring(core.lastError or "none") .. ")"
 	lines[#lines + 1] = "  Debug output           : " .. Flag(ns.db and ns.db.debug) .. " (/ws debug)"

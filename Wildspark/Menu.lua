@@ -169,21 +169,26 @@ local function NewCard(page, x, y, width, height, name)
 end
 
 -- Case à cocher, suivie de son nom, qui se clique aussi
-local function AddCheckbox(column, name, get, set)
+local function AddCheckbox(column, name, get, set, raw)
 	local check = CreateFrame("CheckButton", nil, column.parent, "MinimalCheckboxTemplate")
 	check:SetPoint("TOPLEFT", column.x - 3, column.y + 1)
 	column.y = column.y - ROW
 	local label = check:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
 	label:SetPoint("LEFT", check, "RIGHT", 1, 0)
-	Caption(label, name, function()
+	if raw then
+		label:SetText(name)
 		check:SetHitRectInsets(0, -(label:GetStringWidth() + 3), 0, 0)
-	end)
+	else
+		Caption(label, name, function()
+			check:SetHitRectInsets(0, -(label:GetStringWidth() + 3), 0, 0)
+		end)
+	end
 	check:SetScript("OnClick", function(self)
 		local checked = self:GetChecked()
 		PlaySound(checked and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON or SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_OFF)
 		set(checked)
 	end)
-	SetTooltip(check, name)
+	if raw then SetTooltip(check, name, name) else SetTooltip(check, name) end
 	local available = true
 	function check:SetAvailable(value)
 		if value == available then return end
@@ -1057,7 +1062,8 @@ local function CreateMenu()
 	page = pages.info
 	if page and ns.WildInfo then
 		local info = ns.WildInfo
-		column = NewCard(page, 0, 0, page:GetWidth(), height, "WILDINFO_TAB")
+		local half = (page:GetWidth() - GAP) / 2
+		column = NewCard(page, 0, 0, half, height, "WILDINFO_TAB")
 		local note = column.parent:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
 		note:SetPoint("TOPLEFT", column.x, column.y)
 		note:SetWidth(column.width)
@@ -1071,6 +1077,45 @@ local function CreateMenu()
 		AddCheckbox(column, "WILDINFO_NORMAL_DROPS", info.GetNormalDropsEnabled, info.SetNormalDropsEnabled)
 		AddCheckbox(column, "WILDINFO_RARE", info.GetShowRare, info.SetShowRare)
 		AddCheckbox(column, "WILDINFO_RESPAWN", info.GetRespawnEnabled, info.SetRespawnEnabled)
+
+		column = NewCard(page, half + GAP, 0, half, height, "WILDINFO_RANKINGS_TAB")
+		local rankNote = column.parent:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+		rankNote:SetPoint("TOPLEFT", column.x, column.y)
+		rankNote:SetWidth(column.width)
+		rankNote:SetJustifyH("LEFT")
+		rankNote:SetWordWrap(true)
+		local function SetRankNote()
+			rankNote:SetText(L.WILDINFO_RANKINGS_NOTE:format(info.GetRankingsDataDate()))
+		end
+		captions[#captions + 1] = SetRankNote
+		SetRankNote()
+		column.y = column.y - rankNote:GetStringHeight() - 12
+		AddCheckbox(column, "WILDINFO_RANKINGS_ENABLED", info.GetRankingsEnabled, info.SetRankingsEnabled)
+		AddCheckbox(column, "WILDINFO_RANKINGS_AOTC", info.GetAotcEnabled, info.SetAotcEnabled)
+		AddCheckbox(column, "WILDINFO_AOTC_GS", function() return info.GetAotcLineShown("gs") end,
+			function(value) info.SetAotcLineShown("gs", value) end)
+		AddCheckbox(column, "WILDINFO_AOTC_HK", function() return info.GetAotcLineShown("hk") end,
+			function(value) info.SetAotcLineShown("hk", value) end)
+		AddCheckbox(column, "WILDINFO_AOTC_KD", function() return info.GetAotcLineShown("kd") end,
+			function(value) info.SetAotcLineShown("kd", value) end)
+		AddCheckbox(column, "WILDINFO_AOTC_FT", function() return info.GetAotcLineShown("ft") end,
+			function(value) info.SetAotcLineShown("ft", value) end)
+		local raidLabels = {
+			["Onyxia's Lair"] = "WILDINFO_AOTC_RAID_ONYXIA",
+			["Barrow Deeps"] = "WILDINFO_AOTC_RAID_BARROW",
+			["Hyjal Summit"] = "WILDINFO_AOTC_RAID_HYJAL",
+		}
+		for _, name in ipairs(info.GetAotcRaidNames()) do
+			local key = "raid:" .. name
+			local label = raidLabels[name]
+			if label then
+				AddCheckbox(column, label, function() return info.GetAotcLineShown(key) end,
+					function(value) info.SetAotcLineShown(key, value) end)
+			else
+				AddCheckbox(column, name, function() return info.GetAotcLineShown(key) end,
+					function(value) info.SetAotcLineShown(key, value) end, true)
+			end
+		end
 	end
 
 	page = pages.lootrolls

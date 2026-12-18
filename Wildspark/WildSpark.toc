@@ -8,7 +8,8 @@
 ## Notes-esES: Hace brillar filones, hierbas, objetos de misión y cofres, muestra hierbas y filones en el minimapa, y añade WildMaps, los tooltips de botín y reaparición de WildInfo, WildBuffs, el campamento WildFire, WildGroups, WildRolls y una página de autodiagnóstico (/ws diag).
 ## Notes-esMX: Hace brillar filones, hierbas, objetos de misión y cofres, muestra hierbas y filones en el minimapa, y añade WildMaps, los tooltips de botín y reaparición de WildInfo, WildBuffs, el campamento WildFire, WildGroups, WildRolls y una página de autodiagnóstico (/ws diag).
 ## Notes-ruRU: Подсвечивает руду, травы, предметы заданий и сундуки, показывает травы и руду на миникарте и добавляет WildMaps, подсказки WildInfo о добыче и возрождении, WildBuffs, лагеря WildFire, WildGroups, WildRolls и страницу самопроверки (/ws diag).
-## Version: 2.4.2
+## Version: 2.5.0
+## X-WildInfo-Aotc-Version: 1.1.0-20261218
 ## X-WildTarget-Version: 1.0.0
 ## X-WildFireKit-Version: 1.12.1
 ## X-WildRolls-Version: 1.3.11
@@ -134840,6 +134841,16 @@ Modules\WildDrops\QuestDropData\LibStub.lua
 Modules\WildDrops\QuestDropData\Core.lua
 Modules\WildDrops\QuestDropData\Data.lua
 Modules\WildDrops\Core.lua
+Modules\WildDrops\Rankings\Unicode.lua
+Modules\WildDrops\Rankings\Lookup.lua
+Modules\WildDrops\Rankings\Text.lua
+Modules\WildDrops\Rankings\GearScore.lua
+Modules\WildDrops\Rankings\Inspect.lua
+Modules\WildDrops\Rankings\Data_US.lua
+Modules\WildDrops\Rankings\Data_EU.lua
+Modules\WildDrops\Rankings\Data_KR.lua
+Modules\WildDrops\Rankings\Data_TW.lua
+Modules\WildDrops\Rankings\Aotc.lua
 Modules\WildDrops\RespawnData.lua
 Modules\WildDrops\Respawn.lua
 Modules\WildDrops\QuestIndex.lua

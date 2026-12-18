@@ -1,16 +1,24 @@
 # WildSpark
 
-> **[Download WildSpark 2.4.2 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.4.2/WildSpark-2.4.2.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.4.2))
+> **[Download WildSpark 2.5.0 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.5.0/WildSpark-2.5.0.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.5.0))
 
-**Latest stable release: 2.4.2 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever data, and WildInfo's quest-drop datasets are embedded and load automatically with WildSpark.
+**Latest stable release: 2.5.0 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever data, WildInfo's quest-drop datasets and WildInfo's aotc.gg ranking packages for US, EU, KR and TW are embedded and load automatically with WildSpark.
 
-WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, buffs, the WildMaps minimap lens, WildFire camping, group finding, WildInfo respawn estimates and the WildTarget boss box. Version 2.4.2 is a stable release. It updates WildGroups to LFG Forever 3.10.0 and WildInfo to the current QuestDB, QuestieDB, QuestDropRates and Everloot data.
+WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, player ranking tooltips, buffs, the WildMaps minimap lens, WildFire camping, group finding, WildInfo respawn estimates and the WildTarget boss box. Version 2.5.0 adds aotc.gg Forever player rankings to WildInfo player tooltips with full per-line display toggles and weekly data refresh instructions. It keeps the 2.4.2 updates: WildGroups LFG Forever 3.10.0 and WildInfo's QuestDB, QuestieDB, QuestDropRates and Everloot data.
 
 Install the `WildSpark` folder from the ZIP into `Interface/AddOns`. The ZIP is built for WoW Forever 1.60.1. WildTarget is a module inside WildSpark, so there is still one addon folder and one line in the addon list. WildMaps keeps the integrated Minimap Lens based on the authorized Quantum Dungeon Tools lens source. The WildAuctions addon, the dungeon atlas, WildGear and the old WildLayer tools are kept in the `archive` folder of this repository for possible future work.
 
 WildMaps enlarges the current minimap in place and restores its original size, position, shape, tracking and zoom when closed. The separate dungeon atlas has been removed from the active package.
 
 
+
+## What's new in 2.5.0
+
+- WildInfo now shows aotc.gg player rankings in level 60 player tooltips: Gear Score with world and class ranks, Honorable Kills, BG K/D, First to 60 and Onyxia's Lair / Barrow Deeps / Hyjal Summit clear rankings. Hold Shift for detailed percentages; live inspect refreshes GS and HKs when available.
+- The WildInfo tab has a new Rankings card with a master toggle, an aotc.gg source toggle, per-line checkboxes, per-raid checkboxes and the embedded snapshot date.
+- Embedded aotc.gg addon 1.1.0-20261218 data for US, EU, KR and TW; update weekly with `.github/scripts/update_wildinfo_rankings.py --aotc <aotcgg.zip>`.
+- Archon Tooltip was reviewed but is not embedded: its supplied addon and ZIP contain only a US retail Midnight dataset (zone 53, The Venomous Abyss) and no WoW Forever name or zone support, so its data cannot match Forever characters. The updater checks Archon ZIPs and refuses non-Forever packages.
+- Package checks passed; live in-game behavior was not tested.
 
 ## What's new in 2.4.2
 
@@ -293,3 +301,5 @@ Download the ZIP, extract it, and place the included `WildSpark` folder in the F
 WildSpark retains license and attribution files for its embedded components in their respective folders. The original Camping Kit artwork is excluded; WildFire uses replacement artwork with its own license notice. WildInfo (formerly WildDrops) is included and modified with permission from the Questionable Drops author. Its data combines QuestieDB Forever, QuestDropRates, QuestDB, Wowhead, and existing WildSpark rows. Respawn estimates use local and peer-shared observations first, then a clearly labeled Classic respawn reference table for ordinary NPCs and rares. Reference times are not verified for WoW Forever.
 
 WildBuffs caster details adapt NewBuffWhoDis v1.0.0 by DairyManilow with permission under the MIT License; its copyright and license notice are included in `Wildspark/Modules/WildBuffs/CasterInfo-LICENSE.txt`.
+
+WildInfo's player ranking code and embedded US/EU/KR/TW data are adapted from the aotc.gg addon 1.1.0-20261218 (https://www.aotc.gg/forever). See `Wildspark/Modules/WildDrops/NOTICE.md` and `Wildspark/Modules/WildDrops/Rankings/`. Archon Tooltip is not embedded because its current package only contains retail Midnight data and no WoW Forever support.

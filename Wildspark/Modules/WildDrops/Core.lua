@@ -22,6 +22,8 @@ ns.defaults = {
     showRare = true, -- include low-probability drops by default
     estimateDropRates = true, -- show clearly labelled local estimates when no published rate exists
     respawnEnabled = true, -- show locally observed NPC respawn estimates when available
+    rankings = true, -- show player ranking lines on player tooltips
+    rankingsAotc = true, -- include the embedded aotc.gg Forever rankings
 }
 
 -- ns.db is the saved settings table, available from ADDON_LOADED on.
@@ -496,6 +498,7 @@ eventFrame:SetScript("OnEvent", function(self, event, ...)
         for key, value in pairs(ns.defaults) do
             if ns.db[key] == nil then ns.db[key] = value end
         end
+        if type(ns.db.aotcShow) ~= "table" then ns.db.aotcShow = {} end
         self:UnregisterEvent("ADDON_LOADED")
     elseif event == "PLAYER_LOGIN" then
         OnPlayerLogin()
