@@ -418,20 +418,76 @@ local function BuildSendLootRules(manager, section, autoRespond)
 	manager.SendLootRulesButton = button
 end
 
+--- The title, what it does, and in red why it is greyed, then the raid
+--- members in combat when that is why, each in white. Shown on a greyed
+--- button too (SetMotionScriptsWhileDisabled); the template's own OnLeave
+--- hides it.
+local function ShowApplyGroupsTooltip(button)
+	local can, reason, names = LFGF.RaidApplyGroupsState()
+	LFGF.ShowTooltip(button, L.RAID_APPLY_GROUPS, L.RAID_APPLY_GROUPS_TOOLTIP)
+	if not can then
+		AddRedLine(reason)
+		for _, name in ipairs(names or {}) do
+			GameTooltip_AddHighlightLine(GameTooltip, name)
+		end
+	end
+	GameTooltip:Show()
+end
+
+--- The Apply groups button, right of `sendLootRules`, the search row's gap
+--- apart: it moves the raid's players into the groups the grid plans for
+--- them (core/raidapplygroups.lua), lit only while that can run.
+local function BuildApplyGroups(manager, section, sendLootRules)
+	local button = CreateFrame("Button", nil, section.Content, "UIPanelButtonTemplate")
+	button:SetHeight(AUTO_RESPOND_HEIGHT)
+	button.fitTextWidthPadding = AUTO_RESPOND_LABEL_PADDING
+	button:SetTextToFit(L.RAID_APPLY_GROUPS)
+	button:SetPoint("LEFT", sendLootRules, "RIGHT", LFGF.SEARCH_ROW_GAP, 0)
+	button:SetMotionScriptsWhileDisabled(true)
+	button:SetScript("OnEnter", ShowApplyGroupsTooltip)
+
+	--- Lit while Apply groups can run, and the tooltip drawn again when this
+	--- button owns it. While hidden it waits for its OnShow: a raid's
+	--- UNIT_FLAGS come often.
+	local function Update(self)
+		self:SetEnabled((LFGF.RaidApplyGroupsState()))
+		if GameTooltip:IsOwned(self) then
+			ShowApplyGroupsTooltip(self)
+		end
+	end
+	button:SetScript("OnShow", Update)
+	EventRegistry:RegisterCallback(LFGF.EVENT_RAID_APPLY_GROUPS_CHANGED, function()
+		if button:IsVisible() then
+			Update(button)
+		end
+	end, button)
+
+	-- A greyed button fires no OnClick. Starting a run raises
+	-- EVENT_RAID_APPLY_GROUPS_CHANGED, which greys it.
+	button:SetScript("OnClick", function()
+		LFGF.PlayClick()
+		LFGF.ApplyRaidGroups()
+	end)
+	Update(button)
+	manager.ApplyGroupsButton = button
+end
+
 --- How wide Raid controls' row of buttons is, for the filter panel's width
 --- measure (MeasureLayout, core/filterpanel.lua), which hands over its own way
 --- of measuring a text in a font: the labels' inset, Auto-respond at its
---- longer label, the gap, Send loot rules, each label with the 16 beside it,
---- in the template's own font, GameFontNormal (Blizzard's FitToText measures
---- Auto-respond's label before its white font is set; both are the same face
---- and size).
---- So a language pack's longer words widen the panel instead of running Send
---- loot rules past the section's edge.
+--- longer label, the gap, Send loot rules, the gap, Apply groups, each label
+--- with the 16 beside it, in the template's own font, GameFontNormal
+--- (Blizzard's FitToText measures Auto-respond's label before its white font
+--- is set; both are the same face and size).
+--- So a language pack's longer words widen the panel instead of running Apply
+--- groups past the section's edge.
 function LFGF.RaidControlsRowWidth(Width)
 	local autoRespond = math.max(Width(L.RAID_AUTO_RESPOND_OFF, "GameFontNormal"),
 		Width(L.RAID_AUTO_RESPOND_ON, "GameFontNormal"))
 	return Shared.ROW_LABEL_INSET_X + autoRespond + AUTO_RESPOND_LABEL_PADDING
 		+ LFGF.SEARCH_ROW_GAP + Width(L.RAID_SEND_LOOT_RULES, "GameFontNormal")
+		+ AUTO_RESPOND_LABEL_PADDING
+		+ LFGF.SEARCH_ROW_GAP + Width(L.RAID_APPLY_GROUPS, "GameFontNormal")
 		+ AUTO_RESPOND_LABEL_PADDING
 end
 
@@ -523,6 +579,7 @@ function LFGF.CreateRaidManager(panel)
 	BuildTemplateControls(manager, controlsSection)
 	BuildAutoRespond(manager, controlsSection)
 	BuildSendLootRules(manager, controlsSection, manager.AutoRespondButton)
+	BuildApplyGroups(manager, controlsSection, manager.SendLootRulesButton)
 
 	-- The loot rules (core/raidmanager_config.lua): they give Raid settings
 	-- its height and lay the stack out again whenever a row comes or goes.

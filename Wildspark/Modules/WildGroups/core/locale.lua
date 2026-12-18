@@ -247,6 +247,21 @@ local L = {
 		.. "or fill in its text.",
 	RAID_SEND_LOOT_RULES_SOLO = "Join a party or raid to send your loot rules.",
 	RAID_SEND_LOOT_RULES_LOCKED = "Your loot rules can't be sent during a boss fight or while the game hides chat.",
+	-- Apply groups, the Raid controls section's third button (core/raidmanager.lua,
+	-- core/raidapplygroups.lua): its label, its tooltip's line, why it is
+	-- greyed (in red in the tooltip; IN_COMBAT is followed by the players'
+	-- names), and the chat line when it stops before everyone is moved, with
+	-- the button's label for %s.
+	RAID_APPLY_GROUPS = "Apply groups",
+	RAID_APPLY_GROUPS_TOOLTIP = "Move everyone in your raid into the group the Raid groups grid shows them in.",
+	RAID_APPLY_GROUPS_NOT_RAID = "Join a raid to move its players into groups.",
+	RAID_APPLY_GROUPS_NOT_LEADER = "Only the raid leader or an assistant can move players into groups.",
+	RAID_APPLY_GROUPS_MOVING = "Moving players into their groups...",
+	RAID_APPLY_GROUPS_UNREAD = "Some players in your raid can't be read yet. Try again in a moment.",
+	RAID_APPLY_GROUPS_IN_PLACE = "Everyone is already in their group.",
+	RAID_APPLY_GROUPS_COMBAT = "Groups can't be changed during combat or a boss fight.",
+	RAID_APPLY_GROUPS_IN_COMBAT = "Groups can't be changed while these players are in combat:",
+	RAID_APPLY_GROUPS_STOPPED_FORMAT = "%s stopped before everyone was in their group.",
 	-- My templates, the Raid manager's named setups, on the Raid controls title
 	-- line: "My templates | Save new template | Reset raid" (core/raidmanager.lua),
 	-- the author's words, mirroring My filters'. The rest are My filters'
@@ -270,11 +285,15 @@ local L = {
 	RESET_RAID_CONFIRM = "Reset Raid settings and Raid groups to their defaults?",
 	-- The Raid groups grid (core/raidmanager_grid.lua, core/raidmanager_cells.lua,
 	-- .claude/rules/raid-manager.md): a group's header, the game's "Group %d";
-	-- the bench under the groups; what an empty cell wants, in its tooltip
-	-- ("Tank", "Warrior (Tank)", "Mage or Warlock", "Any"); the cell's menu;
-	-- and a filled box's tooltip.
+	-- the line under the groups counting the players the grid has no cell for,
+	-- one key for exactly 1 and one for any other count, and its tooltip's
+	-- last line; what an empty cell wants, in its tooltip ("Tank", "Warrior
+	-- (Tank)", "Mage or Warlock", "Any"); the cell's menu; and a filled box's
+	-- tooltip.
 	RAID_GROUP_NUMBER_FORMAT = Blizzard("GROUP_NUMBER", "Group %d"),
-	RAID_BENCH = "Bench",
+	RAID_NOT_VISIBLE_ONE = "1 player is not visible due to the raid size.",
+	RAID_NOT_VISIBLE_FORMAT = "%d players are not visible due to the raid size.",
+	RAID_NOT_VISIBLE_TOOLTIP = "Choose a bigger Raid size in Raid settings to see them.",
 	RAID_CELL_ANY = "Any",
 	RAID_CELL_CLASS_ROLE_FORMAT = "%s (%s)",
 	-- A role cell's words: the role once, then its picks joined with the
@@ -413,12 +432,16 @@ local L = {
 	REPORT_ADVERTISEMENT = Blizzard("REPORT_GROUP_FINDER_ADVERTISEMENT", "Report Advertisement"),
 	-- The chat line Suggest Invite prints instead when the party is full.
 	PARTY_FULL = Blizzard("ERR_GROUP_FULL", "Your party is full."),
-	-- The menu's last row, LFG Forever's own (.claude/rules/hide-listing.md):
+	-- The menu's last row, WildGroups's own (.claude/rules/hide-listing.md):
 	-- on a player's listing, then on a group's.
 	HIDE_PLAYER = "Hide this player",
 	HIDE_GROUP = "Hide this group",
 	-- The tooltip of the x on your own listing's row, Blizzard's own word.
 	DELIST = Blizzard("LFG_LIST_UNLIST", "Delist"),
+	-- The header of the bosses-defeated triangle's tooltip, over the names of
+	-- the bosses a listing's group has killed: Blizzard's own, as its Group
+	-- Finder tooltips show it.
+	BOSSES_DEFEATED = Blizzard("LFG_LIST_BOSSES_DEFEATED", "Bosses Defeated:"),
 	LEVEL_ABBR = Blizzard("LEVEL_ABBR", "Lvl"),
 	ACTIVITY_COUNT_FORMAT = Blizzard("LFGBROWSE_ACTIVITY_COUNT", "%d |4activity:activities;"),
 	SEARCHING = Blizzard("SEARCHING", "Searching..."),
@@ -499,7 +522,7 @@ local L = {
 	-- Reset player ratings and notes (.claude/rules/reset-player-ratings.md):
 	-- the popup the settings page's Reset button opens, the question on its
 	-- first line, then how many ratings (the first %d) and notes (the second)
-	-- it will delete; and the chat line printed after "LFG Forever: " once
+	-- it will delete; and the chat line printed after "WildGroups: " once
 	-- they are deleted.
 	RESET_PLAYER_RATINGS_CONFIRM_FORMAT = "Delete all player ratings and notes?\nRatings: %d. Notes: %d. This can't be undone.",
 	PLAYER_RATINGS_DELETED = "all player ratings and notes deleted.",
@@ -516,6 +539,21 @@ local L = {
 	SETTINGS_ASK_FOR_PLAYER_NOTE_LABEL = "Ask for a note when rating",
 	SETTINGS_ASK_FOR_PLAYER_NOTE_TOOLTIP = "After you rate a player with the stars, open a box "
 		.. "to write a note about them.",
+	-- The 1-star warning popup (.claude/rules/one-star-warning-popup.md): its
+	-- sentence, %s the player's name (in red) as the rating is saved under it;
+	-- its checkbox, Blizzard's own words; its Send to chat button; the three
+	-- chat lines printed after "WildGroups: " when Send to chat sends nothing
+	-- (%s the player's name); and the settings row that turns it off. The
+	-- message Send to chat writes stays English (core/onestarwarning.lua).
+	ONE_STAR_WARNING_TEXT_FORMAT = "%s has a 1-star rating and is in your group.",
+	ONE_STAR_WARNING_DONT_SHOW = Blizzard("CONFIRM_POPUP_DONT_SHOW_AGAIN", "Don't show this again"),
+	ONE_STAR_WARNING_SEND = "Send to chat",
+	ONE_STAR_WARNING_NOT_ONE_STAR_FORMAT = "%s is no longer rated 1 star, so nothing was sent.",
+	ONE_STAR_WARNING_SEND_SOLO = "Join a party or raid to send your rating.",
+	ONE_STAR_WARNING_SEND_LOCKED = "Your rating can't be sent during a boss fight or while the game hides chat.",
+	SETTINGS_WARN_ABOUT_ONE_STAR_LABEL = "Warn about 1-star players",
+	SETTINGS_WARN_ABOUT_ONE_STAR_TOOLTIP = "Shows a popup when a player you rated 1 star is in your group, "
+		.. "whether they join you or you join them. Not shown during combat.",
 
 	-- core/rateleavers.lua: the chat line posted after players leave your party,
 	-- the author's wording. %s is the link, whose words are the second key; a
@@ -630,6 +668,16 @@ local L = {
 	GROUP_DAMAGE_AVAILABLE = "Damage role available",
 	GROUP_HAS_TANK = "Has tank",
 	GROUP_HAS_HEALER = "Has healer",
+	-- core/filterpanel.lua: the Groups section's sixth box, under "Has tank",
+	-- which hides the groups whose players-list row shows the
+	-- bosses-defeated skull; its tooltip says so.
+	GROUP_NO_BOSSES_DEFEATED = "No bosses defeated",
+	GROUP_NO_BOSSES_DEFEATED_TOOLTIP = "Show groups without defeated bosses.",
+	-- core/filterpanel.lua: the Find players section's box right of Damage,
+	-- which hides the players whose row shows the same skull. The same words
+	-- as the group box, under keys of its own: the tooltip names players.
+	PLAYER_NO_BOSSES_DEFEATED = "No bosses defeated",
+	PLAYER_NO_BOSSES_DEFEATED_TOOLTIP = "Show players without defeated bosses.",
 	-- core/filterpanel_groupclasses.lua: "No groups with...", the Groups
 	-- section's second class filter, in the third row under "Has class":
 	-- a dropdown with no label of its own, so its text says what it does. NONE
@@ -733,6 +781,9 @@ local L = {
 	SETTINGS = Blizzard("SETTINGS", "Settings"),
 	ACTIVITY_HEADER_DEFAULT = Blizzard("LFGBROWSE_ACTIVITY_HEADER_DEFAULT", "Filter by activity"),
 	ACTIVITY_HEADER_FORMAT = Blizzard("LFGBROWSE_ACTIVITY_HEADER", "%d |4activity:activities; selected"),
+	-- The activity menu's one row while its search box finds nothing: the
+	-- quest log's words for its own search.
+	ACTIVITY_SEARCH_NO_RESULTS = Blizzard("QUEST_LOG_NO_RESULTS", "No results found"),
 	-- The favorite star's tooltip on an activity row: the words of the
 	-- Auction House's own favorite menu.
 	SET_FAVORITE = Blizzard("AUCTION_HOUSE_DROPDOWN_SET_FAVORITE", "Set Favorite"),

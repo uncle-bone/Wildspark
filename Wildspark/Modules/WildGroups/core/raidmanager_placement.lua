@@ -4,11 +4,13 @@
 -- addon's own: nobody moves in the real raid (decision 18). A member is
 -- placed when they join (the author's decision G59): the best fitting free
 -- cell (LFGF.RaidCellFit), a tie to the first in grid order; none fits, the
--- first free cell; none free, the bench. After that nothing moves them but
--- you: not a role change, a cell's change or a freed cell (G59, G60). A new
--- size places everyone again, the bench by hand included (R1, R2), as a new
--- plan does (a template, Reset raid, Defaults, G61): who fits first, best
--- fits first, then the free cells, then the bench (R3, R8). NO LOCKS (G19).
+-- first free cell; none free, no cell. There is no bench (RS9): a member
+-- with no cell is only counted under the grid, and stays out, even when a
+-- cell frees up, until a new size or a new plan seats them (RS13). After
+-- that nothing moves them but you: not a role change, a cell's change or a
+-- freed cell (G59). A new size places everyone again (R1), as a new plan does (a
+-- template, Reset raid, Defaults, G61): who fits first, best fits first,
+-- then the free cells, then no cell (R3, R8). NO LOCKS (G19).
 -- Where each sits is saved PER CHARACTER, at logout, and kept across a login,
 -- /reload or loading screen until a look that reads the whole group misses
 -- them ("Keeping the plan across a reload"). It also sets a seated member's
@@ -16,8 +18,8 @@
 -- which role that would be (LFGF.RaidRoleFromCell, G74-G78), and owns the
 -- grid's size: chosen in Raid settings, Auto from your listing, or your last
 -- listing once it ends (R4). .claude/rules/raid-manager-grid.md,
--- "Placement", "The grid's size: chosen in Raid settings" and "A new size
--- places everyone again"
+-- "Placement", "The grid's size: chosen in Raid settings", "A new size
+-- places everyone again" and "No bench"
 local addonName, root = ...
 local LFGF = root.WildGroups
 local L = LFGF.L
@@ -115,8 +117,8 @@ end
 -------------------------------------------------------
 ---------- The saved places
 -------------------------------------------------------
--- key -> { slot (a number, or nil on the bench), bench (true when benched by
--- hand), guid }. KEPT IN
+-- key -> { slot (a number, or nil with no cell), guid }. Any other field on
+-- disk (a `bench` flag) is not read, so the next logout drops it. KEPT IN
 -- MEMORY and written to this character's saved table at PLAYER_LOGOUT, which
 -- the client sends on a /reload as on a logout (AceDB-3.0 writes its tables
 -- on it too, AceDB-3.0.lua:391-442). So opening the window, ticking an
@@ -139,7 +141,6 @@ local function Loaded()
 			slot = LFGF.IsFiniteNumber(slot) and slot >= 1 and slot % 1 == 0 and slot or nil
 			kept[key] = {
 				slot = slot,
-				bench = slot == nil and record.bench == true or nil,
 				guid = type(record.guid) == "string" and record.guid or nil,
 			}
 		end
@@ -151,7 +152,7 @@ end
 local function SavedRecords()
 	local copy = {}
 	for key, record in pairs(Loaded()) do
-		copy[key] = { slot = record.slot, bench = record.bench, guid = record.guid }
+		copy[key] = { slot = record.slot, guid = record.guid }
 	end
 	return copy
 end
@@ -183,12 +184,12 @@ end
 
 --- Seat `entries` ({ member, prev, index }: prev the cell they sat in, index
 --- their place in the roster) in the cells of a `size` grid that `occupied`
---- leaves free, and mark them taken. Returns key -> slot, nil for the bench.
+--- leaves free, and mark them taken. Returns key -> slot, nil for no cell.
 --- In order, those with a role first, then by the cell they sat in (ties to
 --- the earlier, none last), then by the roster (R3):
 ---   1. each takes their best fitting free cell, a tie to the first;
 ---   2. whoever fitted none takes the first free cell;
----   3. no cell free: the bench.
+---   3. no cell free: none (RS9).
 local function Seat(entries, size, occupied)
 	table.sort(entries, function(a, b)
 		local aRole, bRole = HasRole(a.member), HasRole(b.member)
@@ -305,32 +306,34 @@ end
 -------------------------------------------------------
 ---------- Published
 -------------------------------------------------------
---- The plan now: { size, cells = { [slot] = member }, bench = { member, ... },
---- members = { [key] = { slot, bench, guid } } }. Each member is the roster's
---- record plus its slot. A member whose cell is past the size sits on the
---- bench.
+--- The plan now: { size, cells = { [slot] = member }, hidden = { member, ... },
+--- members = { [key] = { slot, guid } } }. Each member is the roster's
+--- record plus its slot. `hidden` lists, in roster order, the members with
+--- no cell in this size: none, or one past the size. The grid only counts
+--- them (RS12).
 function LFGF.RaidPlan()
 	local members = LFGF.RaidRosterMembers()
 	local size = LFGF.RaidGridSize()
 	local records = SavedRecords()
-	local plan = { size = size, cells = {}, bench = {}, members = {} }
+	local plan = { size = size, cells = {}, hidden = {}, members = {} }
 	for _, member in ipairs(members) do
 		local record = records[member.key] or {}
 		member.slot = record.slot
-		plan.members[member.key] = { slot = record.slot, bench = record.bench, guid = record.guid }
+		plan.members[member.key] = { slot = record.slot, guid = record.guid }
 		if record.slot and record.slot <= size and not plan.cells[record.slot] then
 			plan.cells[record.slot] = member
 		else
-			table.insert(plan.bench, member)
+			table.insert(plan.hidden, member)
 		end
 	end
 	return plan
 end
 
---- Move a member by hand: to a cell (a swap when it is taken) or to the bench
---- ("bench"). Both stay where they are put (no lock: placement leaves a placed
---- member alone, and remembers a bench by hand). Nothing for a member not in
---- the plan, a cell past the size, or the cell they are in.
+--- Move a member by hand to the cell `target`, a swap when it is taken. Both
+--- stay where they are put (no lock: placement leaves a placed member alone).
+--- A member with no cell can be moved in (a drag that outlived a new size,
+--- G70), and whoever sat there then has none. Nothing for a member not in
+--- the plan, a target that is no cell of this size, or the cell they are in.
 function LFGF.MoveRaidMember(key, target)
 	local members = LFGF.RaidRosterMembers()
 	local size = LFGF.RaidGridSize()
@@ -347,21 +350,15 @@ function LFGF.MoveRaidMember(key, target)
 		return
 	end
 	local from = record.slot and record.slot <= size and record.slot or nil
-	if target == "bench" then
-		if from == nil then return end
-		record.slot, record.bench = nil, true
-		Save(records)
-		return
-	end
 	if type(target) ~= "number" or target < 1 or target > size or target == from then
 		return
 	end
 	for otherKey, other in pairs(records) do
 		if otherKey ~= key and other.slot == target then
-			other.slot, other.bench = from, from == nil or nil
+			other.slot = from
 		end
 	end
-	record.slot, record.bench = target, nil
+	record.slot = target
 	Save(records)
 end
 
@@ -371,7 +368,7 @@ function LFGF.PlaceRaidMembers()
 end
 
 --- A new plan (a template, Reset raid, Defaults): everyone placed again by
---- the cells, the bench by hand forgotten (decision G61). No role is set.
+--- the cells, those with no cell included (decision G61). No role is set.
 function LFGF.ReplaceRaidMembers()
 	Place(true)
 end
@@ -397,28 +394,20 @@ end
 -- Encounter, ChallengeMode and PvPMatch restrictions are waited out the same
 -- way: a boss fight can leave combat with the Encounter restriction still on,
 -- and whether UnitSetRole is refused then is not in the sources
--- (raid-manager-grid.md, *A role waits out an encounter too*).
-local ROLE_WAITING_RESTRICTIONS = { "Encounter", "ChallengeMode", "PvPMatch" }
+-- (raid-manager-grid.md, *A role waits out an encounter too*):
+-- LFGF.RaidActionsLockedDown (core/main.lua).
 local waiting = {}   -- key -> the role it waits for, told in chat once
 local roles = CreateFrame("Frame")
 
---- Whether a role must wait: in combat, or under one of
---- ROLE_WAITING_RESTRICTIONS. Both questions answer plain booleans.
+--- Whether a role must wait: in combat, or under the Encounter,
+--- ChallengeMode or PvPMatch restriction.
 local function RoleMustWait()
-	if InCombatLockdown() then
-		return true
-	end
-	for _, name in ipairs(ROLE_WAITING_RESTRICTIONS) do
-		if C_RestrictedActions.IsAddOnRestrictionActive(Enum.AddOnRestrictionType[name]) then
-			return true
-		end
-	end
-	return false
+	return LFGF.RaidActionsLockedDown()
 end
 
 --- The seated member `key`, the role of the cell they sit in and the unit
 --- that answers their GUID now (LFGF.RaidRosterUnit), when that role is one
---- to set; nothing while solo (no group), for a member on the bench or not
+--- to set; nothing while solo (no group), for a member with no cell or not
 --- in the group, an Any cell, a member who already has that role, or when
 --- no unit answers.
 local function RoleFromCell(key)
@@ -456,7 +445,7 @@ function LFGF.RaidRoleFromCell(key)
 end
 
 --- Set the real role of `key` to the role of the cell they sit in. Nothing
---- for a member on the bench or not in the group, an Any cell, a member who
+--- for a member with no cell or not in the group, an Any cell, a member who
 --- already has that role, or while solo (no group). Sent only to the unit
 --- that answers the member's GUID now (LFGF.RaidRosterUnit): nothing when
 --- none does. Asked whether you lead or not: the game refuses what you may

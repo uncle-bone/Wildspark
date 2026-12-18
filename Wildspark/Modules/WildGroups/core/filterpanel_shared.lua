@@ -381,7 +381,38 @@ local function BuildSection(panel, titleText, collapseKey, width)
 	return section
 end
 
---- One role: checkbox, icon, label.
+--- A box's tooltip, for a box whose label does not say all it does: one gold
+--- wrapped line, on the box and on its words alike, to the right of the
+--- words, as the Groups section's class dropdowns show theirs
+--- (MenuUtil.ShowTooltipEx, Blizzard_Menu/MenuUtil.lua:98-106).
+---
+--- UICheckButtonTemplate gives no hover script (CheckButtonTemplates.xml:50-64),
+--- and its words are only a font string, so they get a hover-only frame over
+--- them, `check.TooltipArea`: it takes the mouse's movement and not its
+--- clicks (CooldownViewer.lua:326-328, as LFGF.CreateTooltipIcon), so a click
+--- on the words still does nothing, as on every other box of the tab. A child
+--- of the box, so it hides with the box's section.
+local function AddRoleCheckTooltip(check, text)
+	local area = CreateFrame("Frame", nil, check)
+	area:SetPoint("TOPLEFT", check.Text, "TOPLEFT")
+	area:SetPoint("BOTTOMRIGHT", check.Text, "BOTTOMRIGHT")
+	area:SetMouseMotionEnabled(true)
+	area:SetMouseClickEnabled(false)
+	check.TooltipArea = area
+
+	local function Show()
+		GameTooltip:SetOwner(area, "ANCHOR_RIGHT")
+		GameTooltip_AddNormalLine(GameTooltip, text, true)
+		GameTooltip:Show()
+	end
+	check:SetScript("OnEnter", Show)
+	check:SetScript("OnLeave", GameTooltip_Hide)
+	area:SetScript("OnEnter", Show)
+	area:SetScript("OnLeave", GameTooltip_Hide)
+end
+
+--- One role: checkbox, icon, label, and the tooltip when `role.tooltip` says
+--- one.
 ---
 --- UICheckButtonTemplate (CheckButtonTemplates.xml:50) rather than Blizzard's
 --- own LFGListingRoleButtonTemplate, which looks like the obvious reuse and is
@@ -414,6 +445,10 @@ local function BuildRoleCheck(parent, role, checked)
 	-- anchor point, so this REPLACES that anchor rather than adding to it.
 	check.Text:SetText(role.label)
 	check.Text:SetPoint("LEFT", icon, "RIGHT", ROLE_ICON_TO_LABEL_GAP, 0)
+
+	if role.tooltip then
+		AddRoleCheckTooltip(check, role.tooltip)
+	end
 
 	return check
 end
@@ -456,11 +491,14 @@ local function SizeSection(section, rowCount)
 	SetSectionHeight(section)
 end
 
---- A section whose content is one row of role checkboxes, all checked.
+--- A section whose content is a grid of checkboxes, each ticked or not as
+--- `checkedByDefault` says, unless its cell names a `defaultChecked` of its
+--- own (the Find players section's No bosses defeated box, unticked among
+--- ticked role boxes).
 ---
---- Returns the section and the checks, so the caller names them -- the two
---- sections differ only in their title and their labels, and nothing about
---- building them should know which is which.
+--- Returns the section and the checks, grouped by each cell's `set`, so the
+--- caller names them -- the sections differ only in their title and their
+--- labels, and nothing about building them should know which is which.
 local function BuildRoleCheckSection(panel, title, rows, checkedByDefault, columnWidth, collapseKey)
 	local section = BuildSection(panel, title, collapseKey)
 
@@ -469,7 +507,11 @@ local function BuildRoleCheckSection(panel, title, rows, checkedByDefault, colum
 
 	for rowIndex, row in ipairs(rows) do
 		for column, role in ipairs(row) do
-			local check = BuildRoleCheck(section.Content, role, checkedByDefault)
+			local checked = checkedByDefault
+			if role.defaultChecked ~= nil then
+				checked = role.defaultChecked
+			end
+			local check = BuildRoleCheck(section.Content, role, checked)
 
 			-- A GRID: every box at its own cell, so nothing depends on how long
 			-- its neighbour's label happens to be. That is what keeps "Has

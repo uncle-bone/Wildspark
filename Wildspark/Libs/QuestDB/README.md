@@ -1267,7 +1267,7 @@ merely unhelpful, because the player can see the quest and your addon cannot.
 | Flavour | TOC | Quests (structure / rewards / text) | NPCs / objects | Spawns (placed NPCs / objects) | Drops (quest items / sources) | Zones (areas / dungeons) | Path graph | Source |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Classic Era (Era / Hardcore) | `QuestDB.toc` (11509) | 4,245 / 4,140 / 4,245 (490 KB structure) | 10,384 / 10,744 (1.1 MB with names) | 7,541 / 7,880 (1.27 MB) | 1,746 / 26,665 (270 KB) | 1,212 / 26 (30 KB) | 1,245 nodes, 4,489 links, 877 KB | `cmangos/classic-db` |
-| TBC (Anniversary) | `QuestDB_TBC.toc` (20506) | 6,599 / 6,270 / 6,599 enUS + 8 title locales, 1.60 MB (770 KB structure) | 18,799 / 14,216 (1.8 MB with names) | 12,311 / 11,829 (2.0 MB) | 2,387 / 30,255 (315 KB) | 1,643 / 51 (41 KB) | 1,972 nodes, 7,191 links, 1.32 MB | `cmangos/tbc-db` |
+| TBC (Anniversary) | `QuestDB_TBC.toc` (20506) | 6,599 / 6,270 / 6,599 enUS + 8 title locales, 1.60 MB (770 KB structure) | 18,799 / 14,216 (1.8 MB with names) | 12,312 / 11,829 (2.0 MB) | 2,387 / 30,255 (315 KB) | 1,643 / 51 (41 KB) | 1,972 nodes, 7,191 links, 1.32 MB | `cmangos/tbc-db` |
 | WoW Forever (`camelot`) | `QuestDB_Camelot.toc` (16001) | 4,245 / 4,140 / 4,245 (490 KB structure), plus 1,850 of Forever's own from the client (161 with rewards, 131 with objective places) | 10,384 / 10,744 (1.1 MB with names), plus Forever's own NPCs from an in-game capture | 7,541 / 7,880 (1.27 MB) | 1,746 / 26,665 (270 KB) | 1,404 / 26 | 1,245 nodes, 4,489 links, 877 KB | `cmangos/classic-db` + client 1.60.1.71309 |
 
 ### WoW Forever

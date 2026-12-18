@@ -1,5 +1,5 @@
 -- WildMaps target/focus tracking integration.
--- Adapted and modified from Forever Minimap Target v1.0.1 by Ashtar Senior.
+-- Adapted and modified from Forever Minimap Target v1.0.1 (tracking code unchanged in v1.1.0) by Ashtar Senior.
 -- Modified for WildSpark's per-character settings and WildMaps options on 2026-11-20.
 -- This file is licensed under GPL-3.0-or-later; see ForeverMinimapTarget-LICENSE.txt.
 local _, ns = ...

@@ -1,5 +1,27 @@
 # Changelog
 
+## 3.10.0
+
+- New: when a player you rated 1 star is in your group, whether they join you or you join them, a popup now opens beside the chat line: "<name> has a 1-star rating and is in your group.", with your note on them under it. With several such players, arrows at the bottom page through them, and anyone who joins while it is open is added as the last page. **Send to chat** tells your party (or raid) "WildGroups: I rated <name> 1 star." and your note; **Okay** or Escape closes it, and it won't open again for the same players until you reload the UI or log out (the chat line still shows). It never opens during combat.
+- New: "Warn about 1-star players" in WildGroups's settings, in the Player ratings section, on by default. Untick it, or tick "Don't show this again" in the popup, to stop the popup; the chat line stays.
+- New: "No bosses defeated" in the Filters tab's Find players section too, right of Damage, with the same skull. Tick it and Search hides the solo players whose dungeon or raid listing has already killed a boss. Groups are not affected (they have their own box in Find groups), and your own listing is never hidden. Hover the box or its words to see what it does. It is off by default, saved and reset like the other boxes, and My filters keep it.
+
+## 3.9.0
+
+- Changed: the Player ratings tab now remembers the last 40 players you grouped with, in raids as well as parties (it was the last 5, parties only). Anyone Blizzard's Recent Allies hasn't listed yet shows at the top, ready to rate. A /reload in a raid doesn't push anyone out of that list, and nothing is recorded in battlegrounds.
+- Changed: the chat warning when a player you rated 1 star joins now shows in raids too.
+- New: a dungeon or raid listing whose group has already killed a boss now starts its row in the LFG list with a small skull before the name. The activity and note lines under the name stay where they are. Hover it to see which bosses are dead. It shows for groups and solo players alike, never on your own listing.
+- Changed: the guild and friend icons before a name in the LFG list no longer push the activity and note lines under it to the right: those lines now always start right after the group leader icon.
+- New: "No bosses defeated", a box in the Filters tab's Find groups section, under Has tank, with the same skull. Tick it and Search hides the dungeon and raid groups that have already killed a boss. Solo players and your own group are never hidden. Hover the box or its words to see what it does. It is saved and reset like the other boxes, and My filters keep it.
+
+## 3.8.0
+
+- New: a search box at the top of the activity list in Dungeons, while "Show all level activities" is on. Start typing as soon as the list opens: it shows only the dungeons whose name contains what you type, plus every dungeon you have ticked, in one list. "No results found" means nothing matches. Enter keeps the list open, Escape closes it, and the x clears the box. The box is empty again each time you open the list.
+- Changed: WildGroups remembers Compact mode for each character. After a /reload or a new login the window opens compact or full, as that character left it.
+- Changed: Reset in "Window position and size" (and the settings page's Defaults) now also brings the window out of Compact mode.
+- Changed: the Raid manager's Raid groups grid has no Bench any more. When your raid has more players than the Raid size you picked, the ones who don't fit are counted on a line under the groups, "2 players are not visible due to the raid size."; hover it to see who they are. They stay out until you pick a bigger Raid size, load a template or press Reset raid, even if a place frees up. A player you had put on the bench is left out the same way.
+- New: "Apply groups", a button in the Raid manager's Raid controls, right of Send loot rules. It lights up while anyone in your raid is in another group than the Raid groups grid shows them in; click it and WildGroups moves everyone into their group, one player at a time. Players the grid has no place for go to the groups after the grid's. The grid itself never follows the raid: moving someone in Blizzard's raid window changes nothing on the grid until you press Apply groups. Only the raid leader or an assistant can use it. It is greyed while you, or anyone in the raid, is in combat; hover it to see why.
+
 ## 3.7.0
 
 - Changed: Player class is back to nine checkboxes, in their own section, Find players by class. Players liked them better than the dropdown.

@@ -1,27 +1,32 @@
-# QuestieDB 1.1.11
+# QuestieDB 1.1.15
 
 ### Quest fixes
 
-- [Cata] Fix the quest log row of the talk markers in "The Emerging Threat" and "A Revenant's Vengeance" ([Logonz](https://github.com/Questie/QuestieDB/commit/b95e422e6e2a5562fe0d6a25089155baef18c54f))
-- [Era] Assign Bodley's Components and amulet quests by class ([Logonz](https://github.com/Questie/QuestieDB/commit/2e173e2707102dee7b54b6ef3929e187ec807852))
-- [Forever] Add altar location for "The Curse of the Tides" ([BreakBB](https://github.com/Questie/QuestieDB/commit/4257d355654ef438da2d210d27653ee55ee12852))
-- [Forever] Fix the Tier 0.5 (Dungeon Set 2) quest chain ([Logonz](https://github.com/Questie/QuestieDB/commit/217ea4409373485ad73a74bb2a742178e8351630))
-- [Forever] Use trace data to improve race requirements ([BreakBB](https://github.com/Questie/QuestieDB/commit/a9998a0762c27b2e702ccc30c58344bb79b41a14))
-- [Wrath] Fix the quest log row of the ride markers in "Informing the Queen" and "Preparations for War" ([Logonz](https://github.com/Questie/QuestieDB/commit/6d6076edf37536000f74e6382d8be05116e32bd6))
+- [Forever] Make the Hyjal, Gelkis Village and Greater Friend of the Library quests available to both factions ([babyhuey](https://github.com/Questie/QuestieDB/commit/97b0a94ef6c790b4a290a36a7dc743485890fff7))
+- [Forever] Make the Magram Clan Centaur quests from Orgrul available to Alliance ([babyhuey](https://github.com/Questie/QuestieDB/commit/039f45f1457338d00c32bcf7104b216f3d1e9a5c))
+- [Forever] Update quest XP data ([BreakBB](https://github.com/Questie/QuestieDB/commit/140773d270259625c690a879c48fa99b9c636980))
+- [Forever] fix objectives for "The State of the Mines" ([babyhuey](https://github.com/Questie/QuestieDB/commit/e73084c28f8c9220099510ec9a8e48207b81d8a4))
+- [Forever] show objectives for "Wisdom of the Guardians" ([BreakBB](https://github.com/Questie/QuestieDB/commit/b23d23bc29c35de6221e5051e4354b531a588dbd))
 
 ### Database fixes
 
-- [Era] Show the full patrols of "Ghost Howl", "Defias Drone", "Narillasanz", "Morley Bates" and "Magregan Deepshadow" in one zone ([Logonz](https://github.com/Questie/QuestieDB/commit/6a578b9ee138639abba6c7b9f7b59bf63d81603b))
-- [Forever] Added spawn for Silithyst Mound (object 181597) ([Muehe](https://github.com/Questie/QuestieDB/commit/7bf6f56670ad05e7fc8ce1c8d7793efd2eed70ed))
-- [Forever] Place "The Lost Magic of the Runemasters" in Scarlet Monastery ([BreakBB](https://github.com/Questie/QuestieDB/commit/54d315cd7d166b44677f3b8ef82c86ddc5bad61b))
-- [Forever] Removed wrong trace spawn from Tevan Rol ([Muehe](https://github.com/Questie/QuestieDB/commit/300ee9bedfe8fae8ecec6067beac7e02a32c17f7))
-- [Forever] Show the full patrols of "Ghost Howl", "Defias Drone", "Narillasanz", "Morley Bates" and "Magregan Deepshadow" in one zone ([Logonz](https://github.com/Questie/QuestieDB/commit/bac6db7caf7d41dbe5760e52b72aaa07951a5d87))
-- [TBC] Show the full patrols of "Empoor", "Doomsayer Jurim" and "Feledis" in one zone ([Logonz](https://github.com/Questie/QuestieDB/commit/d6c12cce9bb9c9ba1e653d35f9facb327c132c3d))
-- [Wrath] Show the full patrols of "Empoor" and "Doomsayer Jurim" in one zone ([Logonz](https://github.com/Questie/QuestieDB/commit/7888c7766030a367844eb68774bdf38e6a503002))
+- Add "Quartermaster Zigris" as D1 item source ([BreakBB](https://github.com/Questie/QuestieDB/commit/443bb2f5a85005f60f77696792602de13f56e5b9))
+- Fixed Rexxar's path ([Cabro](https://github.com/Questie/QuestieDB/commit/0a78e76a52d380d0c1a122119b1c122fa25bb46b))
+- Move "Dalaran Crater" quests to "Alterac Mountain" ([BreakBB](https://github.com/Questie/QuestieDB/commit/2883ac215a737c20b7768a269107ec7e4c961834))
+- Remove "Crimson Elite" as D1 belt source ([BreakBB](https://github.com/Questie/QuestieDB/commit/d54746d97663c5d1dd2335c1df674061c249376f))
+- Remove "Scarshield Quartermaster" as D1 belt source ([BreakBB](https://github.com/Questie/QuestieDB/commit/0f86941388fdcc27c5b6023a195364e440418aec))
+- [Forever] Added missing data for Ravasaur Trainers quests ([Cabro](https://github.com/Questie/QuestieDB/commit/36244459d79b3aea59245e11fbd033d9fbb8073c))
+- [Forever] Show all four "Discarded Fishing Toolbox" locations in Loch Modan ([babyhuey](https://github.com/Questie/QuestieDB/commit/6186ce64cdf0fa4722899c6030fab07140ef4705))
+- [Forever] Update quests, NPCs, objects and items data ([BreakBB](https://github.com/Questie/QuestieDB/commit/d9967fec41e71cbb0cdd590406860ca5b4f5d56d))
 
 ### Localization fixes
 
-- [Forever] Add Leyline translations ([Cabro](https://github.com/Questie/QuestieDB/commit/593af72bff4ac9148ace1b80c22a190dd00ac37b))
-- [Forever] Translate Elemental Convergence ([anon1231823](https://github.com/Questie/QuestieDB/commit/58ad8b2389cb24040f7a10cc19f2814c9da2907e))
+- [Forever] Add Blasting Supplies translations (#345) ([anon1231823](https://github.com/Questie/QuestieDB/commit/21655a9199083c14ab9395414550482a4923fc52), [Cheeq](https://github.com/Questie/QuestieDB/commit/21655a9199083c14ab9395414550482a4923fc52))
+- [Forever] Add Dreadmist Peak Pool translations ([anon1231823](https://github.com/Questie/QuestieDB/commit/a9356f48a7fcfcbabfef0b2d086ad44448472e77))
+- [Forever] Add Incense Burner translation ([anon1231823](https://github.com/Questie/QuestieDB/commit/08eb894f822b664637c837c05fbd56ebf9229f95))
+- [Forever] Add Windfury Cone translations ([anon1231823](https://github.com/Questie/QuestieDB/commit/23ac0a6bc29f3eec7cef13e9182f97cf332f0418))
+- [Forever] Correct esMX Windfury Cone translation ([anon1231823](https://github.com/Questie/QuestieDB/commit/921ef37934afd9a9f6de594bb7aa3e139fb8f03f))
+- [Forever] Keep Windfury Cone ID sorted ([anon1231823](https://github.com/Questie/QuestieDB/commit/f6bbadf17626e1d5c0c71b30498e8f7f233d8891))
+- [Forever] Update all translations ([BreakBB](https://github.com/Questie/QuestieDB/commit/b30cb7c3c34aae144abf8446889c14c246825531))
 
-[All changes since v1.1.10](https://github.com/Questie/QuestieDB/compare/v1.1.10..3544060832c89501431f34cad50f08a036cb137c)
+[All changes since v1.1.14](https://github.com/Questie/QuestieDB/compare/v1.1.14..8495a119bb78f3eddcffe5d4557794247396566b)

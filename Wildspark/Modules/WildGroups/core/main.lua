@@ -163,6 +163,7 @@ end
 -- from My filters, per character (core/db.lua),
 -- in the shape core/filterpanel.lua's FilterSnapshot hands the list --
 --   { groupFilters = { field = bool }, playerRoles = { ... },
+--     playerFilters = { noBossesDefeated = bool },
 --     playerClasses = { CLASSFILE = bool }, playerLevels = { min = n, max = n },
 --     playstyles = { Learning = bool, FunRelaxed = bool, ... },
 --     languages = { enUS = bool, ... },
@@ -187,11 +188,11 @@ LFGF.EVENT_FILTERS_FORGOTTEN = "LFGForever.FiltersForgotten"
 -- Compact mode's warning (core/window.lua), which asks the boxes afterwards.
 LFGF.EVENT_FILTERS_APPLIED = "LFGForever.FiltersApplied"
 
--- The sections of on/off values: the three sections of boxes, and the
--- Playstyle, Languages and two group class dropdowns' ticks. Levels are
--- handled on their own.
-local FILTER_BOX_SECTIONS = { "groupFilters", "playerRoles", "playerClasses", "playstyles", "languages",
-	"groupExcludedClasses", "groupRequiredClasses" }
+-- The sections of on/off values: the boxes (the groups', the players' roles,
+-- the players' No bosses defeated, the classes), and the Playstyle, Languages
+-- and two group class dropdowns' ticks. Levels are handled on their own.
+local FILTER_BOX_SECTIONS = { "groupFilters", "playerRoles", "playerFilters", "playerClasses",
+	"playstyles", "languages", "groupExcludedClasses", "groupRequiredClasses" }
 
 --- The four playstyles a listing can carry, read by the Playstyle dropdown
 --- (core/filterpanel_miscellaneous.lua) and the list's filter
@@ -701,10 +702,23 @@ LFGF.EVENT_RAID_PLAN_CHANGED = "LFGForever.RaidPlanChanged"
 -- controls section (core/raidmanager.lua) redraws on it.
 LFGF.EVENT_AUTO_RESPOND_CHANGED = "LFGForever.AutoRespondChanged"
 
+-- Raised by core/raidapplygroups.lua when whether Apply groups can run may
+-- have changed: the raid or the plan changed, combat or a restriction
+-- started or ended, a run started or stopped. The Apply groups button in the
+-- Raid controls section (core/raidmanager.lua) redraws on it.
+LFGF.EVENT_RAID_APPLY_GROUPS_CHANGED = "LFGForever.RaidApplyGroupsChanged"
+
 --- Is "Ask for a note when rating" on? (core/playerratings.lua: a star click
 --- then opens the note popup.) Read on every click, so it needs no event.
 function LFGF.AskForPlayerNote()
 	return LFGF.SavedSetting("askForPlayerNote")
+end
+
+--- Is "Warn about 1-star players" on? (core/onestarwarning.lua: the popup when
+--- a player you rated 1 star is in your group.) Read on every join, so it
+--- needs no event.
+function LFGF.WarnAboutOneStarPlayers()
+	return LFGF.SavedSetting("warnAboutOneStarPlayers")
 end
 
 --- Is "Show all level activities" on? Our own setting, never Blizzard's CVar
@@ -1909,9 +1923,9 @@ end
 --- (rate-a-player.md), the other two redraw their marks and stars in place.
 LFGF.EVENT_PLAYER_RATING_CHANGED = "LFGForever.PlayerRatingChanged"
 
---- Raised by core/recentparty.lua each time its list of the last five party
---- members changes. The Player ratings tab listens, with itself as the owner,
---- and draws its list again while it is shown.
+--- Raised by core/recentparty.lua each time its list of the last forty party
+--- and raid members changes. The Player ratings tab listens, with itself as
+--- the owner, and draws its list again while it is shown.
 LFGF.EVENT_RECENT_PARTY_MEMBERS_CHANGED = "LFGForever.RecentPartyMembersChanged"
 
 -------------------------------------------------------
@@ -2253,6 +2267,21 @@ function LFGF.ChatMessages(text)
 	return pieces
 end
 
+--- The chat to send a message to your own group: "RAID" in a raid, "PARTY" in
+--- a party, nil solo. An answer that cannot be read counts as no. RAID and
+--- PARTY are open to every member, leader or not. Shared by Send loot rules
+--- (core/raidlootrules.lua) and the 1-star warning's Send to chat
+--- (core/onestarwarning.lua).
+function LFGF.GroupChatType()
+	if LFGF.Readable(IsInRaid(), false) == true then
+		return "RAID"
+	end
+	if LFGF.Readable(IsInGroup(), false) == true then
+		return "PARTY"
+	end
+	return nil
+end
+
 -- The restrictions during which the Raid manager sends nothing to chat
 -- (Auto-respond and Send loot rules, core/raidautorespond.lua and
 -- core/raidlootrules.lua). Combat and Map alone are not among them: a whisper's
@@ -2269,6 +2298,29 @@ function LFGF.ChatLockedDown()
 		return true
 	end
 	for _, name in ipairs(CHAT_LOCKING_RESTRICTIONS) do
+		if C_RestrictedActions.IsAddOnRestrictionActive(Enum.AddOnRestrictionType[name]) then
+			return true
+		end
+	end
+	return false
+end
+
+-- The restrictions during which the Raid manager's own game actions wait:
+-- setting a member's real role (core/raidmanager_placement.lua) and moving
+-- players between groups (core/raidapplygroups.lua). A boss fight can leave
+-- combat with the Encounter restriction still on, and whether those calls are
+-- refused then is not in the sources (raid-manager-grid.md, *A role waits
+-- out an encounter too*). Map and Chat do not hold them.
+local RAID_ACTION_LOCKING_RESTRICTIONS = { "Encounter", "ChallengeMode", "PvPMatch" }
+
+--- Whether the Raid manager's own game actions must wait: in combat, or under
+--- the Encounter, ChallengeMode or PvPMatch restriction. Both questions answer
+--- plain booleans.
+function LFGF.RaidActionsLockedDown()
+	if InCombatLockdown() then
+		return true
+	end
+	for _, name in ipairs(RAID_ACTION_LOCKING_RESTRICTIONS) do
 		if C_RestrictedActions.IsAddOnRestrictionActive(Enum.AddOnRestrictionType[name]) then
 			return true
 		end
@@ -2304,6 +2356,15 @@ local ROW_BUTTON_ICON_SIZE = 13
 -- Natively 13x13 in the running client's atlas dump (AtlasInfo.lua:3276), so it
 -- is drawn 1:1 rather than scaled.
 LFGF.INVITE_ICON_ATLAS = "common-button-list-plus"
+
+-- THE BOSSES-DEFEATED SKULL: the Encounter Journal's Heroic mark, 32x32 in
+-- the running client's atlas dump (AtlasInfo.lua:13872), drawn smaller.
+-- Blizzard's Encounter Journal shows it for its Heroic flag
+-- (Blizzard_EncounterJournal.lua:2403). A players-list row whose group has
+-- killed a boss starts with it (core/listpanel.lua), and the Find groups box
+-- that hides those groups shows it (core/filterpanel.lua), so the two read as
+-- one. .claude/rules/bosses-defeated-mark.md
+LFGF.BOSSES_DEFEATED_ATLAS = "icons_16x16_heroic"
 
 -- Acting on a listing or a whisper locks every one of these for two seconds.
 -- Each sends something to another human being, so what is worth pacing is the

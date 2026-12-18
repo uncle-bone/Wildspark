@@ -2,7 +2,7 @@
 ## Title: |cffFF8000Lib: QuestDB|r |cff999999TBC|r
 ## Notes: Standalone offline quest database for the TOG suite: quest rewards (items, choices, money, reputation, spells) without the quest being in your log. Fills the gap Questie leaves.
 ## Author: Pimptasty
-## Version: QuestDB-v0.2.2
+## Version: QuestDB-v0.2.3
 ## Category: Library
 ## X-Curse-Project-ID: 1700352
 ## DefaultState: enabled

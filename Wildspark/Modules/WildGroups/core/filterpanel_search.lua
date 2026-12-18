@@ -419,6 +419,179 @@ local function AddFavoriteStar(row, activityID)
 end
 
 -------------------------------------------------------
+---------- The dungeon search box
+-------------------------------------------------------
+-- A search box at the top of the activity menu, in Dungeons only, while
+-- "Show all level activities" is on: the one list long enough to need it.
+-- Typing lists only the dungeons whose name holds the text, plus every
+-- ticked one, flat. Blizzard's menus have no text box of their own
+-- (CreateSearchEntry is a button row with a magnifying glass,
+-- Mainline/MenuVariants.lua), so the box is ours: one SearchBoxTemplate per
+-- panel, laid over a spacer the menu keeps for it.
+-- .claude/rules/dungeon-search-box.md
+
+local DUNGEON_SEARCH_CATEGORY = 2
+-- The menu's first element, the room the box sits in: the box's 20 and 4
+-- above and below it.
+local SEARCH_SPACER_HEIGHT = 28
+local SEARCH_BOX_HEIGHT = 20
+local SEARCH_BOX_TOP_GAP = 4
+-- The box's left art reaches 5 past its edge: InputBoxVisualTemplate's Left
+-- texture, LEFT x="-5" (InputBoxTemplates.xml), which SearchBoxTemplate
+-- inherits through InputBoxTemplate.
+local SEARCH_BOX_ART_LEFT = 5
+-- The menu's rows are its level + 20 (MenuMixin:SetMenuDescription,
+-- Menu.lua); the box goes above them.
+local SEARCH_BOX_LEVEL_ABOVE_MENU = 30
+local SEARCH_MAX_LETTERS = 40
+
+--- `text` with its letters made lower case: A-Z, the Latin-1 capitals
+--- (U+00C0-U+00DE but the multiplication sign) and the Cyrillic ones
+--- (U+0400-U+042F, and Ukrainian U+0490). Accents are kept, so "e" does not
+--- find "é". UTF-8 bytes: a pattern only ever matches a lead byte and its
+--- continuation, never inside another letter (a continuation byte is
+--- 0x80-0xBF, below every lead byte here). Our own because the client's
+--- CaseAccentInsensitiveParse lowers Latin only, and strips accents.
+local function FoldCase(text)
+	return (text:gsub("[A-Z]", function(letter) return string.char(letter:byte() + 32) end)
+		:gsub("\195([\128-\150\152-\158])", function(byte) return "\195" .. string.char(byte:byte() + 32) end)
+		:gsub("\208([\128-\143])", function(byte) return "\209" .. string.char(byte:byte() + 16) end)
+		:gsub("\208([\144-\159])", function(byte) return "\208" .. string.char(byte:byte() + 32) end)
+		:gsub("\208([\160-\175])", function(byte) return "\209" .. string.char(byte:byte() - 32) end)
+		:gsub("\210\144", "\210\145"))
+end
+
+--- What the box holds, ready to compare: spaces at either end dropped, lower case.
+local function SearchQuery(text)
+	return FoldCase(text:match("^%s*(.-)%s*$"))
+end
+
+--- Whether an activity's short or full name holds `query`, taken as it is
+--- (a plain find: "(" or "%" are letters here). The level range shown after
+--- a name is not part of it. GetActivityInfoTable's names are not secret
+--- (LFGListInfoDocumentation.lua).
+local function ActivityMatches(activityInfo, query)
+	for _, name in ipairs({ activityInfo.shortName, activityInfo.fullName }) do
+		if type(name) == "string" and FoldCase(name):find(query, 1, true) then
+			return true
+		end
+	end
+	return false
+end
+
+--- Hide the box and forget its text and its menu. Run when the menu closes,
+--- and whenever the menu is built without the box.
+local function ReleaseDungeonSearch(panel)
+	local box = panel.DungeonSearchBox
+	box.lfgfMenu = nil
+	panel.dungeonSearchText = ""
+	box:ClearFocus()
+	box:SetText("")
+	box:Hide()
+	box:ClearAllPoints()
+end
+
+--- In Dungeons with every level shown, keep the menu's first place for the
+--- box and learn the frame the menu gets, then answer what to search for
+--- ("" for nothing). Otherwise release the box and answer nil.
+---
+--- The frame comes from the root's acquired callback, run only when a menu
+--- is given a frame (MenuManagerMixin:GenerateMenuInternal, Menu.lua), so a
+--- rebuild of the open menu (GenerateMenu) keeps the frame it has. The menu
+--- never scrolls, so the spacer stays under the box: scrolling is opt-in
+--- (BaseMenuDescriptionMixin:SetScrollMode, Menu.lua) and this menu never
+--- asks for it.
+local function OfferDungeonSearch(panel, rootDescription)
+	if panel.selectedCategoryID ~= DUNGEON_SEARCH_CATEGORY or not LFGF.ShowAllLevelRanges() then
+		ReleaseDungeonSearch(panel)
+		return nil
+	end
+	local box = panel.DungeonSearchBox
+	rootDescription:CreateSpacer(SEARCH_SPACER_HEIGHT)
+	rootDescription:AddMenuAcquiredCallback(function(menu) box.lfgfMenu = menu end)
+	return SearchQuery(panel.dungeonSearchText)
+end
+
+--- Lay the box over the open menu's spacer, with the keyboard; it is empty
+--- and unanchored, as every close leaves it (ReleaseDungeonSearch). Run on
+--- the dropdown's OnMenuOpen, after the menu has its final level and is
+--- shown (DropdownButtonMixin:OnMenuOpened, DropdownButton.lua).
+---
+--- A frame's level and strata are secret when an aspect of it is
+--- (SecretReturnsForAspect), so both are read through the guards; either
+--- unreadable, no box: the menu still lists everything.
+---
+--- A click on the box keeps the menu open: a mouse down closes menus only
+--- when the cursor is outside every menu frame's rect
+--- (MenuManagerMixin:HandleGlobalMouseEvent and ContainsCursor, Menu.lua),
+--- and the box lies inside it.
+local function PlaceDungeonSearch(panel)
+	local box = panel.DungeonSearchBox
+	local menu = box.lfgfMenu
+	if menu == nil then
+		return
+	end
+	local level = LFGF.ReadableNumbers(menu:GetFrameLevel())
+	local strata = LFGF.Readable(menu:GetFrameStrata(), nil)
+	if level == nil or strata == nil then
+		box.lfgfMenu = nil
+		return
+	end
+	-- The activity dropdown names no menu style of its own, so its menu is
+	-- the default one (DropdownButton.lua, CreateDefaultRootMenuDescription;
+	-- Mainline/MenuTemplates.xml, WowStyle1DropdownTemplate).
+	local inset = MenuVariants.GetDefaultMenuMixin():GetInset()
+	local top = -(inset.top + SEARCH_BOX_TOP_GAP)
+	box:SetFrameStrata(strata)
+	box:SetFrameLevel(level + SEARCH_BOX_LEVEL_ABOVE_MENU)
+	box:SetPoint("TOPLEFT", menu, "TOPLEFT", inset.left + SEARCH_BOX_ART_LEFT, top)
+	box:SetPoint("TOPRIGHT", menu, "TOPRIGHT", -inset.right, top)
+	box:Show()
+	box:SetFocus()
+end
+
+--- The panel's search box, hidden until its menu opens. Parented to
+--- UIParent, whose scale the menu takes (menus are parented to WorldFrame
+--- at UIParent's scale, Menu.lua), so it sizes with the menu wherever the
+--- window is. The dropdown is a CallbackRegistryMixin (DropdownButton.lua);
+--- the box is the owner of both callbacks, so each is registered once.
+local function BuildDungeonSearchBox(panel)
+	local box = CreateFrame("EditBox", nil, UIParent, "SearchBoxTemplate")
+	box:SetHeight(SEARCH_BOX_HEIGHT)
+	box:SetMaxLetters(SEARCH_MAX_LETTERS)
+	box.Instructions:SetText(L.SEARCH)
+	box:Hide()
+	panel.DungeonSearchBox = box
+	panel.dungeonSearchText = ""
+
+	local dropdown = panel.ActivityDropdown
+	-- Each change of text rebuilds the open menu in place
+	-- (DropdownButtonMixin:RegisterMenu, DropdownButton.lua: "reinitialized
+	-- without closing"). The template's own OnTextChanged runs first.
+	box:HookScript("OnTextChanged", function(self)
+		if self.lfgfMenu == nil then
+			return
+		end
+		local text = self:GetText()
+		if text == panel.dungeonSearchText then
+			return
+		end
+		panel.dungeonSearchText = text
+		dropdown:GenerateMenu()
+	end)
+	-- The template gives the keyboard back on Escape and on Enter
+	-- (EditBox_ClearFocus, InputBoxTemplates.xml); Escape closes the menu too.
+	box:HookScript("OnEscapePressed", function() dropdown:CloseMenu() end)
+
+	dropdown:RegisterCallback(DropdownButtonMixin.Event.OnMenuOpen, function()
+		PlaceDungeonSearch(panel)
+	end, box)
+	dropdown:RegisterCallback(DropdownButtonMixin.Event.OnMenuClose, function()
+		ReleaseDungeonSearch(panel)
+	end, box)
+end
+
+-------------------------------------------------------
 ---------- The dropdowns
 -------------------------------------------------------
 
@@ -756,7 +929,8 @@ end
 ---
 --- OURS: in Dungeons and Raids each activity row carries the favorite star
 --- (AddFavoriteStar), and the menu lists this character's favorites even
---- outside the player's level (MenuActivities).
+--- outside the player's level (MenuActivities). In Dungeons, while every
+--- level is shown, it starts with the search box (OfferDungeonSearch).
 function LFGF.SetupActivityMenu(panel)
 	panel.ActivityDropdown:SetupMenu(function(dropdown, rootDescription)
 		rootDescription:SetTag("MENU_LFGF_ACTIVITY")
@@ -777,13 +951,46 @@ function LFGF.SetupActivityMenu(panel)
 		-- A tick this menu would not show could never be unticked, so it goes
 		-- first. The menu is built on every open (DropdownButton.lua:117-118).
 		DropUnofferedActivities(panel, activities)
-		if #activities == 0 then
-			return
-		end
 
+		-- Nothing left to list: an open menu is rebuilt empty when the
+		-- server's list empties under it (LFG_LIST_AVAILABILITY_UPDATE, in
+		-- BuildSearchRow), so the box goes too.
 		local organized, infos = OrganizeActivitiesForMenu(activities)
 		local activityGroupIDs = GetKeysArray(organized)
+		if #activityGroupIDs == 0 then
+			ReleaseDungeonSearch(panel)
+			return
+		end
 		LFGUtil_SortActivityGroupIDs(activityGroupIDs)
+
+		local function AddActivity(parentMenu, textFormat, activityID)
+			local text = string.format(textFormat, LFGF.ActivityMenuText(infos[activityID]))
+			local row = parentMenu:CreateCheckbox(text, IsActivitySelected, SelectActivity, activityID)
+			if starred then
+				AddFavoriteStar(row, activityID)
+			end
+		end
+
+		-- Text in the search box: one flat list, in the usual order, of the
+		-- dungeons it finds and every ticked one, which must stay where it
+		-- can be unticked. No group rows: a group's box would tick dungeons
+		-- the list does not show.
+		local query = OfferDungeonSearch(panel, rootDescription)
+		if query and query ~= "" then
+			local listed = false
+			for _, activityGroupID in ipairs(activityGroupIDs) do
+				for _, activityID in ipairs(organized[activityGroupID]) do
+					if ActivityIsSelected(panel, activityID) or ActivityMatches(infos[activityID], query) then
+						AddActivity(rootDescription, "%s", activityID)
+						listed = true
+					end
+				end
+			end
+			if not listed then
+				rootDescription:CreateTitle(L.ACTIVITY_SEARCH_NO_RESULTS)
+			end
+			return
+		end
 
 		for _, activityGroupID in ipairs(activityGroupIDs) do
 			local activityIDs = organized[activityGroupID]
@@ -791,11 +998,7 @@ function LFGF.SetupActivityMenu(panel)
 			if activityGroupID == 0 then
 				-- Free-floating activities, with no group of their own.
 				for _, activityID in ipairs(activityIDs) do
-					local row = rootDescription:CreateCheckbox(LFGF.ActivityMenuText(infos[activityID]),
-						IsActivitySelected, SelectActivity, activityID)
-					if starred then
-						AddFavoriteStar(row, activityID)
-					end
+					AddActivity(rootDescription, "%s", activityID)
 				end
 			else
 				local groupText = C_LFGList.GetActivityGroupInfo(activityGroupID)
@@ -815,11 +1018,7 @@ function LFGF.SetupActivityMenu(panel)
 				end
 
 				for _, activityID in ipairs(activityIDs) do
-					local text = string.format(textIndent, LFGF.ActivityMenuText(infos[activityID]))
-					local row = parentMenu:CreateCheckbox(text, IsActivitySelected, SelectActivity, activityID)
-					if starred then
-						AddFavoriteStar(row, activityID)
-					end
+					AddActivity(parentMenu, textIndent, activityID)
 				end
 			end
 		end
@@ -1227,6 +1426,7 @@ function LFGF.BuildSearchRow(panel)
 	activity:SetDefaultText(L.ACTIVITY_HEADER_DEFAULT)
 	activity:SetPoint("LEFT", category, "RIGHT", CATEGORY_TO_ACTIVITY_GAP, 0)
 	panel.ActivityDropdown = activity
+	BuildDungeonSearchBox(panel)
 
 	panel.SearchButton = BuildSearchButton(panel)
 	panel.SearchButton:SetPoint("LEFT", activity, "RIGHT", ACTIVITY_TO_SEARCH_GAP, 0)

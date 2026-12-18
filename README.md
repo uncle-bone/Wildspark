@@ -1,16 +1,24 @@
 # WildSpark
 
-> **[Download WildSpark 2.4.1 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.4.1/WildSpark-2.4.1.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.4.1))
+> **[Download WildSpark 2.4.2 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.4.2/WildSpark-2.4.2.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.4.2))
 
-**Latest stable release: 2.4.1 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever data, and WildInfo's quest-drop datasets are embedded and load automatically with WildSpark.
+**Latest stable release: 2.4.2 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever data, and WildInfo's quest-drop datasets are embedded and load automatically with WildSpark.
 
-WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, buffs, the WildMaps minimap lens, WildFire camping, group finding, WildInfo respawn estimates and the WildTarget boss box. Version 2.4.1 is a stable release. It adds WildTarget as a module inside WildSpark, with its own settings tab.
+WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, buffs, the WildMaps minimap lens, WildFire camping, group finding, WildInfo respawn estimates and the WildTarget boss box. Version 2.4.2 is a stable release. It updates WildGroups to LFG Forever 3.10.0 and WildInfo to the current QuestDB, QuestieDB, QuestDropRates and Everloot data.
 
 Install the `WildSpark` folder from the ZIP into `Interface/AddOns`. The ZIP is built for WoW Forever 1.60.1. WildTarget is a module inside WildSpark, so there is still one addon folder and one line in the addon list. WildMaps keeps the integrated Minimap Lens based on the authorized Quantum Dungeon Tools lens source. The WildAuctions addon, the dungeon atlas, WildGear and the old WildLayer tools are kept in the `archive` folder of this repository for possible future work.
 
 WildMaps enlarges the current minimap in place and restores its original size, position, shape, tracking and zoom when closed. The separate dungeon atlas has been removed from the active package.
 
 
+
+## What's new in 2.4.2
+
+- Update WildGroups to upstream LFG Forever 3.10.0: 1-star player warning popup and setting, 40-player recent ratings history in raids, "No bosses defeated" filters, dead-boss skull markers, activity search, Apply groups in the Raid manager and other upstream changes. WildSpark keeps its name, menu, no auto-open or close of Blizzard's Group Finder, and excludes Gamepad UI code.
+- Update WildInfo to QuestieDB Forever 1.1.15, LibQuestDB v0.2.3, QuestDropRates v1.4.27 (901 quest items / 1,796 creature rates) and Everloot snapshot 2026-12-18 (5,235 NPC/item rates).
+- Update WildMaps attribution for Quantum Dungeon Tools v0.2.0-beta.1 and Forever Minimap Target v1.1.0; no embedded runtime code changed.
+- Audited the other modules: WildFire Kit 1.12.1 (Camping Kit), WildRolls 1.3.11 (ForeverLootRollMover), WildBuffs caster details 1.0.0 (NewBuffWhoDis), WildDrops question data (Questionable Drops 1.5.0 / QuestDropRates 1.5.3) and WildTarget 1.0.0 already match current upstream sources or have no public upstream update.
+- Package checks passed; live in-game behavior was not tested.
 
 ## What's new in 2.4.1
 

@@ -4,7 +4,7 @@
 ## Category: Group Finder
 ## IconAtlas: friends-icon-tab-quickJoin
 ## Author: Artefius
-## Version: 3.7.0
+## Version: 3.10.0
 ## X-License: GPLv3
 ## X-Category: Chat/Communication
 ## X-Curse-Project-ID: 1707849
@@ -59,8 +59,8 @@
 #   * core/main.lua comes after those two. Five files read what it defines at
 #     file scope: listpanel.lua (Readable, ClassIconAtlas, CreateRowActionButton,
 #     ApplyActionLockTo, INVITE_ICON_ATLAS), filterpanel.lua (MY_FILTERS_MAX,
-#     MY_FILTER_NAME_MAX_LETTERS), window.lua and blizzardtab.lua (TITLE) and
-#     slash.lua (SLASH_COMMAND, TITLE).
+#     MY_FILTER_NAME_MAX_LETTERS, BOSSES_DEFEATED_ATLAS), window.lua and
+#     blizzardtab.lua (TITLE) and slash.lua (SLASH_COMMAND, TITLE).
 #   * core/settings.xml comes after core/settings.lua, whose global mixin
 #     (LFGForeverSettingsMessageRowMixin) its template names.
 #   * core/filterpanel_shared.lua comes before core/filterpanel_miscellaneous.lua,
@@ -78,7 +78,10 @@
 # core/playerrow.lua (the one-line player row) comes before core/whisperlog.lua
 # and core/playerratings.lua (the Player ratings tab), which read its
 # LFGF.PlayerRow at file scope. .claude/rules/player-ratings.md
-# core/recentparty.lua (the last five party members) sits just before
+# core/onestarwarning.lua (the popup when a player you rated 1 star is in your
+# group) sits right before core/recentparty.lua, which opens it on a join; it
+# is read only at call time. .claude/rules/one-star-warning-popup.md
+# core/recentparty.lua (the last forty party and raid members) sits just before
 # core/playerratings.lua, whose tab lists them; it is read only at call time.
 # core/raidroster.lua (who is in your group, for the Raid manager's grid) sits
 # right after it; it is read only at call time. core/raidmanager_cells.lua
@@ -93,6 +96,9 @@
 # core/raidautorespond.lua (the Raid controls Auto-respond, shown as "Raid
 # manager: ON / OFF", no UI) comes right after the record, whose
 # Auto-response it fills in at call time.
+# core/raidapplygroups.lua (the Raid controls Apply groups, which moves the
+# raid's players into the grid's groups, no UI) comes right after it; it
+# reads the plan and main.lua's helpers at call time.
 # core/raidmanager_config.lua (the Raid settings loot rules) and
 # core/raidmanager_grid.lua (the Raid groups grid) come right after
 # core/raidmanager.lua, whose LFGF.RAID_TEMPLATE_PARTS they add to at file scope.
@@ -148,6 +154,7 @@ core\listpanel.lua
 core\playerrow.lua
 core\wholookup.lua
 core\whisperlog.lua
+core\onestarwarning.lua
 core\recentparty.lua
 core\raidroster.lua
 core\raidmanager_cells.lua
@@ -155,6 +162,7 @@ core\raidmanager_placement.lua
 core\raidmanager_text.lua
 core\raidlootrules.lua
 core\raidautorespond.lua
+core\raidapplygroups.lua
 core\playerratings.lua
 core\filterpanel_shared.lua
 core\filterpanel_miscellaneous.lua

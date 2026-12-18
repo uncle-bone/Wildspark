@@ -7,9 +7,9 @@
 -- player's rating by name. Phases 1 and 2 of four: the list and the rating. The
 -- players list and the whisper log mark rated players (Phase 3) through the
 -- shared marks in core/main.lua.
--- On top, the players from WildGroups's own list of the last five party
--- members (core/recentparty.lua) that Blizzard's first ten rows do not have
--- yet: Blizzard's list can take a while to catch up.
+-- On top, the players from WildGroups's own list of the last forty party
+-- and raid members (core/recentparty.lua) that Blizzard's first eighty rows
+-- do not have yet: Blizzard's list can take a while to catch up.
 -- The tab is shown only while the "Player ratings" setting is on;
 -- core/filterpanel.lua owns the tab. .claude/rules/player-ratings.md
 --
@@ -164,12 +164,13 @@ end
 -------------------------------------------------------
 ---------- The last party members, on top
 -------------------------------------------------------
--- THE AUTHOR'S RULE (2026-11-13): Blizzard's first TEN rows, most recent
--- first, are checked; each player of the list of the last five party members
--- they do not have goes on top, the list's newest first. One Blizzard has
--- below its tenth row shows twice, as asked. Matched by LFGF.PlayerKey, the
--- ratings' own key, so a row's stars and its twin's agree.
-local CHECKED_ALLY_ROWS = 10
+-- THE AUTHOR'S RULE (2026-11-13, 2026-12-14): Blizzard's first EIGHTY rows,
+-- twice the list of the last forty party and raid members, most recent first,
+-- are checked; each player of that list they do not have goes on top, the
+-- list's newest first. One Blizzard has below its eightieth row shows twice,
+-- as asked. Matched by LFGF.PlayerKey, the ratings' own key, so a row's stars
+-- and its twin's agree.
+local CHECKED_ALLY_ROWS = 80
 
 --- The name the row shows, by Blizzard's own rule for its rows
 --- (DisplayName, below): the whole name while regional unique names are on,
@@ -207,8 +208,8 @@ local function PartyEntry(member, key)
 	}
 end
 
---- The listed players Blizzard's first ten rows (already sorted) miss, newest
---- first.
+--- The listed players Blizzard's first eighty rows (already sorted) miss,
+--- newest first.
 local function PartyEntries(allies)
 	local listed = {}
 	for index = 1, math.min(CHECKED_ALLY_ROWS, #allies) do
@@ -666,8 +667,8 @@ function LFGF.CreatePlayerRatings(parent)
 	view:SetElementInitializer("Button", FillRow)
 	ScrollUtil.InitScrollBoxListWithScrollBar(scrollBox, scrollBar, view)
 
-	--- Draw the list from what the client holds now, the last party members
-	--- Blizzard's first ten rows miss on top.
+	--- Draw the list from what the client holds now, the last party and raid
+	--- members Blizzard's first eighty rows miss on top.
 	---
 	--- SYSTEM OFF: the RequiresRecentAllies calls answer nothing
 	--- (RecentAlliesDocumentation.lua:332-339), so nothing is read. NOT READY:

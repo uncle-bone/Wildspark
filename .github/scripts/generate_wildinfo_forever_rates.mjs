@@ -14,7 +14,7 @@ if (!sourcePath || !outputPath) {
 
 const lines = fs.readFileSync(sourcePath, "utf8").split(/\r?\n/);
 const buildLine = lines.find((line) => /ForeverDB\.net.*build/i.test(line));
-const build = buildLine?.match(/build\s+(\S+)/i)?.[1] ?? "unknown";
+const build = (buildLine?.match(/build\s+([0-9.]+)/i)?.[1] ?? "unknown").replace(/\.+$/, "");
 const releaseDate = new Date().toISOString().slice(0, 10);
 const start = lines.findIndex((line) => line.startsWith("QDR.StaticItemsByName = {")) + 1;
 if (start === 0) throw new Error("Could not find QDR.StaticItemsByName table");

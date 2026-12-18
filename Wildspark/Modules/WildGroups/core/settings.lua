@@ -508,9 +508,10 @@ end
 -- (GlobalStrings/enUS.lua:18662), the action -- the Report a bug row's shape.
 -- It resets AT ONCE, with no popup, by the author's decision: it is harmless,
 -- and a drag undoes it. LFGF.ResetWindowPosition (core/window.lua) forgets the
--- saved position and size and, if the window exists, gives it the default
--- size and moves it to where it first opens (centred across, top level with
--- Blizzard's Group Finder); it is resolved at CALL time because window.lua
+-- saved position and size and this character's Compact mode and, if the
+-- window exists, ends Compact mode, gives it the default size and moves it
+-- to where it first opens (centred across, top level with Blizzard's Group
+-- Finder); it is resolved at CALL time because window.lua
 -- loads after this file. "Window position" until the window could be resized.
 local RESET_WINDOW_LABEL = L.SETTINGS_RESET_WINDOW_LABEL
 local RESET_WINDOW_TOOLTIP = L.SETTINGS_RESET_WINDOW_TOOLTIP
@@ -559,8 +560,8 @@ local function ResetOnDefaults()
 	-- forgotten, above. Before the new plan below, so it is placed by the
 	-- Auto size, not the one chosen before.
 	LFGF.SaveValue("raidLootRules", nil)
-	-- And a new plan by those cells: everyone placed again, a bench by hand
-	-- forgotten (decision G61). The seats are kept from the load whether or
+	-- And a new plan by those cells: everyone placed again, whatever was
+	-- moved by hand (decision G61). The seats are kept from the load whether or
 	-- not the window was built (core/raidmanager_placement.lua). A built Raid
 	-- manager re-seated them through its cells part when the templates were
 	-- forgotten, above, so only a window not built yet is re-seated here:
@@ -779,6 +780,15 @@ EventUtil.ContinueOnAddOnLoaded(addonName, function()
 	local askForPlayerNote = RegisterSetting(category, "askForPlayerNote",
 		L.SETTINGS_ASK_FOR_PLAYER_NOTE_LABEL)
 	Settings.CreateCheckbox(category, askForPlayerNote, L.SETTINGS_ASK_FOR_PLAYER_NOTE_TOOLTIP)
+
+	-- Warn about 1-star players: one of Blizzard's checkbox rows, ON by
+	-- default, by the author's decisions. The popup reads it on every join
+	-- (core/onestarwarning.lua), and its own "Don't show this again" box
+	-- writes it, so it needs no change event. A plain row for the same reason
+	-- as the one above. .claude/rules/one-star-warning-popup.md
+	local warnAboutOneStarPlayers = RegisterSetting(category, "warnAboutOneStarPlayers",
+		L.SETTINGS_WARN_ABOUT_ONE_STAR_LABEL)
+	Settings.CreateCheckbox(category, warnAboutOneStarPlayers, L.SETTINGS_WARN_ABOUT_ONE_STAR_TOOLTIP)
 
 	-- Reset player ratings and notes, the section's last row: Blizzard's
 	-- button row, FALSE for search tags, as every button row on this page

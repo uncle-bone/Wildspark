@@ -1,3 +1,9 @@
+WildSpark 2.4.2
+- Update WildGroups to upstream LFG Forever 3.10.0: the 1-star player warning popup and setting, a 40-player recent ratings history that includes raids, "No bosses defeated" filters for players and groups, dead-boss skull markers on listings, activity-list search, Apply groups in the Raid manager, and related changes. WildSpark keeps its name, menu, no automatic open or close of Blizzard's Group Finder, and excludes the Gamepad UI code.
+- Update WildInfo to QuestieDB Forever 1.1.15, LibQuestDB v0.2.3, QuestDropRates v1.4.27 data (901 quest items / 1,796 creature rates) and the Everloot snapshot of 2026-12-18 (5,235 NPC/item rates).
+- Update WildMaps upstream attribution to Quantum Dungeon Tools v0.2.0-beta.1 and Forever Minimap Target v1.1.0. No embedded runtime code changed.
+- Audit of the other modules: WildFire Kit (Camping Kit 1.12.1), WildRolls (ForeverLootRollMover 1.3.11), WildBuffs caster details (NewBuffWhoDis 1.0.0), WildDrops question data (Questionable Drops 1.5.0 and QuestDropRates 1.5.3) and WildTarget 1.0.0 already match current upstream releases or have no public upstream update.
+- Package checks passed; live in-game behavior was not tested.
 WildSpark 2.4.1
 - Add the WildTarget module, the Dungeon Tracker boss box, inside WildSpark. It has its own tab in the settings window and no separate addon folder.
 - Use /ws target for the box and its lock, unlock, reset, help and test commands.

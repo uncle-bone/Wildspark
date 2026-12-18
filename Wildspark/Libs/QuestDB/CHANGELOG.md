@@ -1,5 +1,45 @@
 # QuestDB Changelog
 
+## [v0.2.3] (2026-12-08) - Rebuilt from the latest CMaNGOS databases
+
+### Rebuilt from the 2026-12-08 CMaNGOS databases
+
+- ItemDB refreshed both dumps on request (inbox d030595df0fb, its run
+  20261208-104553.544): `classicmangos.sqlite` sha256 fd055b91b70e ->
+  5ec2a59b3f12, `tbcmangos.sqlite` f888b9102b68 -> 4173b390b503. Every
+  builder that reads a dump was rerun for all three versions (zones, quests,
+  rewards, enUS text, TBC's eight title locales, NPCs, spawns, drops, paths,
+  approaches, Forever's NPC capture), runs 20261208-104705 to -125937.
+- **Classic Era and Forever: nothing changed but the fingerprint** in each
+  file's header. The new classic-db changes nothing QuestDB ships.
+- **TBC**, from the new tbc-db:
+  - Quest 1220 is now given by NPC 23951 (was 4947).
+  - Quest 9359 now names 8476 as its prerequisite, and 8476 no longer names
+    9359 (3,386 quests with a prerequisite, was 3,387). Quest 8249 changed
+    one structure field.
+  - NPC 23879's level range is 73 (was 70).
+  - NPC 8298 has a new set of spawn points; NPC 23077 is placed for the
+    first time (1,232 creature templates placed, was 1,231). The approaches
+    follow (115,453 points, was 115,454).
+- **Fixed: v0.2.2 shipped with two failing specs.** I moved the client-build
+  pins and regenerated Coverage for v0.2.2 without updating the exact
+  uncovered-id counts `Tests/data_spec.lua` pins, and released without
+  running the suite. TBC now lists 380 (8 new client quests 99115-99122) and
+  Forever 3,092 (97267); `UNCOVERED_IDS` says so. Found by the full suite
+  run after this rebuild (Lua 415 pass, 2 fail; all 21 Python suites pass).
+  After the fix: Lua 417 pass, 0 fail (run 20261208-142023.679).
+- Forever's NPC capture picked up one more of Forever's own NPCs from the
+  operator's latest play (494, 493 placed).
+- **`Ground.lua`, all three versions, by the whole chain**: `build-ground`,
+  `qdb-terrain-ground write` (9-15 min each, now against the installed
+  clients 1.15.9.71313, 2.5.6.71321 and 1.60.1.71309), then
+  `snap-ground-roads` (runs 20261208-130240 to -134527). My first pass ran
+  `build-ground.py` alone, which writes the file without the terrain check
+  and road snapping the shipped one carries; I restored the shipped Vanilla
+  file and reran it with the whole chain. Result: Vanilla and Forever differ
+  only in their header lines, and TBC's Eastern Kingdoms has one point fewer
+  (16,895 -> 16,894) from the dump's one fewer walk point there.
+
 ## [v0.2.2] (2026-12-08) - More of WoW Forever's own quests, and a check for newer online sources
 
 ### WoW Forever harvest: the operator's questing since v0.2.1 (2026-12-07)

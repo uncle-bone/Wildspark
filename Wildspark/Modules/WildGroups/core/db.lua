@@ -154,6 +154,12 @@ LFGF.SAVED_KEYS = {
 	-- .claude/rules/player-notes.md
 	{ key = "askForPlayerNote", scope = ACCOUNT, variable = "LFGFOREVER_ASK_FOR_PLAYER_NOTE",
 		type = "boolean", default = true },
+	-- WARN ABOUT 1-STAR PLAYERS: the popup when a player you rated 1 star is in
+	-- your group (core/onestarwarning.lua); its "Don't show this again" box
+	-- writes this same key. ON by default, account-wide, by the author's
+	-- decisions. .claude/rules/one-star-warning-popup.md
+	{ key = "warnAboutOneStarPlayers", scope = ACCOUNT, variable = "LFGFOREVER_WARN_ABOUT_ONE_STAR_PLAYERS",
+		type = "boolean", default = true },
 	-- ENABLE RAID MANAGER: the window's fourth tab, where a player plans the
 	-- raid, leader or not (core/raidmanager.lua). ON by default, account-wide, in a
 	-- settings section of its own, by the author's decisions.
@@ -178,8 +184,8 @@ LFGF.SAVED_KEYS = {
 	-- had it account-wide).
 	{ key = "raidLootRules", scope = CHARACTER, type = "table" },
 	-- Where each member sits in this character's plan (core/raidmanager_placement.lua):
-	-- player key -> { slot, bench, guid }. Per character: it is this
-	-- character's own raid.
+	-- player key -> { slot, guid }, slot nil for a member with no cell. Per
+	-- character: it is this character's own raid.
 	{ key = "raidManagerMembers", scope = CHARACTER, type = "table" },
 	-- The size of this character's last Group Finder listing (5, 10, 20 or
 	-- 40), which Raid size's Auto keeps once the listing ends
@@ -227,9 +233,9 @@ LFGF.SAVED_KEYS = {
 	-- .claude/rules/player-notes.md). A removed setting once saved a boolean
 	-- under this name; anything but a table reads as no notes.
 	{ key = "playerNotes", scope = ACCOUNT, type = "table" },
-	-- The last five players who joined your party, newest first, each with
-	-- their name, class, level, GUID, your zone and the time they joined
-	-- (core/recentparty.lua; added in 1.5.0-dev.14,
+	-- The last forty players who joined your party or raid, newest first,
+	-- each with their name, class, level, GUID, your zone and the time they
+	-- joined (core/recentparty.lua; added in 1.5.0-dev.14,
 	-- .claude/rules/player-ratings.md). Per character, by the author's
 	-- decision: Blizzard's Recent Allies are each character's own.
 	{ key = "recentPartyMembers", scope = CHARACTER, type = "table" },
@@ -243,10 +249,15 @@ LFGF.SAVED_KEYS = {
 	{ key = "windowHeight", scope = ACCOUNT, type = "number" },
 	-- The window's size in Compact mode, saved apart from the full window's
 	-- by the author's decision (core/window.lua; .claude/rules/compact-mode.md).
-	-- Compact mode itself is never saved. With nothing saved, Compact mode is
-	-- the full size less the filter column.
+	-- With nothing saved, Compact mode is the full size less the filter column.
 	{ key = "compactWindowWidth", scope = ACCOUNT, type = "number" },
 	{ key = "compactWindowHeight", scope = ACCOUNT, type = "number" },
+	-- Compact mode itself: true while this character left the window compact,
+	-- nil otherwise; anything else reads as the full window. Written on every
+	-- switch and read when the window is built (core/window.lua). PER
+	-- CHARACTER, by the author's decision; Reset window position and size,
+	-- and so Blizzard's Defaults, forget it.
+	{ key = "compactMode", scope = CHARACTER, type = "boolean" },
 
 	-- Where on the minimap's rim the button sits, in degrees counter-clockwise
 	-- from the right (core/minimap.lua). 225 -- bottom left -- is LibDBIcon's

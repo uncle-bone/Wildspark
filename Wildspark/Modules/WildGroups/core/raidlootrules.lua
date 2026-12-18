@@ -134,19 +134,7 @@ end
 -- several messages (SL3, core/raidmanager_text.lua); in a boss fight or while
 -- the game hides chat, nothing sent and a chat line says why (SL4,
 -- LFGF.ChatLockedDown, core/main.lua). Whoever presses it, leader or not:
--- RAID and PARTY are open to every member.
-
---- The group chat to send to: "RAID" in a raid, "PARTY" in a party, nil solo.
---- An answer that cannot be read counts as no.
-local function GroupChat()
-	if LFGF.Readable(IsInRaid(), false) == true then
-		return "RAID"
-	end
-	if LFGF.Readable(IsInGroup(), false) == true then
-		return "PARTY"
-	end
-	return nil
-end
+-- RAID and PARTY are open to every member. The chat is LFGF.GroupChatType.
 
 --- What Send loot rules would do now: the messages (the rules read afresh),
 --- the chat to send them to, and why nothing can be sent, or nil. The reason
@@ -154,7 +142,7 @@ end
 --- tooltip shows it all; nothing is sent or printed.
 function LFGF.RaidLootRulesSendState()
 	local lines = LFGF.RaidLootRulesLines(LFGF.RaidLootRules())
-	local chatType = GroupChat()
+	local chatType = LFGF.GroupChatType()
 	local problem
 	if #lines == 0 then
 		problem = L.RAID_SEND_LOOT_RULES_NOTHING
