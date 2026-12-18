@@ -142,3 +142,33 @@ function module.GetRankingsDataDate()
     local aotc = addonNS.WildInfoAotc
     return aotc ~= nil and aotc.DataDate() or "unknown"
 end
+
+function module.GetWclEnabled()
+    local wcl = addonNS.WildInfoWcl
+    return wcl ~= nil and wcl.Enabled() or false
+end
+
+function module.SetWclEnabled(enabled)
+    local db = settings()
+    if not db then return end
+    db.rankingsWcl = enabled and true or false
+    if core and core.Refresh then core.Refresh() end
+end
+
+function module.GetWclLineShown(key)
+    local wcl = addonNS.WildInfoWcl
+    return wcl ~= nil and wcl.LineShown(key) or false
+end
+
+function module.SetWclLineShown(key, enabled)
+    local db = settings()
+    if not db then return end
+    if type(db.wclShow) ~= "table" then db.wclShow = {} end
+    db.wclShow[key] = enabled and true or false
+    if core and core.Refresh then core.Refresh() end
+end
+
+function module.GetWclDataDate()
+    local wcl = addonNS.WildInfoWcl
+    return wcl ~= nil and wcl.DataDate() or "unknown"
+end

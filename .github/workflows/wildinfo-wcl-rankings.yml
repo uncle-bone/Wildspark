@@ -1,0 +1,62 @@
+name: Refresh WildInfo Warcraft Logs rankings
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 8 * * 2"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wildinfo-wcl-rankings
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Check out WildSpark
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Check for Warcraft Logs credentials
+        id: creds
+        env:
+          WCL_CLIENT_ID: ${{ secrets.WCL_CLIENT_ID }}
+          WCL_CLIENT_SECRET: ${{ secrets.WCL_CLIENT_SECRET }}
+        run: |
+          if [ -z "$WCL_CLIENT_ID" ] || [ -z "$WCL_CLIENT_SECRET" ]; then
+            echo "WCL_CLIENT_ID / WCL_CLIENT_SECRET repository secrets are not set; skipping."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Python
+        if: steps.creds.outputs.ready == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Update US PvE Warcraft Logs data
+        if: steps.creds.outputs.ready == 'true'
+        env:
+          WCL_CLIENT_ID: ${{ secrets.WCL_CLIENT_ID }}
+          WCL_CLIENT_SECRET: ${{ secrets.WCL_CLIENT_SECRET }}
+        run: python .github/scripts/update_wildinfo_wcl.py --fresh --wait
+
+      - name: Commit refreshed data
+        if: steps.creds.outputs.ready == 'true'
+        run: |
+          if git diff --quiet -- Wildspark/Modules/WildDrops/Rankings/WclData_US.lua; then
+            echo "No ranking changes."
+            exit 0
+          fi
+          git config user.name "WildSpark updater"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add Wildspark/Modules/WildDrops/Rankings/WclData_US.lua
+          git commit -m "Refresh WildInfo Warcraft Logs US PvE rankings"
+          git push

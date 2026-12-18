@@ -24,6 +24,7 @@ ns.defaults = {
     respawnEnabled = true, -- show locally observed NPC respawn estimates when available
     rankings = true, -- show player ranking lines on player tooltips
     rankingsAotc = true, -- include the embedded aotc.gg Forever rankings
+    rankingsWcl = true, -- include the embedded Warcraft Logs US PvE Forever rankings
 }
 
 -- ns.db is the saved settings table, available from ADDON_LOADED on.
@@ -499,6 +500,7 @@ eventFrame:SetScript("OnEvent", function(self, event, ...)
             if ns.db[key] == nil then ns.db[key] = value end
         end
         if type(ns.db.aotcShow) ~= "table" then ns.db.aotcShow = {} end
+        if type(ns.db.wclShow) ~= "table" then ns.db.wclShow = {} end
         self:UnregisterEvent("ADDON_LOADED")
     elseif event == "PLAYER_LOGIN" then
         OnPlayerLogin()

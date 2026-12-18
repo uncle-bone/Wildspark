@@ -1,3 +1,9 @@
+WildSpark 2.6.0
+- Add Warcraft Logs US PvE Forever player rankings to WildInfo player tooltips: Best Avg % per raid, per-spec Best Avg %, and per-boss parse percentages with world, class and spec ranks while holding Shift.
+- Add Warcraft Logs source and line toggles to the WildInfo Rankings card and embed the US PvE Warcraft Logs Forever snapshot.
+- Add `.github/scripts/update_wildinfo_wcl.py` to refresh the Warcraft Logs data from the public v2 API. It scans only US PvE (Normal) players, uses `WCL_CLIENT_ID` / `WCL_CLIENT_SECRET`, and resumes across hourly API point limits.
+- All Star Points are not included because Warcraft Logs exposes them only through per-character database queries, not bulk leaderboard data.
+- Package checks passed; live in-game behavior was not tested.
 WildSpark 2.5.0
 - Integrate aotc.gg WoW Forever player rankings into WildInfo player tooltips: Gear Score, Honorable Kills, BG K/D, First to 60 and Onyxia's Lair / Barrow Deeps / Hyjal Summit clear rankings, with optional live inspect refresh for GS and HKs. Hold Shift for detailed percentages.
 - Add a WildInfo Rankings card in the WildInfo settings tab with master, source, per-line and per-raid display toggles, plus the embedded data snapshot date.

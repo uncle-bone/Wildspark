@@ -1085,7 +1085,7 @@ local function CreateMenu()
 		rankNote:SetJustifyH("LEFT")
 		rankNote:SetWordWrap(true)
 		local function SetRankNote()
-			rankNote:SetText(L.WILDINFO_RANKINGS_NOTE:format(info.GetRankingsDataDate()))
+			rankNote:SetText(L.WILDINFO_RANKINGS_NOTE:format(info.GetRankingsDataDate(), info.GetWclDataDate()))
 		end
 		captions[#captions + 1] = SetRankNote
 		SetRankNote()
@@ -1116,6 +1116,13 @@ local function CreateMenu()
 					function(value) info.SetAotcLineShown(key, value) end, true)
 			end
 		end
+		AddCheckbox(column, "WILDINFO_RANKINGS_WCL", info.GetWclEnabled, info.SetWclEnabled)
+		AddCheckbox(column, "WILDINFO_WCL_BESTAVG", function() return info.GetWclLineShown("bestavg") end,
+			function(value) info.SetWclLineShown("bestavg", value) end)
+		AddCheckbox(column, "WILDINFO_WCL_SPECS", function() return info.GetWclLineShown("specs") end,
+			function(value) info.SetWclLineShown("specs", value) end)
+		AddCheckbox(column, "WILDINFO_WCL_BOSSES", function() return info.GetWclLineShown("bosses") end,
+			function(value) info.SetWclLineShown("bosses", value) end)
 	end
 
 	page = pages.lootrolls

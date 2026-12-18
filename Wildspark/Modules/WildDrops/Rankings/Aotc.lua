@@ -114,6 +114,9 @@ local function fullName(unit)
   return joined(UnitName(unit))
 end
 
+Aotc.FullName = fullName
+R.FullName = fullName
+
 -- Saved options ---------------------------------------------------------------
 
 function Aotc.RankingsEnabled()
@@ -371,7 +374,8 @@ local function setupModifierRedraw()
     if type(key) ~= "string" or not key:find("SHIFT", 1, true) then
       return
     end
-    if not Aotc.AnyShown() then
+    local wcl = addonNS.WildInfoWcl
+    if not Aotc.AnyShown() and not (wcl and wcl.AnyShown()) then
       return
     end
     if not (GameTooltip and GameTooltip.IsShown and GameTooltip:IsShown()) then

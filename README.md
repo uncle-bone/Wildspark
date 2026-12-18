@@ -1,16 +1,24 @@
 # WildSpark
 
-> **[Download WildSpark 2.5.0 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.5.0/WildSpark-2.5.0.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.5.0))
+> **[Download WildSpark 2.6.0 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.6.0/WildSpark-2.6.0.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.6.0))
 
-**Latest stable release: 2.5.0 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever data, WildInfo's quest-drop datasets and WildInfo's aotc.gg ranking packages for US, EU, KR and TW are embedded and load automatically with WildSpark.
+**Latest stable release: 2.6.0 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever data, WildInfo's quest-drop datasets, WildInfo's aotc.gg ranking packages for US, EU, KR and TW and WildInfo's Warcraft Logs US PvE Forever rankings are embedded and load automatically with WildSpark.
 
-WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, player ranking tooltips, buffs, the WildMaps minimap lens, WildFire camping, group finding, WildInfo respawn estimates and the WildTarget boss box. Version 2.5.0 adds aotc.gg Forever player rankings to WildInfo player tooltips with full per-line display toggles and weekly data refresh instructions. It keeps the 2.4.2 updates: WildGroups LFG Forever 3.10.0 and WildInfo's QuestDB, QuestieDB, QuestDropRates and Everloot data.
+WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, player ranking tooltips, buffs, the WildMaps minimap lens, WildFire camping, group finding, WildInfo respawn estimates and the WildTarget boss box. Version 2.6.0 adds Warcraft Logs US PvE Forever rankings to WildInfo player tooltips: Best Avg %, per-spec Best Avg %, boss parse percentages and world/class/spec ranks on Shift. It keeps the 2.5.0 aotc.gg rankings and all earlier updates.
 
 Install the `WildSpark` folder from the ZIP into `Interface/AddOns`. The ZIP is built for WoW Forever 1.60.1. WildTarget is a module inside WildSpark, so there is still one addon folder and one line in the addon list. WildMaps keeps the integrated Minimap Lens based on the authorized Quantum Dungeon Tools lens source. The WildAuctions addon, the dungeon atlas, WildGear and the old WildLayer tools are kept in the `archive` folder of this repository for possible future work.
 
 WildMaps enlarges the current minimap in place and restores its original size, position, shape, tracking and zoom when closed. The separate dungeon atlas has been removed from the active package.
 
 
+
+## What's new in 2.6.0
+
+- WildInfo now shows Warcraft Logs US PvE Forever rankings in level 60 player tooltips: Best Avg % for each raid, per-spec Best Avg %, and, while holding Shift, each boss parse percentage with world, class and spec ranks.
+- Adds Warcraft Logs source and line toggles to the WildInfo Rankings card. The embedded WARCRAFT LOGS US PVE data covers Onyxia's Lair, Hyjal Summit and Barrow Deeps.
+- The Warcraft Logs updater is `.github/scripts/update_wildinfo_wcl.py`. It uses the public Warcraft Logs v2 API, needs your own `WCL_CLIENT_ID` and `WCL_CLIENT_SECRET`, scans only US PvE (Normal) players and caches progress across hourly API point limits.
+- All Star Points are not included: Warcraft Logs exposes them only through per-character database-point queries, not through bulk leaderboard data.
+- Package checks passed; live in-game behavior was not tested.
 
 ## What's new in 2.5.0
 
@@ -303,3 +311,5 @@ WildSpark retains license and attribution files for its embedded components in t
 WildBuffs caster details adapt NewBuffWhoDis v1.0.0 by DairyManilow with permission under the MIT License; its copyright and license notice are included in `Wildspark/Modules/WildBuffs/CasterInfo-LICENSE.txt`.
 
 WildInfo's player ranking code and embedded US/EU/KR/TW data are adapted from the aotc.gg addon 1.1.0-20261218 (https://www.aotc.gg/forever). See `Wildspark/Modules/WildDrops/NOTICE.md` and `Wildspark/Modules/WildDrops/Rankings/`. Archon Tooltip is not embedded because its current package only contains retail Midnight data and no WoW Forever support.
+
+WildInfo's Warcraft Logs Forever rankings (`Rankings/WclData_US.lua`) come from the public Warcraft Logs v2 API and cover US PvE (Normal) players only. The refresh script `.github/scripts/update_wildinfo_wcl.py` reads your own `WCL_CLIENT_ID` and `WCL_CLIENT_SECRET` from the environment or a two-line credentials file; no credentials are embedded in the addon.
