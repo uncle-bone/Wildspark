@@ -140,6 +140,9 @@ local function avg(values)
 end
 
 local function rankText(rank, hex)
+  if type(rank) ~= "number" or rank <= 0 then
+    return nil
+  end
   return Text.colored(hex, Text.HASH .. Text.grouped(rank))
 end
 
@@ -250,14 +253,23 @@ local function buildLines(player, data, info)
     if Wcl.LineShown("bosses") and detailed then
       for _, row in ipairs(group.rows) do
         local hex = Text.percentileColor(row.parse)
-        local right = rankText(row.worldRank, hex) .. Text.colored("9d9d9d", " World  ")
-          .. rankText(row.classRank, hex) .. " " .. Text.colored(classColor or "ffffff", className or "Class")
-          .. Text.colored("9d9d9d", "  ") .. rankText(row.specRank, hex) .. " "
-          .. Text.colored(classColor or "ffffff", specLabel(row.spec))
+        local parts = {}
+        local worldRank = rankText(row.worldRank, hex)
+        if worldRank then
+          parts[#parts + 1] = worldRank .. Text.colored("9d9d9d", " World")
+        end
+        local classRank = rankText(row.classRank, hex)
+        if classRank then
+          parts[#parts + 1] = classRank .. " " .. Text.colored(classColor or "ffffff", className or "Class")
+        end
+        local specRank = rankText(row.specRank, hex)
+        if specRank then
+          parts[#parts + 1] = specRank .. " " .. Text.colored(classColor or "ffffff", specLabel(row.spec))
+        end
         lines[#lines + 1] = {
           left = "  " .. Text.colored("ffffff", row.name) .. " "
             .. Text.colored(hex, string.format("%.0f%%", row.parse)),
-          right = right,
+          right = #parts > 0 and table.concat(parts, Text.colored("9d9d9d", "  ")) or nil,
           leftColor = "ffffff",
           rightColor = "ffffff",
         }

@@ -1,3 +1,7 @@
+WildSpark 2.7.2
+- Fix Warcraft Logs lines missing from some players' WildInfo tooltips. The snapshot only held the global top 2,000 players per boss, so lower-ranked US PvE characters were absent even with public logs. Add Bearries Bone's public Warcraft Logs parses to the snapshot.
+- Shift boss details now show the parse percentage cleanly when world, class and spec rank data is not available.
+- Package checks passed; live in-game behavior was not tested.
 WildSpark 2.7.1
 - Fix WildInfo ranking lines and GearScore player tooltip lines missing on other players. Forever returns a secret unit token from GameTooltip:GetUnit() for units outside your party, so the addon now resolves the hovered unit from the tooltip GUID and readable mouseover/target/focus tokens. This also fixes Shift detail redraws, inspect updates and target lines for those players.
 - Add GearScore tooltip state and last errors to /ws diag.
