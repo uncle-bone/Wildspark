@@ -1,16 +1,24 @@
 # WildSpark
 
-> **[Download WildSpark 2.7.2 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.7.2/WildSpark-2.7.2.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.7.2))
+> **[Download WildSpark 2.8.0 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.8.0/WildSpark-2.8.0.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.8.0))
 
-**Latest stable release: 2.7.2 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever data, WildInfo's quest-drop and respawn datasets, WildInfo's embedded GearScoreForever 1.6.0 module, WildInfo's aotc.gg ranking packages for US, EU, KR and TW and WildInfo's Warcraft Logs US PvE Forever rankings are embedded and load automatically with WildSpark.
+**Latest stable release: 2.8.0 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever data, WildInfo's quest-drop and respawn datasets, WildInfo's embedded GearScoreForever 1.6.0 module, WildInfo's aotc.gg ranking packages for US, EU, KR and TW and WildInfo's Warcraft Logs US PvE Forever rankings are embedded and load automatically with WildSpark.
 
-WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, player ranking tooltips, buffs, the WildMaps minimap lens, WildFire camping, group finding, WildInfo respawn estimates and the WildTarget boss box. Version 2.7.2 adds Warcraft Logs lines for lower-ranked US PvE characters whose public logs are outside the Warcraft Logs top-2,000 leaderboard snapshot. It keeps the 2.7.1 tooltip unit fix, the embedded GearScoreForever 1.6.0 module and all earlier features. It keeps Warcraft Logs and aotc.gg rankings for Honorable Kills, BG K/D, First to 60, raid clears and parses, plus all earlier updates.
+WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, player ranking tooltips, buffs, WildFire camping, group finding, WildInfo respawn estimates and the WildTarget boss box with minimap target and focus tracking. Version 2.8.0 moves minimap Target and Focus tracking into WildTarget and removes the WildMaps module, fixes WildTarget boss-kill saves, and refreshes WildInfo drop rates from ForeverDB build 1.60.1.71542 (QuestDropRates v1.4.30) and the Warcraft Logs snapshot. It keeps the embedded GearScoreForever 1.6.0 module, Warcraft Logs and aotc.gg rankings for Honorable Kills, BG K/D, First to 60, raid clears and parses, and all earlier features.
 
-Install the `WildSpark` folder from the ZIP into `Interface/AddOns`. The ZIP is built for WoW Forever 1.60.1. WildTarget is a module inside WildSpark, so there is still one addon folder and one line in the addon list. WildMaps keeps the integrated Minimap Lens based on the authorized Quantum Dungeon Tools lens source. The WildAuctions addon, the dungeon atlas, WildGear and the old WildLayer tools are kept in the `archive` folder of this repository for possible future work.
-
-WildMaps enlarges the current minimap in place and restores its original size, position, shape, tracking and zoom when closed. The separate dungeon atlas has been removed from the active package.
+Install the `WildSpark` folder from the ZIP into `Interface/AddOns`. The ZIP is built for WoW Forever 1.60.1. WildTarget is a module inside WildSpark, so there is still one addon folder and one line in the addon list. It includes minimap target and focus tracking adapted from Forever Minimap Target. The WildMaps module is no longer in the active addon; its source and the minimap lens stay in the `archive` folder. The WildAuctions addon, the old dungeon atlas, WildGear and the old WildLayer tools are also kept in the `archive` folder of this repository for possible future work.
 
 
+
+## What's new in 2.8.0
+
+- Move minimap Target and Focus tracking from WildMaps into WildTarget. The Target and Focus checkboxes are now in the WildTarget settings tab, and existing per-character choices migrate automatically from `wildMapsTracking` to `wildTargetTracking`.
+- Remove the WildMaps module from the active addon. The old `archive/WildMaps` copy stays unchanged. Forever Minimap Target's attribution and license now ship with WildTarget.
+- Fix WildTarget boss-kill progress. Kills save for each character and dungeon and return after reload or dungeon re-entry. Seeing a saved-dead boss alive again clears that dungeon's saved kills. Test mode never saves progress.
+- Refresh WildInfo data from ForeverDB build 1.60.1.71542: QuestDropRates v1.4.30 rates (724 quest items / 1,341 creature rates, Dec 20, 2026). The CMaNGOS Classic respawn reference stays at 7,167 NPC records, and the bundled Everloot crowd-rate snapshot stays at 2026-12-18 (5,235 public NPC/item rates).
+- Refresh the Warcraft Logs US PvE Forever rankings snapshot to 2026-12-19 and add `.github/scripts/wcl_manual_us.json` support to the updater for US PvE characters outside the top-2,000 leaderboard pages.
+- The Everloot crowd-rate builder now retries rate-limited requests with backoff.
+- Package checks passed; live in-game behavior was not tested.
 
 ## What's new in 2.7.2
 
@@ -331,6 +339,8 @@ Download the ZIP, extract it, and place the included `WildSpark` folder in the F
 WildSpark retains license and attribution files for its embedded components in their respective folders. The original Camping Kit artwork is excluded; WildFire uses replacement artwork with its own license notice. WildInfo (formerly WildDrops) is included and modified with permission from the Questionable Drops author. Its data combines QuestieDB Forever, QuestDropRates, QuestDB, Wowhead, and existing WildSpark rows. GearScoreForever 1.6.0 by Daeler (GearScore (Forever)) is embedded as a WildInfo submodule; its options are in the WildInfo tab and its settings are in `WildDropsDB.gearScore`. Respawn estimates use local and peer-shared observations first, then a clearly labeled Classic respawn reference table for ordinary NPCs and rares. Reference times are not verified for WoW Forever.
 
 WildBuffs caster details adapt NewBuffWhoDis v1.0.0 by DairyManilow with permission under the MIT License; its copyright and license notice are included in `Wildspark/Modules/WildBuffs/CasterInfo-LICENSE.txt`.
+
+WildTarget's minimap target and focus tracking adapts Forever Minimap Target v1.0.1 by Ashtar Senior under GPL-3.0-or-later; its attribution and license are included in `Wildspark/Modules/WildTarget/ForeverMinimapTarget-ATTRIBUTION.md` and `Wildspark/Modules/WildTarget/ForeverMinimapTarget-LICENSE.txt`.
 
 WildInfo's player ranking code and embedded US/EU/KR/TW data are adapted from the aotc.gg addon 1.1.0-20261218 (https://www.aotc.gg/forever). See `Wildspark/Modules/WildDrops/NOTICE.md` and `Wildspark/Modules/WildDrops/Rankings/`. Archon Tooltip is not embedded because its current package only contains retail Midnight data and no WoW Forever support.
 

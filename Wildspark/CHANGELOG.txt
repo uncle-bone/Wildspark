@@ -1,3 +1,9 @@
+WildSpark 2.8.0
+- Move minimap Target and Focus tracking from WildMaps into WildTarget. The Target and Focus checkboxes are now in the WildTarget settings tab, and existing per-character choices migrate automatically from wildMapsTracking to wildTargetTracking.
+- Remove the WildMaps module from the active addon. The old archive/WildMaps copy stays unchanged. Forever Minimap Target attribution and license now ship with WildTarget.
+- Fix WildTarget boss-kill progress: saves for each character and dungeon, restores after reload or dungeon re-entry, clears saved kills when a saved-dead boss is seen alive, and never saves in test mode.
+- Refresh WildInfo data from ForeverDB build 1.60.1.71542: QuestDropRates v1.4.30 rates (724 quest items / 1,341 creature rates, Dec 20, 2026). Refresh the Warcraft Logs US PvE snapshot to 2026-12-19 and add manual US PvE character support to its updater.
+- Package checks passed; live in-game behavior was not tested.
 WildSpark 2.7.2
 - Fix Warcraft Logs lines missing from some players' WildInfo tooltips. The snapshot only held the global top 2,000 players per boss, so lower-ranked US PvE characters were absent even with public logs. Add Bearries Bone's public Warcraft Logs parses to the snapshot.
 - Shift boss details now show the parse percentage cleanly when world, class and spec rank data is not available.

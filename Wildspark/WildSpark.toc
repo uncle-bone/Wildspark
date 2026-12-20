@@ -2,21 +2,19 @@
 ## OptionalDeps: Questie, Blizzard_UnitFrame
 ## Title: WildSpark
 ## Author: Uncle Bone
-## Notes: Glow for ore, herbs, quest objects and chests, herbs and veins on the minimap, plus WildMaps, WildInfo drop and respawn tooltips, WildBuffs, WildFire camping, WildGroups, WildRolls and a self-check page (/ws diag).
-## Notes-frFR: Fait briller filons, plantes, objets de quête et coffres, montre plantes et filons sur la minimap, et ajoute WildMaps, les infobulles de butin et de réapparition WildInfo, WildBuffs, le camping WildFire, WildGroups, WildRolls et une page d'auto-contrôle (/ws diag).
-## Notes-deDE: Lässt Erzadern, Kräuter, Questobjekte und Truhen leuchten, zeigt Kräuter und Erze auf der Minikarte, und bringt WildMaps, WildInfo-Tooltips für Beute und Respawn, WildBuffs, WildFire-Camping, WildGroups, WildRolls und eine Selbsttest-Seite (/ws diag) mit.
-## Notes-esES: Hace brillar filones, hierbas, objetos de misión y cofres, muestra hierbas y filones en el minimapa, y añade WildMaps, los tooltips de botín y reaparición de WildInfo, WildBuffs, el campamento WildFire, WildGroups, WildRolls y una página de autodiagnóstico (/ws diag).
-## Notes-esMX: Hace brillar filones, hierbas, objetos de misión y cofres, muestra hierbas y filones en el minimapa, y añade WildMaps, los tooltips de botín y reaparición de WildInfo, WildBuffs, el campamento WildFire, WildGroups, WildRolls y una página de autodiagnóstico (/ws diag).
-## Notes-ruRU: Подсвечивает руду, травы, предметы заданий и сундуки, показывает травы и руду на миникарте и добавляет WildMaps, подсказки WildInfo о добыче и возрождении, WildBuffs, лагеря WildFire, WildGroups, WildRolls и страницу самопроверки (/ws diag).
-## Version: 2.7.2
+## Notes: Glow for ore, herbs, quest objects and chests, herbs and veins on the minimap, plus WildInfo drop and respawn tooltips, WildBuffs, WildFire camping, WildGroups, WildRolls and a self-check page (/ws diag).
+## Notes-frFR: Fait briller filons, plantes, objets de quête et coffres, montre plantes et filons sur la minimap, et ajoute les infobulles de butin et de réapparition WildInfo, WildBuffs, le camping WildFire, WildGroups, WildRolls et une page d'auto-contrôle (/ws diag).
+## Notes-deDE: Lässt Erzadern, Kräuter, Questobjekte und Truhen leuchten, zeigt Kräuter und Erze auf der Minikarte, und bringt WildInfo-Tooltips für Beute und Respawn, WildBuffs, WildFire-Camping, WildGroups, WildRolls und eine Selbsttest-Seite (/ws diag) mit.
+## Notes-esES: Hace brillar filones, hierbas, objetos de misión y cofres, muestra hierbas y filones en el minimapa, y añade los tooltips de botín y reaparición de WildInfo, WildBuffs, el campamento WildFire, WildGroups, WildRolls y una página de autodiagnóstico (/ws diag).
+## Notes-esMX: Hace brillar filones, hierbas, objetos de misión y cofres, muestra hierbas y filones en el minimapa, y añade los tooltips de botín y reaparición de WildInfo, WildBuffs, el campamento WildFire, WildGroups, WildRolls y una página de autodiagnóstico (/ws diag).
+## Notes-ruRU: Подсвечивает руду, травы, предметы заданий и сундуки, показывает травы и руду на миникарте и добавляет подсказки WildInfo о добыче и возрождении, WildBuffs, лагеря WildFire, WildGroups, WildRolls и страницу самопроверки (/ws diag).
+## Version: 2.8.0
 ## X-WildInfo-GearScore-Version: 1.6.0
 ## X-WildInfo-Aotc-Version: 1.1.0-20261218
 ## X-WildInfo-Wcl-Version: 1.0.0
 ## X-WildTarget-Version: 1.0.0
 ## X-WildFireKit-Version: 1.12.1
 ## X-WildRolls-Version: 1.3.11
-## X-WildMaps-Version: 0.2.0
-## X-WildMaps-Display-Name: WildMaps
 ## IconTexture: Interface\AddOns\WildSpark\Media\icon.tga
 ## X-WildGroups-Version: 3.10.0
 ## AddonCompartmentFunc: Wildspark_WildGroups_OnAddonCompartmentClick
@@ -58,11 +56,11 @@ WildFireKitEmbedded\CampSearch.lua
 Nodes.lua
 NodeScan.lua
 Skin.lua
-Modules\WildMaps\TargetTracking.lua
 Modules\WildTarget\Bootstrap.lua
 Modules\WildTarget\Data.lua
 Modules\WildTarget\Core.lua
 Modules\WildTarget\UI.lua
+Modules\WildTarget\TargetTracking.lua
 Menu.lua
 Diag.lua
 Preview.lua

@@ -51,7 +51,7 @@ local WILDTARGET_ICON = "INV_Misc_Head_Dragon_01"
 local NODES_HEIGHT = 320      -- hauteur des deux panneaux de la page de la minimap
 
 -- Titre de chaque page sous la barre de titre ; celle des objets compose le sien (LookTitle)
-local PAGE_TITLES = { nodes = "NODES_PAGE", wildmaps = "WILDMAPS_TAB", settings = "SETTINGS", buffs = "BUFFS_TAB", camping = "CAMPING_TAB", groups = "WILDGROUPS_TAB", info = "WILDINFO_TAB", target = "WILDTARGET_TAB", lootrolls = "WILDLOOTROLLS_TAB" }
+local PAGE_TITLES = { nodes = "NODES_PAGE", settings = "SETTINGS", buffs = "BUFFS_TAB", camping = "CAMPING_TAB", groups = "WILDGROUPS_TAB", info = "WILDINFO_TAB", target = "WILDTARGET_TAB", lootrolls = "WILDLOOTROLLS_TAB" }
 
 -- Choix d'un réglage : { valeur, nom du texte } ; ou { valeur, nil, libellé } quand le libellé
 -- ne se traduit pas
@@ -754,8 +754,7 @@ local function CreateMenu()
 	end
 
 	-- Les onglets du bord droit : un par page. Celle de la minimap n'existe qu'avec NodeScan.lua,
-	-- qu'une mise à jour faite pendant que le jeu tourne n'a pas encore chargé. WildMaps stays
-	-- visible even if one of its files failed to initialize, so that failure is discoverable.
+	-- qu'une mise à jour faite pendant que le jeu tourne n'a pas encore chargé.
 	local list = { { "look", Skin.PORTRAIT, "HEADER_OBJECTS" } }
 	if ns.UpdateNodes then list[#list + 1] = { "nodes", ICONS .. NODES_ICON, "NODES_PAGE" } end
 	list[#list + 1] = { "settings", ICONS .. SETTINGS_ICON, "SETTINGS" }
@@ -808,107 +807,6 @@ local function CreateMenu()
 	end
 
 	local page, column
-	-- WildMaps: Quantum Dungeon Tools' Minimap Lens integrated as a WildSpark module.
-	page = pages.wildmaps
-	if page and ns.WildMaps and ns.WildMapsUI and ns.WildMapsTriggers then
-		column = NewCard(page, 0, 0, page:GetWidth(), 500, "WILDMAPS_TAB")
-		local note = column.parent:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-		note:SetPoint("TOPLEFT", column.x, column.y)
-		note:SetWidth(column.width)
-		note:SetJustifyH("LEFT")
-		note:SetWordWrap(true)
-		Caption(note, "WILDMAPS_NOTE")
-		column.y = column.y - note:GetStringHeight() - 12
-
-		local function lensDB() return ns.db.wildMaps end
-		local toggleLens
-		local function refreshModuleButton()
-			if not toggleLens then return end
-			SetLabel(toggleLens, ns.WildMapsUI:IsOn() and L.WILDMAPS_CLOSE or L.WILDMAPS_OPEN)
-			toggleLens:SetEnabled(ns.WildMaps.isOn(lensDB()))
-		end
-		AddCheckbox(column, "WILDMAPS_ENABLED", function() return ns.WildMaps.isOn(lensDB()) end, function(on)
-			ns.WildMapsUI:SetModuleOn(on)
-			ns.WildMapsTriggers:Refresh()
-			refreshModuleButton()
-		end)
-		toggleLens = AddButton(column.parent, "WILDMAPS_OPEN", function()
-			ns.WildMapsTriggers:Toggle("tab")
-			refreshModuleButton()
-		end, 200)
-		toggleLens:SetPoint("TOPLEFT", column.x, column.y)
-		column.y = column.y - 34
-
-		refreshers[#refreshers + 1] = refreshModuleButton
-		ns.WildMapsUI:OnChange(refreshModuleButton)
-
-		local function LensSlider(key, label, spec)
-			local row = CreateFrame("Frame", nil, column.parent)
-			row:SetSize(column.width, 40)
-			row:SetPoint("TOPLEFT", column.x, column.y)
-			column.y = column.y - 46
-			local title = row:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-			title:SetPoint("TOPLEFT", 0, -3)
-			Caption(title, label)
-			local value = row:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-			value:SetPoint("TOPRIGHT", 0, -3)
-			local slider = CreateFrame("Frame", nil, row, "MinimalSliderWithSteppersTemplate")
-			slider:SetSize(column.width, 20)
-			slider:SetPoint("BOTTOMLEFT", 0, 0)
-			local function read() return math.floor(ns.WildMaps.get(lensDB(), key) * 100 + 0.5) end
-			local function formatValue(n) return label == "WILDMAPS_SIZE" and (n .. "%") or (n .. "%") end
-			slider:Init(read(), math.floor(spec.min * 100 + 0.5), math.floor(spec.max * 100 + 0.5), math.floor(spec.step * 100 + 0.5))
-			slider:RegisterCallback(MinimalSliderWithSteppersMixin.Event.OnValueChanged, function(_, n)
-				n = math.floor(n + 0.5)
-				value:SetText(formatValue(n))
-				if refreshing or n == read() then return end
-				if key == "size" then ns.WildMapsUI:SetSize(n / 100) else ns.WildMapsUI:SetOpacity(n / 100) end
-			end, row)
-			SetTooltip(row, label)
-			refreshers[#refreshers + 1] = function()
-				local n = read()
-				slider:SetValue(n)
-				value:SetText(formatValue(n))
-			end
-		end
-		LensSlider("size", "WILDMAPS_SIZE", ns.WildMaps.SIZE)
-		LensSlider("opacity", "WILDMAPS_OPACITY", ns.WildMaps.OPACITY)
-
-		AddCheckbox(column, "WILDMAPS_LOCKED", function() return ns.WildMaps.get(lensDB(), "locked") end, function(on)
-			lensDB().locked = on
-			ns.WildMapsUI:RefreshDrag()
-		end)
-		AddCheckbox(column, "WILDMAPS_HOVER_ONLY", function() return ns.WildMaps.get(lensDB(), "hoverOnly") end, function(on)
-			lensDB().hoverOnly = on
-			ns.WildMapsTriggers:Refresh()
-		end)
-		AddCheckbox(column, "WILDMAPS_HIDE_GATHERING", function() return ns.WildMaps.get(lensDB(), "hideGathering") end, function(on)
-			lensDB().hideGathering = on
-			ns.WildMapsUI:RefreshGathering()
-		end)
-		AddCheckbox(column, "WILDMAPS_TRACK_TARGET", function() return ns.WildMapsTracking and ns.WildMapsTracking:IsEnabled("Target") end, function(on)
-			if ns.WildMapsTracking then ns.WildMapsTracking:SetEnabled("Target", on) end
-		end)
-		AddCheckbox(column, "WILDMAPS_TRACK_FOCUS", function() return ns.WildMapsTracking and ns.WildMapsTracking:IsEnabled("Focus") end, function(on)
-			if ns.WildMapsTracking then ns.WildMapsTracking:SetEnabled("Focus", on) end
-		end)
-		local resetLens = AddButton(column.parent, "WILDMAPS_RESET_POSITIONS", function()
-			ns.WildMapsUI:SetPosition(nil)
-			lensDB().buttonPos = nil
-			ns.WildMapsTriggers:Replace()
-		end, 200)
-		resetLens:SetPoint("BOTTOMLEFT", column.x, 12)
-	elseif page then
-		-- Only when the WildMaps page exists: the lens is retired and its tab removed.
-		column = NewCard(page, 0, 0, page:GetWidth(), 130, "WILDMAPS_TAB")
-		local unavailable = column.parent:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-		unavailable:SetPoint("TOPLEFT", column.x, column.y)
-		unavailable:SetWidth(column.width)
-		unavailable:SetJustifyH("LEFT")
-		unavailable:SetWordWrap(true)
-		unavailable:SetText("WildMaps did not initialize. Check for addon errors and make sure the WildSpark package is fully updated.")
-	end
-
 
 	-- Page des objets. À gauche leur liste : tous, puis chaque catégorie.
 	page = pages.look
@@ -1231,6 +1129,17 @@ local function CreateMenu()
 		commands:SetJustifyH("LEFT")
 		commands:SetWordWrap(true)
 		Caption(commands, "WILDTARGET_COMMANDS")
+		column.y = column.y - 14
+		local trackingTitle = column.parent:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+		trackingTitle:SetPoint("TOPLEFT", column.x, column.y)
+		Caption(trackingTitle, "WILDTARGET_MINIMAP_TRACKING")
+		column.y = column.y - 24
+		AddCheckbox(column, "WILDTARGET_TRACK_TARGET", function() return target.Tracking and target.Tracking:IsEnabled("Target") end, function(on)
+			if target.Tracking then target.Tracking:SetEnabled("Target", on) end
+		end)
+		AddCheckbox(column, "WILDTARGET_TRACK_FOCUS", function() return target.Tracking and target.Tracking:IsEnabled("Focus") end, function(on)
+			if target.Tracking then target.Tracking:SetEnabled("Focus", on) end
+		end)
 	end
 
 	-- Page de la minimap : à gauche les icônes des filons et des plantes ; à droite l'alternance des
@@ -1296,18 +1205,6 @@ local function CreateMenu()
 	AddOption(column, "HIDE_INSTANCE", "hideInInstance")
 	AddOption(column, "HIDE_LOCKED", "hideLocked")
 		AddOption(column, "HIDE_UNTRAINED", "hideUntrained")
-
-	-- The WildMaps lens is retired, but TargetTracking.lua still loads and owns these two
-	-- Blizzard minimap tracking filters, so the options stay here on the Settings page.
-	if ns.WildMapsTracking then
-		column = NewCard(page, 0, -upper - GAP - 190 - GAP, half, height - upper - GAP - 190 - GAP, "HEADER_MINIMAP_TRACKING")
-		AddCheckbox(column, "WILDMAPS_TRACK_TARGET", function() return ns.WildMapsTracking:IsEnabled("Target") end, function(on)
-			ns.WildMapsTracking:SetEnabled("Target", on)
-		end)
-		AddCheckbox(column, "WILDMAPS_TRACK_FOCUS", function() return ns.WildMapsTracking:IsEnabled("Focus") end, function(on)
-			ns.WildMapsTracking:SetEnabled("Focus", on)
-		end)
-	end
 
 	column = NewCard(page, half + GAP, -upper - GAP, half, height - upper - GAP, "HEADER_SILHOUETTE")
 	local zoneScale = AddSlider(column, "ZONE_SIZE", "bodyScale", "FORMAT_PERCENT")

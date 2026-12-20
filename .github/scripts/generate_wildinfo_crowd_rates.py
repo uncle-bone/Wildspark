@@ -47,10 +47,23 @@ def main(destination):
     data_marker = None
     rates = {}
     while total is None or offset < total:
-        try:
-            page = fetch(offset)
-        except (HTTPError, URLError, TimeoutError) as error:
-            raise SystemExit(f"Could not retrieve Everloot data: {error}") from error
+        for attempt in range(6):
+            try:
+                page = fetch(offset)
+                break
+            except HTTPError as error:
+                if error.code == 429 or error.code >= 500:
+                    retry_after = error.headers.get("Retry-After") if error.headers else None
+                    wait = float(retry_after) if retry_after and retry_after.isdigit() else 5 * (attempt + 1)
+                    time.sleep(min(wait, 60))
+                    continue
+                raise SystemExit(f"Could not retrieve Everloot data: {error}") from error
+            except (URLError, TimeoutError) as error:
+                time.sleep(5 * (attempt + 1))
+                if attempt == 5:
+                    raise SystemExit(f"Could not retrieve Everloot data: {error}") from error
+        else:
+            raise SystemExit("Could not retrieve Everloot data: rate limit retries exhausted")
         if page.get("unreachable"):
             raise SystemExit("Everloot reports that its drop data is unreachable")
         marker = page.get("dataAsOf")
@@ -87,7 +100,7 @@ def main(destination):
 
         offset += int(page.get("limit", PAGE_SIZE))
         if offset < total:
-            time.sleep(0.3)
+            time.sleep(0.6)
 
     count = sum(len(items) for items in rates.values())
     output = Path(destination)

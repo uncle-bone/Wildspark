@@ -1,0 +1,25 @@
+{
+  "comment": "US PvE (Normal) characters outside the Warcraft Logs top-2000 per-boss leaderboard pages. Parses come from their public Warcraft Logs profile pages. Ranks of 0 are hidden in tooltips.",
+  "players": {
+    "bearries bone": {
+      "name": "Bearries Bone",
+      "class": 11,
+      "rows": [
+        {"encounter": 3337, "parse": 16.89, "spec": "Feral"},
+        {"encounter": 3338, "parse": 25.54, "spec": "Feral"},
+        {"encounter": 3339, "parse": 7.2, "spec": "Feral"},
+        {"encounter": 3340, "parse": 22.92, "spec": "Feral"},
+        {"encounter": 3344, "parse": 7.35, "spec": "Feral"},
+        {"encounter": 3345, "parse": 8.39, "spec": "Feral"},
+        {"encounter": 3483, "parse": 30.7, "spec": "Feral"},
+        {"encounter": 3484, "parse": 87.81, "spec": "Feral"},
+        {"encounter": 3485, "parse": 59.65, "spec": "Feral"},
+        {"encounter": 3486, "parse": 17.94, "spec": "Feral"},
+        {"encounter": 3487, "parse": 53.55, "spec": "Feral"},
+        {"encounter": 3489, "parse": 38.51, "spec": "Feral"},
+        {"encounter": 3491, "parse": 44.74, "spec": "Feral"},
+        {"encounter": 251084, "parse": 50.47, "spec": "Feral"}
+      ]
+    }
+  }
+}

@@ -16,32 +16,6 @@ L.FORMAT_PERCENT = "%d%%"
 L.FORMAT_RANGE = "%d yd"
 L.CONFIRM = "Confirm?"       -- sur un bouton qui attend un second geste
 
-L.WILDMAPS_TAB = "WildMaps"
-L.WILDMAPS_NOTE = "WildMaps adds a movable minimap lens for the zone you are in. It enlarges the live minimap and keeps the original minimap behavior intact when closed."
-L.WILDMAPS_ENABLED = "Enable WildMaps"
-L.WILDMAPS_ENABLED_TIP = "Show the WildMaps magnifier and allow the minimap lens to open."
-L.WILDMAPS_OPEN = "Open minimap lens"
-L.WILDMAPS_OPEN_TIP = "Enlarge the minimap for the current zone."
-L.WILDMAPS_CLOSE = "Close minimap lens"
-L.WILDMAPS_CLOSE_TIP = "Restore the minimap to its previous size, position, shape and zoom."
-L.WILDMAPS_SIZE = "Lens size"
-L.WILDMAPS_SIZE_TIP = "Size of the enlarged minimap, as a percentage of its original size."
-L.WILDMAPS_OPACITY = "Lens opacity"
-L.WILDMAPS_OPACITY_TIP = "Opacity of the enlarged minimap."
-L.WILDMAPS_LOCKED = "Lock lens position"
-L.WILDMAPS_LOCKED_TIP = "Prevent dragging the enlarged minimap."
-L.WILDMAPS_HOVER_ONLY = "Show magnifier only on hover"
-L.WILDMAPS_HOVER_ONLY_TIP = "Show the magnifier button only while the pointer is over the minimap."
-L.WILDMAPS_HIDE_GATHERING = "Hide herb and ore tracking while open"
-L.WILDMAPS_HIDE_GATHERING_TIP = "Temporarily turn off Find Herbs and Find Minerals while the lens is open, then restore your previous tracking."
-L.HEADER_MINIMAP_TRACKING = "Minimap tracking"
-L.WILDMAPS_TRACK_TARGET = "Track current target on the minimap"
-L.WILDMAPS_TRACK_TARGET_TIP = "Enable Blizzard's Target tracking filter so your current target appears on the minimap and WildMaps lens."
-L.WILDMAPS_TRACK_FOCUS = "Track focus on the minimap"
-L.WILDMAPS_TRACK_FOCUS_TIP = "Enable Blizzard's Focus tracking filter so your focus appears on the minimap and WildMaps lens."
-L.WILDMAPS_RESET_POSITIONS = "Reset map and magnifier positions"
-L.WILDMAPS_RESET_POSITIONS_TIP = "Move the enlarged minimap and the magnifier button back to their default positions."
-
 -- Mots de commande propres � cette langue -> nom anglais de la commande. Les noms anglais
 -- r�pondent partout ; les accents sont facultatifs.
 L.COMMANDS = {}
@@ -533,7 +507,7 @@ L.WILDLOOTROLLS_INSTRUCTION = "Use Edit Mode to move the loot-roll previews and 
 
 
 L.WILDTARGET_TAB = "WildTarget"
-L.WILDTARGET_NOTE = "Shows every boss of the dungeon or raid you are in. Left-click a boss to target it. Normal bosses also open the raid mark bar; rare and optional bosses get a skull. Kills reset when you leave."
+L.WILDTARGET_NOTE = "Shows every boss of the dungeon or raid you are in. Left-click a boss to target it. Normal bosses also open the raid mark bar; rare and optional bosses get a skull. Kills are saved per character and stay after a reload or when you leave and re-enter the same dungeon."
 L.WILDTARGET_LOCKED = "Lock box position"
 L.WILDTARGET_LOCKED_TIP = "Stop dragging the WildTarget box. Unlock it here or with /ws target unlock."
 L.WILDTARGET_RESET = "Reset position"
@@ -545,6 +519,11 @@ L.WILDTARGET_TEST_DEAD_TIP = "Switch every boss of the test dungeon between dead
 L.WILDTARGET_TEST_OFF = "Stop test"
 L.WILDTARGET_TEST_OFF_TIP = "Stop showing the test dungeon."
 L.WILDTARGET_COMMANDS = "Commands: /ws target (show or hide), /ws target lock, unlock, reset, help, test, test <dungeon>, test dead, test off."
+L.WILDTARGET_MINIMAP_TRACKING = "Minimap tracking"
+L.WILDTARGET_TRACK_TARGET = "Track current target on the minimap"
+L.WILDTARGET_TRACK_TARGET_TIP = "Enable Blizzard's Target tracking filter so your current target appears on the minimap."
+L.WILDTARGET_TRACK_FOCUS = "Track focus on the minimap"
+L.WILDTARGET_TRACK_FOCUS_TIP = "Enable Blizzard's Focus tracking filter so your focus appears on the minimap."
 
 -- Recherche dans le menu (Menu.lua)
 L.SEARCH = "Search settings"

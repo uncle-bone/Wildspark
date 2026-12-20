@@ -36,6 +36,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "Wildspark" / "Modules" / "WildDrops" / "Rankings" / "WclData_US.lua"
+MANUAL = ROOT / ".github" / "scripts" / "wcl_manual_us.json"
 TOKEN_URL = "https://www.warcraftlogs.com/oauth/token"
 API_URL = "https://www.warcraftlogs.com/api/v2/client"
 
@@ -480,6 +481,62 @@ def build_dataset(
     return spec_list, list(players.values())
 
 
+def apply_manual(path: Path, spec_list: list[str], players: list[dict]) -> int:
+    """Merge extra US PvE characters not present in the leaderboard pages."""
+    if not path.is_file():
+        return 0
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return 0
+    class_ids = set(CLASS_IDS.values())
+    by_key = {p["name"].lower(): p for p in players}
+    merged_count = 0
+    for key, item in (raw.get("players") or {}).items():
+        if not isinstance(item, dict):
+            continue
+        name = item.get("name") or key
+        class_id = item.get("class")
+        if not isinstance(name, str) or not name.strip() or class_id not in class_ids:
+            continue
+        name = name.strip()
+        rows = []
+        for row in item.get("rows") or []:
+            if not isinstance(row, dict):
+                continue
+            eid = row.get("encounter")
+            spec_name = row.get("spec")
+            if not isinstance(eid, int) or not isinstance(spec_name, str) or not spec_name:
+                continue
+            if spec_name not in spec_list:
+                spec_list.append(spec_name)
+            rows.append(
+                (
+                    eid,
+                    float(row.get("parse", -1.0)),
+                    int(row.get("worldRank", 0)),
+                    int(row.get("classRank", 0)),
+                    int(row.get("specRank", 0)),
+                    int(row.get("total", 0)),
+                    spec_name,
+                )
+            )
+        if not rows:
+            continue
+        player = by_key.get(name.lower())
+        if player is None:
+            player = {"name": name, "class": class_id, "rows": []}
+            players.append(player)
+            by_key[name.lower()] = player
+        merged = {r[0]: r for r in player["rows"]}
+        for r in rows:
+            merged[r[0]] = r
+        player["rows"] = sorted(merged.values(), key=lambda r: r[0])
+        merged_count += 1
+    spec_list.sort()
+    return merged_count
+
+
 def write_lua(path: Path, spec_list: list[str], players: list[dict], updated_at: str) -> None:
     spec_index = {name: i + 1 for i, name in enumerate(spec_list)}
     lines = [
@@ -527,6 +584,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cache", type=Path, default=Path(tempfile.gettempdir()) / "wildspark-wcl-cache")
     parser.add_argument("--out", type=Path, default=OUT)
+    parser.add_argument("--manual", type=Path, default=MANUAL)
     parser.add_argument("--credentials-file", type=Path)
     parser.add_argument("--client-id", default="")
     parser.add_argument("--client-secret", default="")
@@ -569,6 +627,7 @@ def main() -> int:
             return 2
 
     spec_list, players = build_dataset(rankings, totals)
+    manual_count = apply_manual(args.manual, spec_list, players)
     updated_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     write_lua(args.out, spec_list, players, updated_at)
     pve_rows = sum(len(p["rows"]) for p in players)
@@ -577,6 +636,7 @@ def main() -> int:
     log(
         f"Wrote {args.out}: {len(players)} US PvE players, {pve_rows} boss rows, "
         f"{size_mb:.2f} MB, snapshot {updated_at}"
+        + (f", {manual_count} manual players" if manual_count else "")
         + (f", {missing_parse} rows without parse totals" if missing_parse else "")
     )
     return 0

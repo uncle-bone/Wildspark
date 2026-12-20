@@ -67,6 +67,73 @@ local function normalise(s)
   return lower(s):gsub("^the ", ""):gsub("[^%a%d]", "")
 end
 
+local function plain(v)
+  if issecretvalue and issecretvalue(v) then return nil end
+  return v
+end
+
+-- Saved boss kills ---------------------------------------------------------------
+-- Kills stay in saved variables for this character, so the box keeps them after
+-- a reload or after leaving and entering the same dungeon visit again.
+local function playerKey()
+  local name = UnitName and plain(UnitName("player")) or nil
+  local realm = GetRealmName and plain(GetRealmName()) or nil
+  if type(name) ~= "string" or name == "" then return "player" end
+  if type(realm) == "string" and realm ~= "" then return name .. "-" .. realm end
+  return name
+end
+
+local function savedProgress(create)
+  local d = db()
+  if type(d.progress) ~= "table" then
+    if not create then return nil end
+    d.progress = {}
+  end
+  local key = playerKey()
+  local mine = d.progress[key]
+  if type(mine) ~= "table" then
+    if not create then return nil end
+    mine = {}
+    d.progress[key] = mine
+  end
+  return mine
+end
+
+local function loadProgress()
+  local mine = savedProgress(false)
+  local out = {}
+  if type(mine) ~= "table" then return out end
+  for dkey, kills in pairs(mine) do
+    if type(dkey) == "string" and type(kills) == "table" then
+      local copy = {}
+      for name, dead in pairs(kills) do
+        if type(name) == "string" and dead then copy[name] = true end
+      end
+      if next(copy) then out[dkey] = copy end
+    end
+  end
+  return out
+end
+
+local function persistKill(dungeonKey, bossName, dead)
+  if state.test or type(dungeonKey) ~= "string" or type(bossName) ~= "string" then return end
+  local mine = savedProgress(true)
+  local kills = mine[dungeonKey]
+  if dead then
+    if type(kills) ~= "table" then kills = {}; mine[dungeonKey] = kills end
+    kills[bossName] = true
+  elseif type(kills) == "table" then
+    kills[bossName] = nil
+    if next(kills) == nil then mine[dungeonKey] = nil end
+  end
+end
+
+local function clearSavedDungeon(dungeonKey)
+  if state.test or type(dungeonKey) ~= "string" then return end
+  local mine = savedProgress(false)
+  if type(mine) == "table" then mine[dungeonKey] = nil end
+end
+
 DT.byKey = {}       -- dungeon key -> dungeon
 DT.bossByNpc = {}   -- npc ID -> array of { d = dungeon, b = boss }
 DT.bossByName = {}  -- lower boss name or alias -> array of { d = dungeon, b = boss }
@@ -314,6 +381,7 @@ local function bossKilled(dungeon, boss)
   if not kills then kills = {}; state.kills[dungeon.key] = kills end
   local fresh = not kills[boss.name]
   kills[boss.name] = true
+  if fresh then persistKill(dungeon.key, boss.name, true) end
 
   if state.active ~= dungeon then
     if not isCandidate(dungeon) then return end
@@ -334,7 +402,14 @@ local function clearDead(dungeon, boss)
   if not (dungeon and boss) then return end
   local kills = state.kills[dungeon.key]
   if kills and kills[boss.name] then
-    kills[boss.name] = nil
+    if state.test then
+      kills[boss.name] = nil
+    else
+      -- A boss marked dead is alive again, so the dungeon has reset or this is
+      -- a new run. Drop all saved kills for this dungeon.
+      state.kills[dungeon.key] = nil
+      clearSavedDungeon(dungeon.key)
+    end
     if dungeon == state.active and DT.UI then DT.UI.Refresh() end
   end
 end
@@ -405,10 +480,6 @@ function DT.CycleWing(step)
 end
 
 -- unit and event helpers ---------------------------------------------------------
-local function plain(v)
-  if issecretvalue and issecretvalue(v) then return nil end
-  return v
-end
 
 -- Creature-0-server-map-zoneUID-npcID-spawnUID
 local function npcFromGuid(guid)
@@ -521,7 +592,7 @@ check = function()
   if state.visitKey ~= visitKey then
     state.visitKey = visitKey
     state.instID = instanceID
-    state.kills, state.wingScore, state.wingSeen = {}, {}, {}
+    state.kills, state.wingScore, state.wingSeen = loadProgress(), {}, {}
     state.manual, state.pendingWing, state.closed = nil, nil, false
     state.active = nil
     registerInner(true)
