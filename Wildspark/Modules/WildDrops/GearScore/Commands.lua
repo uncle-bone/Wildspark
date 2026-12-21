@@ -8,17 +8,21 @@ local L = NS.L
 local OPTIONS = {
   item     = { key = "showItemTooltip", label = "GearScore in item tooltips" },
   itemilvl = { key = "showItemLevelTooltip", label = "Item level in item tooltips" },
+  diff     = { key = "showItemDelta",   label = "GearScore gain in item tooltips" },
   player   = { key = "showUnitTooltip", label = "GearScore in player tooltips" },
   ilvl     = { key = "showItemLevel",   label = "Average item level" },
   spec     = { key = "showTalentTooltip", label = "Talent spec in player tooltips" },
   tot      = { key = "showTargetTooltip", label = "Target of players in their tooltips" },
   auto     = { key = "autoInspect",     label = "Auto-inspect on mouseover" },
+  nearby   = { key = "inspectNearby",   label = "Inspect nearby players" },
   sheet    = { key = "showPaperDoll",   label = "GearScore on character sheet" },
   inspect  = { key = "showInspect",     label = "GearScore on inspect window" },
   enchants = { key = "showEnchants",    label = "Enchants next to equipment slots" },
   talentbutton = { key = "showTalentButton", label = "Talents button on inspect window" },
+  lfg      = { key = "showGroupFinder", label = "GearScore in the group finder" },
+  share    = { key = "shareScore",      label = "Share your GearScore" },
 }
-local OPTION_ORDER = { "item", "itemilvl", "player", "ilvl", "spec", "tot", "auto", "sheet", "inspect", "enchants", "talentbutton" }
+local OPTION_ORDER = { "item", "diff", "itemilvl", "player", "ilvl", "spec", "tot", "auto", "sheet", "inspect", "enchants", "talentbutton", "nearby", "lfg", "share" }
 NS.OPTIONS, NS.OPTION_ORDER = OPTIONS, OPTION_ORDER
 NS.OPTION_KEYS = OPTION_ORDER
 -- Former French command names, kept as aliases.
@@ -42,6 +46,7 @@ local function Help()
   print(L["  /gs  - your GearScore"])
   print(L["  /gs target  - inspect and show your target's GearScore"])
   print(L["  /gs group (party, raid)  - known GearScores of party / raid members"])
+  print(L["  /gs announce  - send the group's GearScores to the group chat"])
   print(L["  /gs talents  - talents of your target (yours without a target)"])
   print(L["  /gs config  - open the options window"])
   print(L["  /gs options  - show option states"])
@@ -61,7 +66,7 @@ local function PrintGroup()
     local unit = prefix .. i
     local guid = NS.GUID(unit)
     if guid and guid ~= NS.GUID("player") then
-      local entry = NS.cache[guid]
+      local entry = NS.GetKnown(guid)
       if entry then rows[#rows + 1] = entry else unknown = unknown + 1 end
     end
   end
@@ -73,10 +78,52 @@ local function PrintGroup()
   end
 end
 
+-- Envoie le classement du groupe dans son canal de discussion.
+local ANNOUNCE_GAP = 15
+local lastAnnounce = -ANNOUNCE_GAP
+function NS.AnnounceGroup()
+  local channel = NS.GroupChannel()
+  if not channel then NS.Print(L["You are not in a group."]) return end
+  if GetTime() - lastAnnounce < ANNOUNCE_GAP then return end
+
+  local units, rows, total = NS.GroupUnits(), {}, 0
+  local me = NS.GUID("player")
+  for _, unit in ipairs(units) do
+    local guid = NS.GUID(unit)
+    local entry = guid and (guid == me and NS.GetPlayerEntry() or NS.GetKnown(guid))
+    if entry and entry.score > 0 then
+      rows[#rows + 1] = { name = NS.FullName(unit) or entry.name or "?", score = entry.score }
+      total = total + entry.score
+    end
+  end
+  if #rows == 0 then return end
+  lastAnnounce = GetTime()
+  table.sort(rows, function(a, b) return a.score > b.score end)
+
+  local messages = { L["GearScore: group average %d (%d/%d players known)"]
+    :format(math.floor(total / #rows + 0.5), #rows, #units) }
+  local line = ""
+  for i, row in ipairs(rows) do
+    local part = ("%d. %s %d"):format(i, row.name, row.score)
+    if line ~= "" and #line + #part > 200 then
+      messages[#messages + 1] = line
+      line = ""
+    end
+    line = line == "" and part or line .. "  -  " .. part
+  end
+  messages[#messages + 1] = line
+
+  local send = C_ChatInfo and C_ChatInfo.SendChatMessage or SendChatMessage
+  for i, text in ipairs(messages) do
+    C_Timer.After((i - 1) * 0.3, function() pcall(send, text, channel) end)
+  end
+end
+
 local function RefreshDisplays()
   if NS.UpdatePaperDoll then NS.UpdatePaperDoll() end
   if NS.UpdateInspect then NS.UpdateInspect() end
   if NS.UpdateEnchants then NS.UpdateEnchants() end
+  if NS.RefreshGroupFinder then NS.RefreshGroupFinder() end
   if NS.UpdateTalentButton then NS.UpdateTalentButton() end
   if NS.UpdateOptionsPanel then NS.UpdateOptionsPanel() end
 end
@@ -101,7 +148,7 @@ SlashCmdList.GEARSCOREFOREVER = function(msg)
     elseif UnitIsUnit("target", "player") then
       NS.PrintEntry(NS.GetPlayerEntry())
     elseif not NS.RequestInspect("target", true, true) then
-      local entry = NS.cache[NS.GUID("target") or ""]
+      local entry = NS.GetKnown(NS.GUID("target"))
       if entry then
         NS.PrintEntry(entry)
       else
@@ -112,6 +159,8 @@ SlashCmdList.GEARSCOREFOREVER = function(msg)
     NS.ShowTalents("target")
   elseif cmd == "group" or cmd == "party" or cmd == "raid" then
     PrintGroup()
+  elseif cmd == "announce" then
+    NS.AnnounceGroup()
   elseif cmd == "options" then
     for _, name in ipairs(OPTION_ORDER) do
       local opt = OPTIONS[name]

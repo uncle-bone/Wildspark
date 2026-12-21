@@ -8,8 +8,8 @@
 ## Notes-esES: Hace brillar filones, hierbas, objetos de misión y cofres, muestra hierbas y filones en el minimapa, y añade los tooltips de botín y reaparición de WildInfo, WildBuffs, el campamento WildFire, WildGroups, WildRolls y una página de autodiagnóstico (/ws diag).
 ## Notes-esMX: Hace brillar filones, hierbas, objetos de misión y cofres, muestra hierbas y filones en el minimapa, y añade los tooltips de botín y reaparición de WildInfo, WildBuffs, el campamento WildFire, WildGroups, WildRolls y una página de autodiagnóstico (/ws diag).
 ## Notes-ruRU: Подсвечивает руду, травы, предметы заданий и сундуки, показывает травы и руду на миникарте и добавляет подсказки WildInfo о добыче и возрождении, WildBuffs, лагеря WildFire, WildGroups, WildRolls и страницу самопроверки (/ws diag).
-## Version: 2.9.0
-## X-WildInfo-GearScore-Version: 1.6.0
+## Version: 2.9.1
+## X-WildInfo-GearScore-Version: 1.6.1
 ## X-WildInfo-Aotc-Version: 1.1.0-20261218
 ## X-WildInfo-Wcl-Version: 1.0.0
 ## X-WildTarget-Version: 1.0.0
@@ -134872,12 +134872,16 @@ Modules\WildDrops\GearScore\Locales\zhTW.lua
 Modules\WildDrops\GearScore\Skin.lua
 Modules\WildDrops\GearScore\Score.lua
 Modules\WildDrops\GearScore\Inspect.lua
+Modules\WildDrops\GearScore\Players.lua
 Modules\WildDrops\GearScore\Tooltips.lua
 Modules\WildDrops\GearScore\PaperDoll.lua
 Modules\WildDrops\GearScore\Enchants.lua
 Modules\WildDrops\GearScore\EnchantCheck.lua
 Modules\WildDrops\GearScore\Talents.lua
 Modules\WildDrops\GearScore\Version.lua
+Modules\WildDrops\GearScore\GroupFinder.lua
+Modules\WildDrops\GearScore\Nearby.lua
+Modules\WildDrops\GearScore\History.lua
 Modules\WildDrops\GearScore\Commands.lua
 Modules\WildDrops\GearScore\Options.lua
 Modules\WildDrops\RespawnData.lua

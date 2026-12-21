@@ -36,6 +36,7 @@ end
 local UNIT_TOKENS = { "mouseover", "target", "focus" }
 for i = 1, 4 do UNIT_TOKENS[#UNIT_TOKENS + 1] = "party" .. i end
 for i = 1, 40 do UNIT_TOKENS[#UNIT_TOKENS + 1] = "raid" .. i end
+for i = 1, 40 do UNIT_TOKENS[#UNIT_TOKENS + 1] = "nameplate" .. i end
 
 -- Retrouve un jeton d'unité valide pour un GUID.
 function NS.FindUnit(guid, preferred)
@@ -59,7 +60,18 @@ end
 function NS.GetPlayerEntry()
   local score, ilvl = NS.GetUnitScore("player")
   local _, class = UnitClass("player")
-  return { score = score, ilvl = ilvl, name = UnitName("player"), class = class, time = GetTime() }
+  return { score = score, ilvl = ilvl, name = NS.FullName("player"), class = class, time = GetTime() }
+end
+
+-- Inspections demandées par le jeu ou un autre addon : le fond leur laisse la place.
+local ours, elsewhere = false, -60
+if NotifyInspect then
+  hooksecurefunc("NotifyInspect", function()
+    if not ours then elsewhere = GetTime() end
+  end)
+end
+function NS.InspectedElsewhere(seconds)
+  return GetTime() - elsewhere < seconds
 end
 
 -- Lance une inspection. force = ignore l'option d'inspection automatique.
@@ -82,7 +94,9 @@ function NS.RequestInspect(unit, force, printResult)
 
   lastRequest = GetTime()
   pending = { guid = guid, unit = unit, print = printResult }
-  NotifyInspect(unit)
+  ours = true
+  pcall(NotifyInspect, unit)
+  ours = false
   return true
 end
 
@@ -101,7 +115,8 @@ local function Finish(guid, unit, attempt)
   end
 
   local _, class = UnitClass(unit)
-  local entry = { score = score, ilvl = ilvl, name = UnitName(unit), class = class, time = GetTime() }
+  local entry = { score = score, ilvl = ilvl, name = NS.FullName(unit), class = class,
+    time = GetTime(), seen = time(), partial = not complete }
   if score > 0 then
     NS.cache[guid] = entry
     local links = {}
@@ -115,7 +130,7 @@ local function Finish(guid, unit, attempt)
     -- ne pas couper une inspection ouverte par le joueur ; on attend aussi
     -- que Talents.lua ait fini de relire les talents (jusqu'à 1 s)
     C_Timer.After(1.2, function()
-      if not pending and not InspectFrameOpen() then ClearInspectPlayer() end
+      if not pending and not InspectFrameOpen() and not NS.InspectedElsewhere(3) then ClearInspectPlayer() end
     end)
   end
   Notify(guid, entry)

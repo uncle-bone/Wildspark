@@ -90,6 +90,9 @@ end
 local function Init()
   -- mis à jour depuis la dernière alerte : on l'oublie ; sinon, rappel
   local db = NS.DB()
+  -- « 1.7.0 » a circulé pendant les essais de la 1.6.1 sans jamais être publiée :
+  -- à retirer quand une vraie 1.7.0 sortira
+  if db.newestVersion == "1.7.0" then db.newestVersion = nil end
   local newest = db.newestVersion
   if newest and not NS.IsNewerVersion(newest, VERSION) then
     db.newestVersion = nil

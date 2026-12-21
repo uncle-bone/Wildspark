@@ -11,7 +11,7 @@ local L_GS = "GearScore"
 -- =========================================================
 local function OnItemTooltip(tooltip)
   local db = NS.DB()
-  if not (db.showItemTooltip or db.showItemLevelTooltip) or not tooltip.GetItem then return end
+  if not (db.showItemTooltip or db.showItemLevelTooltip or db.showItemDelta) or not tooltip.GetItem then return end
   local _, link = tooltip:GetItem()
   link = NS.Safe(link)
   if not link then return end
@@ -25,28 +25,57 @@ local function OnItemTooltip(tooltip)
       tooltip:AddLine(NS.L["Item Level"] .. " : " .. math.floor(level + 0.5), 1, 0.82, 0)
     end
   end
-  if not db.showItemTooltip then return end
 
-  tooltip:AddLine(L_GS .. " : " .. score, r, g, b)
-  local _, class = UnitClass("player")
-  if class == "HUNTER" then
-    local hunterScore = NS.GetItemHunterScore(link)
-    if hunterScore and hunterScore ~= score then
-      tooltip:AddLine(NS.L["GearScore (hunter)"] .. " : " .. hunterScore, r, g, b)
-    end
+  -- « +12 GS » à droite du score qui compte pour ce personnage
+  local gain, gr, gg, gb
+  local delta = db.showItemDelta and NS.GetItemDelta(link)
+  if delta then
+    gain = (delta > 0 and "+" or "") .. delta .. " GS"
+    if delta > 0 then gr, gg, gb = 0.25, 1, 0.35
+    elseif delta < 0 then gr, gg, gb = 1, 0.35, 0.35
+    else gr, gg, gb = 0.65, 0.65, 0.65 end
   end
+  local function AddScore(text, withGain)
+    if withGain and gain then tooltip:AddDoubleLine(text, gain, r, g, b, gr, gg, gb)
+    else tooltip:AddLine(text, r, g, b) end
+  end
+
+  if not db.showItemTooltip then
+    if gain then tooltip:AddLine(gain, gr, gg, gb) end
+    return
+  end
+  local _, class = UnitClass("player")
+  local hunterScore = class == "HUNTER" and NS.GetItemHunterScore(link)
+  if hunterScore == score then hunterScore = nil end
+  AddScore(L_GS .. " : " .. score, not hunterScore)
+  if hunterScore then AddScore(NS.L["GearScore (hunter)"] .. " : " .. hunterScore, true) end
 end
 
 -- =========================================================
 -- 2. INFOBULLE DE JOUEUR
 -- =========================================================
+-- Un score ancien ou partagé est suivi de sa provenance en gris ; la ligne est
+-- réécrite sur place quand l'inspection arrive.
 local function AddUnitLines(tooltip, entry)
   local r, g, b = NS.GetQuality(entry.score)
-  if NS.DB().showItemLevel then
-    tooltip:AddDoubleLine(L_GS .. " : " .. entry.score, "iLvl " .. entry.ilvl, r, g, b, 1, 0.82, 0)
-  else
-    tooltip:AddLine(L_GS .. " : " .. entry.score, r, g, b)
+  local text, note = L_GS .. " : " .. entry.score, NS.EntryNote(entry)
+  if note ~= "" then text = text .. "  |cff909090" .. note .. "|r" end
+  local level = "iLvl " .. entry.ilvl
+  local index = tooltip.gsfScoreLine
+  local left = index and _G[tooltip:GetName() .. "TextLeft" .. index]
+  if left then
+    left:SetText(text)
+    left:SetTextColor(r, g, b)
+    local right = _G[tooltip:GetName() .. "TextRight" .. index]
+    if right and NS.DB().showItemLevel then right:SetText(level) end
+    return
   end
+  if NS.DB().showItemLevel then
+    tooltip:AddDoubleLine(text, level, r, g, b, 1, 0.82, 0)
+  else
+    tooltip:AddLine(text, r, g, b)
+  end
+  tooltip.gsfScoreLine = tooltip:NumLines()
 end
 
 -- Ligne « Feu 0/48/3 » sous le GearScore (une seule fois par infobulle).
@@ -193,24 +222,22 @@ local function OnUnitTooltip(tooltip, data)
     entry = NS.GetCached(guid)
     if not entry then
       NS.RequestInspect(unit)
-      entry = NS.cache[guid] -- ancien score, en attendant le nouveau
+      entry = NS.GetKnown(guid) -- dernier score connu, en attendant le nouveau
     end
   end
   if entry and entry.score > 0 then
     AddUnitLines(tooltip, entry)
-    tooltip.gsfGuid = guid
   end
   AddTalentLine(tooltip, guid)
 end
 
 -- Quand une inspection se termine, compléter l'infobulle déjà affichée.
 NS.OnScoreUpdated(function(guid, entry)
-  if not GameTooltip:IsShown() or GameTooltip.gsfGuid == guid then return end
+  if not GameTooltip:IsShown() then return end
   if not NS.DB().showUnitTooltip or entry.score <= 0 then return end
   local unit = CurrentTooltipUnit(GameTooltip, guid)
   if unit and NS.GUID(unit) == guid then
     AddUnitLines(GameTooltip, entry)
-    GameTooltip.gsfGuid = guid
     AddTalentLine(GameTooltip, guid)
     GameTooltip:Show()
   end
@@ -226,7 +253,7 @@ function NS.NotifyTalents(guid)
 end
 
 GameTooltip:HookScript("OnTooltipCleared", function(self)
-  self.gsfGuid = nil; self.gsfTalents = nil
+  self.gsfTalents = nil; self.gsfScoreLine = nil
   self.gsfTargetGuid = nil; self.gsfTargetLine = nil
 end)
 

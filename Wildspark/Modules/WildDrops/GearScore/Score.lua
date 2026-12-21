@@ -296,3 +296,100 @@ function NS.GetUnitScore(unit)
   if complete then NS.NoteScore(floor(total)) end
   return floor(total), avg, complete
 end
+
+-- =========================================================
+-- GAIN PAR RAPPORT À L'OBJET PORTÉ
+-- =========================================================
+local DELTA_SLOTS = {
+  INVTYPE_HEAD = { 1 }, INVTYPE_NECK = { 2 }, INVTYPE_SHOULDER = { 3 }, INVTYPE_CHEST = { 5 },
+  INVTYPE_ROBE = { 5 }, INVTYPE_WAIST = { 6 }, INVTYPE_LEGS = { 7 }, INVTYPE_FEET = { 8 },
+  INVTYPE_WRIST = { 9 }, INVTYPE_HAND = { 10 }, INVTYPE_FINGER = { 11, 12 },
+  INVTYPE_TRINKET = { 13, 14 }, INVTYPE_CLOAK = { 15 }, INVTYPE_WEAPON = { 16 },
+  INVTYPE_WEAPONMAINHAND = { 16 }, INVTYPE_2HWEAPON = { 16 }, INVTYPE_WEAPONOFFHAND = { 17 },
+  INVTYPE_SHIELD = { 17 }, INVTYPE_HOLDABLE = { 17 }, INVTYPE_RANGED = { 18 },
+  INVTYPE_RANGEDRIGHT = { 18 }, INVTYPE_THROWN = { 18 }, INVTYPE_RELIC = { 18 },
+}
+local DUAL_SLOTS = { 16, 17 }
+local ONE_HAND = { INVTYPE_WEAPON = true, INVTYPE_WEAPONOFFHAND = true, INVTYPE_WEAPONMAINHAND = true }
+
+-- Type d'armure le plus lourd de chaque classe (1 tissu, 2 cuir, 3 mailles,
+-- 4 plaques) : une robe n'est pas comparée pour un mage qui survole des plaques.
+local MAX_ARMOR = {
+  MAGE = 1, PRIEST = 1, WARLOCK = 1, ROGUE = 2, DRUID = 2,
+  HUNTER = 3, SHAMAN = 3, WARRIOR = 4, PALADIN = 4,
+}
+
+local function ItemID(link) return tonumber(tostring(link):match("item:(%d+)")) end
+
+-- Réponse du jeu, crue seulement si elle est cohérente : il doit dire oui pour
+-- un objet que le personnage porte déjà. Sinon nil (on ne sait pas).
+local function GameCanUse(id)
+  local canUse = C_PlayerInfo and C_PlayerInfo.CanUseItem
+  if not canUse or not id then return nil end
+  for slot = 1, 18 do
+    local worn = GetInventoryItemID("player", slot)
+    if worn then
+      local ok, usable = pcall(canUse, worn)
+      if ok and usable == true then
+        ok, usable = pcall(canUse, id)
+        if ok then return usable end
+        return nil
+      end
+    end
+  end
+end
+
+local function CanWear(link)
+  local _, class = UnitClass("player")
+  local _, _, _, _, minLevel, _, _, _, _, _, _, classID, subclassID = NS.GetItemInfo(link)
+  if classID == 4 and subclassID and subclassID >= 1 and subclassID <= 4
+    and subclassID > (MAX_ARMOR[class or ""] or 4) then
+    return false
+  end
+  -- le jeu répond aussi non pour un niveau insuffisant : le gain reste utile
+  if (minLevel or 0) <= (NS.Safe(UnitLevel("player")) or 0) then
+    return GameCanUse(ItemID(link)) ~= false
+  end
+  return true
+end
+
+-- Points gagnés (ou perdus) en portant l'objet à la place de l'actuel ; pour
+-- deux anneaux, bijoux ou armes à une main, celui des deux qui vaut le moins.
+-- nil : objet déjà porté, inutilisable, ou équipement pas encore chargé.
+function NS.GetItemDelta(link)
+  local _, class = UnitClass("player")
+  local scoreOf = class == "HUNTER" and NS.GetItemHunterScore or NS.GetItemScore
+  local score, _, _, _, _, loc = scoreOf(link)
+  local slots = score and DELTA_SLOTS[loc]
+  if not slots or not CanWear(link) then return nil end
+
+  local id, missing = ItemID(link), false
+  local function Worn(slot)
+    local worn = GetInventoryItemLink("player", slot)
+    if not worn then
+      if GetInventoryItemID("player", slot) then missing = true end
+      return 0
+    end
+    if ItemID(worn) == id then missing = true return 0 end
+    local s = scoreOf(worn)
+    if not s then missing = true end
+    return s or 0
+  end
+
+  local twoHand = EquipLoc(GetInventoryItemLink("player", SLOT_MAINHAND)) == "INVTYPE_2HWEAPON"
+  local replaced
+  if loc == "INVTYPE_2HWEAPON" then
+    replaced = Worn(SLOT_MAINHAND) + Worn(SLOT_OFFHAND)
+  else
+    if slots[1] == SLOT_OFFHAND and twoHand then return nil end -- la main droite serait vide
+    if loc == "INVTYPE_WEAPON" and not twoHand
+      and ONE_HAND[EquipLoc(GetInventoryItemLink("player", SLOT_OFFHAND)) or ""] then
+      slots = DUAL_SLOTS
+    end
+    for _, slot in ipairs(slots) do
+      replaced = math.min(replaced or math.huge, Worn(slot))
+    end
+  end
+  if missing then return nil end
+  return score - replaced
+end

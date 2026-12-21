@@ -1,20 +1,27 @@
 # WildSpark
 
-> **[Download WildSpark 2.9.0 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.9.0/WildSpark-2.9.0.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.9.0))
+> **[Download WildSpark 2.9.1 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.9.1/WildSpark-2.9.1.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.9.1))
 
-**Latest stable release: 2.9.0 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever data, WildInfo's quest-drop and respawn datasets, WildInfo's embedded GearScoreForever 1.6.0 module, WildInfo's aotc.gg ranking packages for US, EU, KR and TW and WildInfo's Warcraft Logs US PvE Forever rankings are embedded and load automatically with WildSpark.
+**Latest stable release: 2.9.1 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever data, WildInfo's quest-drop and respawn datasets, WildInfo's embedded GearScoreForever 1.6.1 module, WildInfo's aotc.gg ranking packages for US, EU, KR and TW and WildInfo's Warcraft Logs US PvE Forever rankings are embedded and load automatically with WildSpark.
 
-WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, player ranking tooltips, buffs, WildFire camping, group finding, WildInfo respawn estimates and the WildTarget boss box with minimap target and focus tracking. Version 2.9.0 updates WildGroups to upstream LFG Forever 4.0.0 (ratings and notes export/import, whisper popup, window scale and Gamepad UI support) and WildFire Kit to Camping Kit 1.12.2 (combat drag fix, remembered open state and tuck box support in combat). It keeps the embedded GearScoreForever 1.6.0 module, Warcraft Logs and aotc.gg rankings, WildInfo drop rates and respawn data, and all earlier features.
+WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, player ranking tooltips, buffs, WildFire camping, group finding, WildInfo respawn estimates and the WildTarget boss box with minimap target and focus tracking. Version 2.9.1 updates the embedded GearScoreForever module in WildInfo to 1.6.1: GearScore gain in item tooltips, inspect nearby players one by one, share GearScore with guild, group and addon users, known GearScore in the Group Finder, and a GearScore history curve. It keeps the WildGroups LFG Forever 4.0.0 and WildFire Kit Camping Kit 1.12.2 updates from 2.9.0, Warcraft Logs and aotc.gg rankings, WildInfo drop rates and respawn data, and all earlier features.
 
 Install the `WildSpark` folder from the ZIP into `Interface/AddOns`. The ZIP is built for WoW Forever 1.60.1. WildTarget is a module inside WildSpark, so there is still one addon folder and one line in the addon list. It includes minimap target and focus tracking adapted from Forever Minimap Target. The WildMaps module is no longer in the active addon; its source and the minimap lens stay in the `archive` folder. The WildAuctions addon, the old dungeon atlas, WildGear and the old WildLayer tools are also kept in the `archive` folder of this repository for possible future work.
 
 
 
+## What's new in 2.9.1
+
+- Update the embedded GearScoreForever module in WildInfo to 1.6.1 (released Dec 20, 2026; 2.9.0 still had 1.6.0). New: GearScore gain in item tooltips (+12 GS next to the score), a GearScore history curve for each character in the WildInfo settings tab, a saved player score book, sharing GearScore with guild, group and addon users, inspecting nearby players one by one out of combat, and known GearScore on Group Finder listings and tooltips.
+- Add the new GearScoreForever options to the WildInfo settings tab under "Players and groups", "GearScore history" and "Tooltips", with the existing language and theme settings. The module still has no separate addon entry, minimap button or addon compartment entry, and keeps its settings in `WildDropsDB.gearScore`.
+- Add `/gs announce` to post the group's GearScores to group chat. Keep the WildSpark fix for player tooltip lookup with Forever secret tokens.
+- Package checks passed; live in-game behavior was not tested.
+
 ## What's new in 2.9.0
 
 - Update WildGroups to upstream LFG Forever 4.0.0: Gamepad UI support for the window, popups, dropdowns and controller navigation; "Export ratings and notes" and "Import ratings and notes"; the "Whisper in a popup" option and whisper popup (on by default); and the "Window scale" setting (50% to 150%). WildSpark keeps its name, menu, no automatic open or close of Blizzard's Group Finder, and its taint-safe clickable whisper link when "Whisper in a popup" is off.
 - Update WildFire Kit to Camping Kit 1.12.2: the kit and its dock pin no longer get stuck to the mouse when combat starts; the kit remembers whether it was left open per character; and a kit in a tuck box opens and closes in combat.
-- No newer upstream versions were found for the other embedded modules: QuestDropRates v1.4.30, ForeverLootRollMover 1.3.11, Questionable Drops 1.5.0, QuestDB/LibQuestDB 0.2.3, QuestieDB 1.1.15, GearScoreForever 1.6.0, aotc.gg 1.1.0-20261218, Forever Minimap Target 1.1.0 and NewBuffWhoDis 1.0.0.
+- No newer upstream versions were found for the other embedded modules: QuestDropRates v1.4.30, ForeverLootRollMover 1.3.11, Questionable Drops 1.5.0, QuestDB/LibQuestDB 0.2.3, QuestieDB 1.1.15, GearScoreForever 1.6.0 (updated to 1.6.1 in 2.9.1), aotc.gg 1.1.0-20261218, Forever Minimap Target 1.1.0 and NewBuffWhoDis 1.0.0.
 - Package checks passed; live in-game behavior was not tested.
 
 ## What's new in 2.8.0
@@ -343,7 +350,7 @@ Download the ZIP, extract it, and place the included `WildSpark` folder in the F
 
 ## Third-party notices
 
-WildSpark retains license and attribution files for its embedded components in their respective folders. The original Camping Kit artwork is excluded; WildFire uses replacement artwork with its own license notice. WildInfo (formerly WildDrops) is included and modified with permission from the Questionable Drops author. Its data combines QuestieDB Forever, QuestDropRates, QuestDB, Wowhead, and existing WildSpark rows. GearScoreForever 1.6.0 by Daeler (GearScore (Forever)) is embedded as a WildInfo submodule; its options are in the WildInfo tab and its settings are in `WildDropsDB.gearScore`. Respawn estimates use local and peer-shared observations first, then a clearly labeled Classic respawn reference table for ordinary NPCs and rares. Reference times are not verified for WoW Forever.
+WildSpark retains license and attribution files for its embedded components in their respective folders. The original Camping Kit artwork is excluded; WildFire uses replacement artwork with its own license notice. WildInfo (formerly WildDrops) is included and modified with permission from the Questionable Drops author. Its data combines QuestieDB Forever, QuestDropRates, QuestDB, Wowhead, and existing WildSpark rows. GearScoreForever 1.6.1 by Daeler (GearScore (Forever)) is embedded as a WildInfo submodule; its options are in the WildInfo tab and its settings are in `WildDropsDB.gearScore`. Respawn estimates use local and peer-shared observations first, then a clearly labeled Classic respawn reference table for ordinary NPCs and rares. Reference times are not verified for WoW Forever.
 
 WildBuffs caster details adapt NewBuffWhoDis v1.0.0 by DairyManilow with permission under the MIT License; its copyright and license notice are included in `Wildspark/Modules/WildBuffs/CasterInfo-LICENSE.txt`.
 

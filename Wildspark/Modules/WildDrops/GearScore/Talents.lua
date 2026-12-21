@@ -696,6 +696,8 @@ local function Store(guid, unit, configID)
   -- une relecture qui trouve moins de points vient d'une inspection effacée
   if old and GetTime() - old.time < 2 and old.total > data.total then return end
   talentCache[guid] = data
+  local tree = NS.GetSpecByGUID(guid)
+  if tree then NS.SaveTalents(guid, tree, select(2, NS.GetTalentSummary(guid))) end
   if NS.NotifyTalents then NS.NotifyTalents(guid) end
 
   if not (window and window:IsShown()) then return end
@@ -722,7 +724,11 @@ function NS.GetTalentSummary(guid)
   else
     data = talentCache[guid]
   end
-  if not data or not data.total or data.total <= 0 or #data.trees == 0 then return nil end
+  if not data or not data.total or data.total <= 0 or #data.trees == 0 then
+    local tree, points, class = NS.GetSavedTalents(guid) -- joueur déjà croisé
+    if not tree then return nil end
+    return tree, points, ClassColor(class)
+  end
   local parts, best = {}, 1
   for i, t in ipairs(data.trees) do
     parts[i] = t.points

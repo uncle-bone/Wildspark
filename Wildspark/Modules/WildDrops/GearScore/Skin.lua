@@ -316,6 +316,18 @@ local function restoreHome(f)
   f:SetPoint(h[1], h[2], h[3], h[4], h[5])
 end
 
+-- Réduit la fenêtre si elle dépasse la hauteur de l'écran. Les décalages de
+-- `home` sont dans l'échelle de la fenêtre : convertis pour qu'elle ne bouge pas.
+function S.FitScreen(f)
+  local old = f:GetScale()
+  local scale = math.max(0.6, math.min(1, (UIParent:GetHeight() - 16) / f:GetHeight()))
+  if math.abs(scale - old) < 0.001 then return end
+  f:SetScale(scale)
+  local h = f.home
+  h[4], h[5] = h[4] * old / scale, h[5] * old / scale
+  restoreHome(f)
+end
+
 local function animateOpen(f)
   -- réouverture pendant la fermeture : on repart de l'opacité courante
   local from = f.closing and f:GetAlpha() or 0

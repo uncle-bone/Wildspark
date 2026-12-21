@@ -13,23 +13,27 @@ local NS = addonNS.WildInfoGearScore or {}
 addonNS.WildInfoGearScore = NS
 
 NS.ADDON_NAME = "WildSpark"
-NS.VERSION = "1.6.0"
+NS.VERSION = "1.6.1"
 
 -- =========================================================
 -- 1. SETTINGS (inside WildDropsDB.gearScore)
 -- =========================================================
 local DB_DEFAULTS = {
   showItemTooltip = true,      -- item GearScore in item tooltips
+  showItemDelta = true,        -- GearScore gain compared with the worn item
   showItemLevelTooltip = true, -- item level in item tooltips
   showUnitTooltip = true,      -- player GearScore in player tooltips
   showItemLevel = true,        -- average item level next to the score
   showTalentTooltip = true,    -- main talent tree and points (Fire 0/48/3)
   showTargetTooltip = true,    -- target of hovered players (Target: You / Name)
   autoInspect = true,          -- inspect players automatically on mouseover
+  inspectNearby = true,        -- inspect nearby players one by one, out of combat
   showPaperDoll = true,        -- GearScore/iLvl on the character sheet
   showInspect = true,          -- GearScore/iLvl on the inspect window
   showEnchants = true,         -- enchant names next to equipment slots
   showTalentButton = true,     -- Talents button on the inspect window
+  showGroupFinder = true,      -- known GearScore in the Group Finder
+  shareScore = true,           -- share your GearScore with guild, group and addon users
 }
 
 function NS.DB()

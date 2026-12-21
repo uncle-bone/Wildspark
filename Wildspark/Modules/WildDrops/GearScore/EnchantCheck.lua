@@ -356,12 +356,12 @@ local function CreateRow(parent, i)
 
   row.slot = S.Text(row, 11, "muted")
   row.slot:SetPoint("LEFT", dot, "RIGHT", 7, 0)
-  row.slot:SetWidth(66)
+  row.slot:SetWidth(86)
   row.slot:SetWordWrap(false)
 
   row.current = S.Text(row, 11)
   row.current:SetPoint("LEFT", row.slot, "RIGHT", 4, 0)
-  row.current:SetWidth(124)
+  row.current:SetWidth(154)
   row.current:SetWordWrap(false)
 
   row.best = S.Text(row, 11, "title")
@@ -452,20 +452,22 @@ events:SetScript("OnEvent", function()
 end)
 
 -- =========================================================
--- ENCHANTEMENTS DU GROUPE / RAID (section sous celle du joueur)
+-- GEARSCORE ET ENCHANTEMENTS DU GROUPE / RAID (section sous celle du joueur)
 -- =========================================================
 -- Tant que la fenêtre est ouverte, les membres pas encore inspectés (ou
 -- inspectés il y a plus de 5 min) le sont un par un, à portée et hors combat.
--- Chaque ligne : nom, spécialisation, enchantements BiS / contrôlés et
+-- Chaque ligne : nom, GearScore, iLvl, spécialisation, enchantements BiS / contrôlés et
 -- enchantements manquants ; le détail par case est dans l'infobulle.
 
 local MAX_VISIBLE = 14   -- lignes affichées (molette au-delà)
 local GEAR_TTL = 300     -- secondes avant de réinspecter un membre
+local RAID_TOP = SUMMARY_H + 20 -- résumé puis titres des colonnes
 local TICK = 1           -- rafraîchissement et inspection suivante
 
 local raidSection, raidResize, raidSummary, raidRows = nil, nil, nil, {}
 local raidList, raidOffset = {}, 0
 local CreateScrollBar
+local announce -- bouton « Annoncer »
 local measure -- texte caché pour mesurer les noms et les spécialisations
 local scrollBar -- barre de défilement (raid de plus de MAX_VISIBLE joueurs)
 
@@ -479,6 +481,41 @@ local function GroupUnits()
   end
   return units
 end
+NS.GroupUnits = GroupUnits
+
+-- Tri : clic sur un titre de colonne ; un second clic inverse l'ordre.
+local function RaidHeight(n)
+  return n == 0 and BodyHeight(0) or RAID_TOP + n * ROW_H + 6
+end
+
+-- reversed : a et b arrivent déjà échangés.
+local function IssuesFirst(a, b, reversed)
+  if (a.result ~= nil) ~= (b.result ~= nil) then return (reversed and b or a).result ~= nil end
+  if a.result and a.issues ~= b.issues then return a.issues > b.issues end
+end
+-- Plus grand d'abord ; les inconnus restent en bas dans les deux sens.
+local function Highest(field)
+  return function(a, b, reversed)
+    local x, y = a.entry and a.entry[field], b.entry and b.entry[field]
+    if (x ~= nil) ~= (y ~= nil) then
+      if reversed then return y ~= nil end
+      return x ~= nil
+    end
+    if x ~= y then return x > y end
+  end
+end
+local SORTS = {
+  name = function(a, b) if a.name ~= b.name then return a.name < b.name end end,
+  gs = Highest("score"),
+  ilvl = Highest("ilvl"),
+  spec = function(a, b, reversed)
+    if a.spec ~= b.spec then
+      if a.spec == "" or b.spec == "" then return (reversed and a or b).spec == "" end
+      return a.spec < b.spec
+    end
+  end,
+  enchants = IssuesFirst,
+}
 
 -- Membres du groupe, triés : problèmes d'abord, non inspectés à la fin.
 local function BuildRaidList()
@@ -495,16 +532,27 @@ local function BuildRaidList()
       if last and last ~= "" then name = name .. " " .. last end
       local m = { unit = unit, guid = guid, name = name, class = NS.Safe(class) }
       m.result = guid == me and NS.CheckEnchants() or CheckMember(guid)
+      m.entry = guid == me and NS.GetPlayerEntry() or NS.GetKnown(guid)
+      if m.entry and m.entry.score <= 0 then m.entry = nil end
+      if m.result then
+        m.spec = m.result.specName .. (m.result.assumed and " ?" or "")
+      else
+        m.spec = NS.GetSavedTalents(guid) or ""
+      end
       if m.result then
         m.issues = #m.result.rows - m.result.ok
       end
       list[#list + 1] = m
     end
   end
+  local db = NS.DB()
+  local before, reversed = SORTS[db.groupSort or ""] or IssuesFirst, db.groupSortReversed
   table.sort(list, function(a, b)
-    if (a.result ~= nil) ~= (b.result ~= nil) then return a.result ~= nil end
-    if a.result and a.issues ~= b.issues then return a.issues > b.issues end
-    return a.name < b.name
+    if reversed then a, b = b, a end
+    local answer = before(a, b, reversed)
+    if answer ~= nil then return answer end
+    if a.name ~= b.name then return a.name < b.name end
+    return a.guid < b.guid
   end)
   return list
 end
@@ -538,6 +586,12 @@ local function ShowMemberTooltip(row)
   GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
   local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS[m.class or ""]
   GameTooltip:AddLine(m.name, color and color.r or 1, color and color.g or 1, color and color.b or 1)
+  if m.entry then
+    local gr, gg, gb = NS.GetQuality(m.entry.score)
+    GameTooltip:AddDoubleLine("GearScore : " .. m.entry.score, "iLvl " .. m.entry.ilvl, gr, gg, gb, 1, 0.82, 0)
+    local note = NS.EntryNote(m.entry)
+    if note ~= "" then GameTooltip:AddLine(note, 0.56, 0.56, 0.56) end
+  end
   local r = m.result
   if not r then
     GameTooltip:AddLine(L["Not inspected yet: stay in range of this player."], 0.7, 0.7, 0.7, true)
@@ -560,10 +614,40 @@ local function ShowMemberTooltip(row)
   GameTooltip:Show()
 end
 
+local GS_W, ILVL_W = 34, 28
+
+-- Titres des colonnes, calés sur celles de la première ligne.
+local headers = {}
+local function UpdateHeaders()
+  local current = NS.DB().groupSort or "enchants"
+  for key, h in pairs(headers) do
+    h.text:SetTextColor(S.Color(key == current and C.title or C.dim))
+  end
+end
+
+local function CreateHeader(parent, key, label, justify)
+  local h = CreateFrame("Button", nil, parent)
+  h:SetHeight(18)
+  h.text = S.Text(h, 10, "dim")
+  h.text:SetAllPoints()
+  h.text:SetJustifyH(justify)
+  h.text:SetWordWrap(false)
+  h.text:SetText(label)
+  h:SetScript("OnEnter", function(self) self.text:SetTextColor(S.Color(C.text)) end)
+  h:SetScript("OnLeave", UpdateHeaders)
+  h:SetScript("OnClick", function()
+    local db = NS.DB()
+    db.groupSortReversed = (db.groupSort or "enchants") == key and not db.groupSortReversed or nil
+    db.groupSort = key
+    NS.UpdateRaidEnchants()
+  end)
+  headers[key] = h
+end
+
 local function CreateMemberRow(parent, i)
   local row = CreateFrame("Button", nil, parent)
-  row:SetPoint("TOPLEFT", 4, -(SUMMARY_H + (i - 1) * ROW_H))
-  row:SetPoint("TOPRIGHT", -4, -(SUMMARY_H + (i - 1) * ROW_H))
+  row:SetPoint("TOPLEFT", 4, -(RAID_TOP + (i - 1) * ROW_H))
+  row:SetPoint("TOPRIGHT", -4, -(RAID_TOP + (i - 1) * ROW_H))
   row:SetHeight(ROW_H)
 
   local wash = row:CreateTexture(nil, "BACKGROUND")
@@ -582,7 +666,15 @@ local function CreateMemberRow(parent, i)
   row.name:SetWordWrap(false)
 
   row.spec = S.Text(row, 11, "muted")
-  row.spec:SetPoint("LEFT", row.name, "RIGHT", 8, 0)
+  row.gs = S.Text(row, 11)
+  row.gs:SetPoint("LEFT", row.name, "RIGHT", 6, 0)
+  row.gs:SetWidth(GS_W)
+  row.gs:SetJustifyH("RIGHT")
+  row.ilvl = S.Text(row, 11, "muted")
+  row.ilvl:SetPoint("LEFT", row.gs, "RIGHT", 6, 0)
+  row.ilvl:SetWidth(ILVL_W)
+  row.ilvl:SetJustifyH("RIGHT")
+  row.spec:SetPoint("LEFT", row.ilvl, "RIGHT", 10, 0)
   row.spec:SetWidth(86)
   row.spec:SetWordWrap(false)
 
@@ -595,10 +687,6 @@ local function CreateMemberRow(parent, i)
   row:SetScript("OnEnter", ShowMemberTooltip)
   row:SetScript("OnLeave", function() GameTooltip:Hide() end)
   return row
-end
-
-local function SpecLabel(r)
-  return r and (r.specName .. (r.assumed and " ?" or "")) or ""
 end
 
 local function TextWidth(text)
@@ -615,16 +703,28 @@ local function LayoutColumns(scrollable)
   local nameW, specW = 40, 0
   for _, m in ipairs(raidList) do
     nameW = math.max(nameW, TextWidth(m.name))
-    specW = math.max(specW, TextWidth(SpecLabel(m.result)))
+    specW = math.max(specW, TextWidth(m.spec))
   end
-  local rowW = (raidSection:GetWidth() or 0) > 0 and raidSection:GetWidth() - 8 or 364
-  local room = rowW - 24 - 8 - (scrollable and 18 or 10) - MIN_RESULT
+  local rowW = (raidSection:GetWidth() or 0) > 0 and raidSection:GetWidth() - 8 or 432
+  local room = rowW - 24 - (6 + GS_W + 6 + ILVL_W + 10) - 4 - (scrollable and 18 or 10) - MIN_RESULT
   nameW = math.min(nameW, room - 40)
   specW = math.max(40, math.min(specW, room - nameW))
   for _, row in ipairs(raidRows) do
     row.name:SetWidth(nameW)
     row.spec:SetWidth(specW)
   end
+  local x = 28
+  local function Place(key, width, gap)
+    headers[key]:ClearAllPoints()
+    headers[key]:SetPoint("TOPLEFT", x, -SUMMARY_H)
+    headers[key]:SetWidth(width)
+    x = x + width + gap
+  end
+  Place("name", nameW, 6)
+  Place("gs", GS_W, 6)
+  Place("ilvl", ILVL_W, 10)
+  Place("spec", specW, 4)
+  Place("enchants", rowW + 4 - (scrollable and 18 or 10) - x, 0)
 end
 
 local function FillRaidRows()
@@ -641,16 +741,24 @@ local function FillRaidRows()
       local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS[m.class or ""]
       row.name:SetText(m.name)
       if color then row.name:SetTextColor(color.r, color.g, color.b) end
+      row.spec:SetText(m.spec)
+      local e = m.entry
+      row.gs:SetText(e and e.score or "-")
+      row.ilvl:SetText(e and e.ilvl or "")
+      if e then
+        local gr, gg, gb = NS.GetQuality(e.score) -- 4e valeur : le libellé
+        row.gs:SetTextColor(gr, gg, gb)
+      else
+        row.gs:SetTextColor(S.Color(C.dim))
+      end
       local r = m.result
       if r then
-        row.spec:SetText(SpecLabel(r))
         local text = S.Hex(ResultColor(m)) .. r.ok .. "/" .. #r.rows .. "|r BiS"
         if r.missing > 0 then
           text = text .. "  " .. S.Hex(COLORS.missing) .. string.format(L["%d missing"], r.missing) .. "|r"
         end
         row.result:SetText(text)
       else
-        row.spec:SetText("")
         row.result:SetText(S.Hex(C.dim) .. L["Not inspected"] .. "|r")
       end
     end
@@ -663,7 +771,7 @@ end
 CreateScrollBar = function(parent, scrollTo)
   local bar = CreateFrame("Button", nil, parent)
   bar:SetWidth(6)
-  bar:SetPoint("TOPRIGHT", -8, -(SUMMARY_H + 2))
+  bar:SetPoint("TOPRIGHT", -8, -(RAID_TOP + 2))
   bar:SetHeight(MAX_VISIBLE * ROW_H - 4)
 
   local track = bar:CreateTexture(nil, "ARTWORK", nil, 0)
@@ -732,7 +840,7 @@ CreateScrollBar = function(parent, scrollTo)
 end
 
 function NS.RaidEnchantHeight()
-  return BodyHeight(math.min(#GroupUnits(), MAX_VISIBLE))
+  return RaidHeight(math.min(#GroupUnits(), MAX_VISIBLE))
 end
 
 function NS.UpdateRaidEnchants()
@@ -743,19 +851,22 @@ function NS.UpdateRaidEnchants()
   if #raidList == 0 then
     raidSummary:SetText(S.Hex(C.dim) .. L["You are not in a group."] .. "|r")
   else
-    local inspected, allBis = 0, 0
+    local known, total, allBis = 0, 0, 0
     for _, m in ipairs(raidList) do
-      if m.result then
-        inspected = inspected + 1
-        if m.issues == 0 then allBis = allBis + 1 end
-      end
+      if m.result and m.issues == 0 then allBis = allBis + 1 end
+      if m.entry then known, total = known + 1, total + m.entry.score end
     end
-    raidSummary:SetText(string.format(L["%d players  ·  %d inspected  ·  %d all BiS"],
-      #raidList, inspected, allBis))
+    local average = known > 0 and math.floor(total / known + 0.5) or 0
+    local r, g, b = NS.GetQuality(average)
+    raidSummary:SetText(string.format(L["Average GS %s  ·  %d/%d known  ·  %d all BiS"],
+      NS.ColorText(tostring(average), r, g, b), known, #raidList, allBis))
   end
+  for _, h in pairs(headers) do h:SetShown(#raidList > 0) end
+  announce:SetShown(#raidList > 0)
+  UpdateHeaders()
   FillRaidRows()
 
-  raidSection:SetBodyHeight(BodyHeight(math.min(#raidList, MAX_VISIBLE)))
+  raidSection:SetBodyHeight(RaidHeight(math.min(#raidList, MAX_VISIBLE)))
   if raidResize then raidResize() end
 end
 
@@ -763,11 +874,18 @@ function NS.BuildRaidEnchants(s, relayout)
   raidSection, raidResize = s, relayout
   raidSummary = S.Text(s.body, 12)
   raidSummary:SetPoint("TOPLEFT", 14, -6)
-  raidSummary:SetPoint("RIGHT", -14, 0)
+  announce = S.Button(s.body, L["Announce"], 92, NS.AnnounceGroup)
+  announce:SetPoint("TOPRIGHT", -12, -1)
+  raidSummary:SetPoint("RIGHT", announce, "LEFT", -8, 0)
   raidSummary:SetWordWrap(false)
   measure = S.Text(s.body, 11)
   measure:Hide()
   for i = 1, MAX_VISIBLE do raidRows[i] = CreateMemberRow(s.body, i) end
+  CreateHeader(s.body, "name", L["Player"], "LEFT")
+  CreateHeader(s.body, "gs", "GS", "RIGHT")
+  CreateHeader(s.body, "ilvl", "iLvl", "RIGHT")
+  CreateHeader(s.body, "spec", L["Spec"], "LEFT")
+  CreateHeader(s.body, "enchants", L["Enchants"], "RIGHT")
 
   -- molette et barre de défilement : raid de plus de MAX_VISIBLE joueurs
   local function ScrollTo(offset)
