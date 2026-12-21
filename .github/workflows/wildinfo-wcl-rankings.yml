@@ -3,7 +3,7 @@ name: Refresh WildInfo Warcraft Logs rankings
 on:
   workflow_dispatch:
   schedule:
-    - cron: "17 8 * * 2"
+    - cron: "17 * * * *"
 
 permissions:
   contents: write
@@ -51,12 +51,14 @@ jobs:
       - name: Commit refreshed data
         if: steps.creds.outputs.ready == 'true'
         run: |
-          if git diff --quiet -- Wildspark/Modules/WildDrops/Rankings/WclData_US.lua; then
+          for file in Wildspark/Modules/WildInfo/Rankings/WclData_US.lua Wildspark/Modules/WildDrops/Rankings/WclData_US.lua; do
+            if [ -f "$file" ]; then git add "$file"; fi
+          done
+          if git diff --cached --quiet; then
             echo "No ranking changes."
             exit 0
           fi
           git config user.name "WildSpark updater"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add Wildspark/Modules/WildDrops/Rankings/WclData_US.lua
           git commit -m "Refresh WildInfo Warcraft Logs US PvE rankings"
           git push
