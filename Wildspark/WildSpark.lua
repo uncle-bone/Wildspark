@@ -1695,8 +1695,9 @@ end
 -- action slots. Existing buttons are never replaced; the initial scan only seeds
 -- the character's spellbook snapshot so installing the addon does not flood bars.
 ns.AutoPushSpells = ns.AutoPushSpells or { pending = {} }
-function ns.AutoPushSpells.Scan()
-	if not cdb or type(GetNumSpellTabs) ~= "function" or type(GetSpellTabInfo) ~= "function" or type(GetSpellBookItemInfo) ~= "function" then return end
+function ns.AutoPushSpells.Scan(seed)
+	if not cdb or (not seed and not cdb.autoPushSpells) then return end
+	if type(GetNumSpellTabs) ~= "function" or type(GetSpellTabInfo) ~= "function" or type(GetSpellBookItemInfo) ~= "function" then return end
 	cdb.knownSpells = type(cdb.knownSpells) == "table" and cdb.knownSpells or {}
 	local found = {}
 	local tabs = SafeCall(GetNumSpellTabs) or 0
@@ -1710,7 +1711,7 @@ function ns.AutoPushSpells.Scan()
 			if spellID and kind == "SPELL" then found[spellID] = true end
 		end
 	end
-	if not cdb.spellSnapshotInitialized then
+	if seed or not cdb.spellSnapshotInitialized then
 		for spellID in pairs(found) do cdb.knownSpells[spellID] = true end
 		cdb.spellSnapshotInitialized = true
 		return
@@ -1886,11 +1887,21 @@ end
 
 function handlers.PLAYER_LOGIN()
 	if db.enabled then ApplyCVars() end
-	if ns.AutoPushSpells then ns.AutoPushSpells.Scan(true) end
+	if ns.AutoPushSpells and cdb.autoPushSpells then ns.AutoPushSpells.Scan() end
 end
 
 function handlers.SPELLS_CHANGED()
-	if ns.AutoPushSpells then ns.AutoPushSpells.Scan(false) end
+	local auto = ns.AutoPushSpells
+	if not cdb or not cdb.autoPushSpells or not auto or auto.scanPending then return end
+	if not (C_Timer and C_Timer.After) then
+		auto.Scan()
+		return
+	end
+	auto.scanPending = true
+	C_Timer.After(0.25, function()
+		auto.scanPending = nil
+		if cdb and cdb.autoPushSpells then auto.Scan() end
+	end)
 end
 
 -- Les réglages synchronisés avec le compte peuvent arriver après PLAYER_LOGIN et
@@ -2043,6 +2054,10 @@ end
 
 function APPLY.debug()
 	lastReport = nil
+end
+
+function APPLY.autoPushSpells()
+	if cdb.autoPushSpells and ns.AutoPushSpells then ns.AutoPushSpells.Scan(true) end
 end
 
 function APPLY.language()

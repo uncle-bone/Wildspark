@@ -217,6 +217,7 @@ local function ScanClashes()
 end
 
 -- Keeps what it last knew when the client won't say (usually in combat).
+local lastScanVersion
 local function ScanAuras()
     for key, id in pairs(ns.AURA) do
         local ok, a = ReadAura(id)
@@ -799,13 +800,23 @@ local function AttentionReasons(kit)
 end
 
 local lastAttention
+local function RequestRefresh(kit, delay)
+    if kit.QueueRefresh then
+        kit:QueueRefresh(delay)
+    elseif C_Timer and C_Timer.After then
+        C_Timer.After(delay or 0.35, function()
+            if not InCombatLockdown() and kit.Refresh then kit:Refresh(false) end
+        end)
+    elseif kit.Refresh then
+        kit:Refresh(false)
+    end
+end
+
 local function CheckAttention(kit)
     local sig = table.concat(AttentionReasons(kit), "|")
     if sig ~= lastAttention then
         lastAttention = sig
-        if C_Timer and not InCombatLockdown() then
-            C_Timer.After(0, function() if not InCombatLockdown() then kit:Refresh(false) end end)
-        end
+        if C_Timer and not InCombatLockdown() then RequestRefresh(kit, 0) end
     end
 end
 
@@ -1298,7 +1309,6 @@ end
 -- The kit
 ---------------------------------------------------------------------------
 
-local function Repaint(kit) kit:PaintAll() end
 local function Refresh(kit) kit:Refresh(false) end
 
 local function TentGlows(kit)
@@ -1681,7 +1691,12 @@ ns.kit = Core.NewKit({
         ns.Camp.SetFaded(a)
     end,
     BeforeRefresh = function(kit)
-        ScanAuras()
+        -- One aura scan per refresh, even when the trial layout runs the updates too.
+        local version = kit.refreshVersion
+        if version == nil or version ~= lastScanVersion then
+            lastScanVersion = version
+            ScanAuras()
+        end
         ApplyAway(kit)
         ResolveProfessions()
         -- Which timers show decides where everything sits on an edge, so
@@ -1707,8 +1722,7 @@ ns.kit = Core.NewKit({
         UI_ERROR_MESSAGE = function(kit, ...) ns.Camp.OnError(kit, ...) end,
         UNIT_SPELLCAST_SUCCEEDED = function(kit, ...) ns.Camp.OnCast(kit, ...) end,
         SKILL_LINES_CHANGED = Refresh,
-        BAG_UPDATE_COOLDOWN = Refresh,
-        PLAYER_EQUIPMENT_CHANGED = Repaint, -- weapon swapped
+        PLAYER_EQUIPMENT_CHANGED = function(kit) RequestRefresh(kit) end, -- weapon swapped
         UNIT_INVENTORY_CHANGED = function(kit, unit) if unit == "player" then kit:PaintAll() end end, -- weapon buff on/off
     },
     unitEvents = {

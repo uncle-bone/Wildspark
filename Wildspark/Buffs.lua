@@ -99,7 +99,27 @@ local CONFIG = {
 local _, CLASS = UnitClass("player")
 local CFG = CONFIG[CLASS]
 if not CFG then
-  _G.WildBuffs = { supported = false, class = CLASS }
+  -- Classes with no buff list (Warlock, Warrior, Rogue, Hunter, Shaman) still
+  -- get the per-character Enable WildBuffs switch. It defaults to off.
+  local function IsUnsupportedEnabled()
+    return type(ForeverBuffs_CharDB) == "table" and ForeverBuffs_CharDB.enabled == true
+  end
+  local function SetUnsupportedEnabled(value)
+    ForeverBuffs_CharDB = type(ForeverBuffs_CharDB) == "table" and ForeverBuffs_CharDB or {}
+    ForeverBuffs_CharDB.enabled = value and true or false
+  end
+  local ev = CreateFrame("Frame")
+  ev:RegisterEvent("PLAYER_LOGIN")
+  ev:SetScript("OnEvent", function()
+    ForeverBuffs_CharDB = type(ForeverBuffs_CharDB) == "table" and ForeverBuffs_CharDB or {}
+    if ForeverBuffs_CharDB.enabled == nil then ForeverBuffs_CharDB.enabled = false end
+  end)
+  _G.WildBuffs = {
+    supported = false,
+    class = CLASS,
+    IsEnabled = IsUnsupportedEnabled,
+    SetEnabled = SetUnsupportedEnabled,
+  }
   return
 end
 

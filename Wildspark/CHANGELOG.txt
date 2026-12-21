@@ -1,3 +1,11 @@
+WildSpark 2.11.1
+- Reduce UI stutters caused by spell, equipment, cooldown and bag item-data updates. Spellbook scans run only when the new-spell helper is on, and event bursts merge into one refresh. WildFire Camping Kit and WildGS skip hidden-frame and duplicate aura/item work.
+- Fix the WildFire Camping Kit "attempt to call a nil value" error in Camping.lua when another addon loads an older copy of the shared KitCore library first. Raise the embedded KitCore build and add a safe refresh fallback.
+- Rename the WildDrops module folder to WildInfo and the Gear Score section to WildGS. Saved variable names stay the same.
+- Show the Enable WildBuffs switch for all classes, including classes with no buff list. It defaults to off.
+- Add the optional ForeverLevelingBiS API bridge for BiS weights, item scores, upgrade gains, spec lines and item sources. WildSpark works when ForeverLevelingBiS is not installed.
+- Refresh the WildInfo Warcraft Logs US PvE rankings snapshot to 2026-12-21 (was 2026-12-19). Add a GitHub Actions workflow that refreshes the snapshot hourly.
+- Package checks passed; live in-game behavior was not tested.
 WildSpark 2.11.0
 - Save WildSpark settings for each character instead of account-wide: general settings, menu and minimap options, module switches, WildBuffs, WildInfo and GearScore, WildRolls, WildFire Camping Kit and its Kit Dock, WildTarget and WildGroups options.
 - Existing characters copy the old account-wide settings once on their first login after the update. New characters start with defaults. The old account-wide tables stay on disk so every existing character can copy them; after the one-time copy, module settings save only to the character tables.

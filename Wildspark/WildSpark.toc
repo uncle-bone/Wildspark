@@ -1,5 +1,5 @@
 ## Interface: 11509, 16001
-## OptionalDeps: Questie, Blizzard_UnitFrame
+## OptionalDeps: Questie, Blizzard_UnitFrame, ForeverLevelingBiS
 ## Title: WildSpark
 ## Author: Uncle Bone
 ## Notes: Glow for ore, herbs, quest objects and chests, herbs and veins on the minimap, plus WildInfo drop and respawn tooltips, WildBuffs, WildFire camping, WildGroups, WildRolls and a self-check page (/ws diag).
@@ -8,8 +8,8 @@
 ## Notes-esES: Hace brillar filones, hierbas, objetos de misión y cofres, muestra hierbas y filones en el minimapa, y añade los tooltips de botín y reaparición de WildInfo, WildBuffs, el campamento WildFire, WildGroups, WildRolls y una página de autodiagnóstico (/ws diag).
 ## Notes-esMX: Hace brillar filones, hierbas, objetos de misión y cofres, muestra hierbas y filones en el minimapa, y añade los tooltips de botín y reaparición de WildInfo, WildBuffs, el campamento WildFire, WildGroups, WildRolls y una página de autodiagnóstico (/ws diag).
 ## Notes-ruRU: Подсвечивает руду, травы, предметы заданий и сундуки, показывает травы и руду на миникарте и добавляет подсказки WildInfo о добыче и возрождении, WildBuffs, лагеря WildFire, WildGroups, WildRolls и страницу самопроверки (/ws diag).
-## Version: 2.11.0
-## X-WildInfo-GearScore-Version: 1.6.2
+## Version: 2.11.1
+## X-WildGS-Version: 1.6.2
 ## X-WildInfo-Aotc-Version: 1.1.0-20261220
 ## X-WildInfo-Wcl-Version: 1.0.0
 ## X-WildTarget-Version: 1.0.0
@@ -20,8 +20,8 @@
 ## AddonCompartmentFunc: Wildspark_WildGroups_OnAddonCompartmentClick
 ## AddonCompartmentFuncOnEnter: Wildspark_WildGroups_OnAddonCompartmentEnter
 ## AddonCompartmentFuncOnLeave: Wildspark_WildGroups_OnAddonCompartmentLeave
-## SavedVariables: WildsparkDB, ForeverBuffs_DB, CampingKitDB, KitDockDB, LFGForeverDB, WildLootRollDB, WildDropsDB, WildInfoRespawnDB, WildInfoDropRatesDB
-## SavedVariablesPerCharacter: WildsparkCharDB, ForeverBuffs_CharDB, CampingKitCharDB, LFGForeverCharDB, WildDropsCharDB, WildLootRollCharDB, KitDockCharDB
+## SavedVariables: WildsparkDB, ForeverBuffs_DB, CampingKitDB, KitDockDB, LFGForeverDB, WildLootRollDB, WildInfoDB, WildInfoRespawnDB, WildInfoDropRatesDB, WildDropsDB
+## SavedVariablesPerCharacter: WildsparkCharDB, ForeverBuffs_CharDB, CampingKitCharDB, LFGForeverCharDB, WildInfoCharDB, WildLootRollCharDB, KitDockCharDB, WildDropsCharDB
 ## AllowLoadGameType: mainline
 
 ## X-Curse-Project-ID: 1700352
@@ -34,6 +34,7 @@ Locales\ruRU.lua
 Effects.lua
 MinimapPing.lua
 WildSpark.lua
+Modules\ForeverLevelingBiSAPI.lua
 Buffs.lua
 Modules\WildBuffs\CasterInfo.lua
 WildFireKitEmbedded\Data.lua
@@ -134838,58 +134839,58 @@ Modules\WildGroupsNotifications.lua
 Modules\WildGroupsAdapter.lua
 LootRollMover.lua
 
-Modules\WildDrops\Data.lua
-Modules\WildDrops\ManualData.lua
-Modules\WildDrops\ForeverDropRates.lua
-Modules\WildDrops\QuestDropRatesData.lua
-Modules\WildDrops\CrowdDropRates.lua
-Modules\WildDrops\QuestDropData\LibStub.lua
-Modules\WildDrops\QuestDropData\Core.lua
-Modules\WildDrops\QuestDropData\Data.lua
-Modules\WildDrops\Core.lua
-Modules\WildDrops\Rankings\Unicode.lua
-Modules\WildDrops\Rankings\Lookup.lua
-Modules\WildDrops\Rankings\Text.lua
-Modules\WildDrops\Rankings\Inspect.lua
-Modules\WildDrops\Rankings\Data_US.lua
-Modules\WildDrops\Rankings\Data_EU.lua
-Modules\WildDrops\Rankings\Data_KR.lua
-Modules\WildDrops\Rankings\Data_TW.lua
-Modules\WildDrops\Rankings\Aotc.lua
-Modules\WildDrops\Rankings\WclData_US.lua
-Modules\WildDrops\Rankings\Wcl.lua
-Modules\WildDrops\GearScore\Core.lua
-Modules\WildDrops\GearScore\Locales\Locales.lua
-Modules\WildDrops\GearScore\Locales\frFR.lua
-Modules\WildDrops\GearScore\Locales\deDE.lua
-Modules\WildDrops\GearScore\Locales\esES.lua
-Modules\WildDrops\GearScore\Locales\itIT.lua
-Modules\WildDrops\GearScore\Locales\koKR.lua
-Modules\WildDrops\GearScore\Locales\ptBR.lua
-Modules\WildDrops\GearScore\Locales\ruRU.lua
-Modules\WildDrops\GearScore\Locales\zhCN.lua
-Modules\WildDrops\GearScore\Locales\zhTW.lua
-Modules\WildDrops\GearScore\Skin.lua
-Modules\WildDrops\GearScore\Score.lua
-Modules\WildDrops\GearScore\Inspect.lua
-Modules\WildDrops\GearScore\Players.lua
-Modules\WildDrops\GearScore\Tooltips.lua
-Modules\WildDrops\GearScore\PaperDoll.lua
-Modules\WildDrops\GearScore\Enchants.lua
-Modules\WildDrops\GearScore\EnchantCheck.lua
-Modules\WildDrops\GearScore\Talents.lua
-Modules\WildDrops\GearScore\Version.lua
-Modules\WildDrops\GearScore\GroupFinder.lua
-Modules\WildDrops\GearScore\Nearby.lua
-Modules\WildDrops\GearScore\History.lua
-Modules\WildDrops\GearScore\Commands.lua
-Modules\WildDrops\GearScore\Options.lua
-Modules\WildDrops\RespawnData.lua
-Modules\WildDrops\Respawn.lua
-Modules\WildDrops\QuestIndex.lua
-Modules\WildDrops\DropRateEstimator.lua
-Modules\WildDrops\Tooltip.lua
-Modules\WildDrops\WildDropsModule.lua
+Modules\WildInfo\Data.lua
+Modules\WildInfo\ManualData.lua
+Modules\WildInfo\ForeverDropRates.lua
+Modules\WildInfo\QuestDropRatesData.lua
+Modules\WildInfo\CrowdDropRates.lua
+Modules\WildInfo\QuestDropData\LibStub.lua
+Modules\WildInfo\QuestDropData\Core.lua
+Modules\WildInfo\QuestDropData\Data.lua
+Modules\WildInfo\Core.lua
+Modules\WildInfo\Rankings\Unicode.lua
+Modules\WildInfo\Rankings\Lookup.lua
+Modules\WildInfo\Rankings\Text.lua
+Modules\WildInfo\Rankings\Inspect.lua
+Modules\WildInfo\Rankings\Data_US.lua
+Modules\WildInfo\Rankings\Data_EU.lua
+Modules\WildInfo\Rankings\Data_KR.lua
+Modules\WildInfo\Rankings\Data_TW.lua
+Modules\WildInfo\Rankings\Aotc.lua
+Modules\WildInfo\Rankings\WclData_US.lua
+Modules\WildInfo\Rankings\Wcl.lua
+Modules\WildInfo\WildGS\Core.lua
+Modules\WildInfo\WildGS\Locales\Locales.lua
+Modules\WildInfo\WildGS\Locales\frFR.lua
+Modules\WildInfo\WildGS\Locales\deDE.lua
+Modules\WildInfo\WildGS\Locales\esES.lua
+Modules\WildInfo\WildGS\Locales\itIT.lua
+Modules\WildInfo\WildGS\Locales\koKR.lua
+Modules\WildInfo\WildGS\Locales\ptBR.lua
+Modules\WildInfo\WildGS\Locales\ruRU.lua
+Modules\WildInfo\WildGS\Locales\zhCN.lua
+Modules\WildInfo\WildGS\Locales\zhTW.lua
+Modules\WildInfo\WildGS\Skin.lua
+Modules\WildInfo\WildGS\Score.lua
+Modules\WildInfo\WildGS\Inspect.lua
+Modules\WildInfo\WildGS\Players.lua
+Modules\WildInfo\WildGS\Tooltips.lua
+Modules\WildInfo\WildGS\PaperDoll.lua
+Modules\WildInfo\WildGS\Enchants.lua
+Modules\WildInfo\WildGS\EnchantCheck.lua
+Modules\WildInfo\WildGS\Talents.lua
+Modules\WildInfo\WildGS\Version.lua
+Modules\WildInfo\WildGS\GroupFinder.lua
+Modules\WildInfo\WildGS\Nearby.lua
+Modules\WildInfo\WildGS\History.lua
+Modules\WildInfo\WildGS\Commands.lua
+Modules\WildInfo\WildGS\Options.lua
+Modules\WildInfo\RespawnData.lua
+Modules\WildInfo\Respawn.lua
+Modules\WildInfo\QuestIndex.lua
+Modules\WildInfo\DropRateEstimator.lua
+Modules\WildInfo\Tooltip.lua
+Modules\WildInfo\WildInfoModule.lua
 
 Libs\QuestDB\libs\LibStub\LibStub.lua
 Libs\QuestDB\LibQuestDB-1.0.lua

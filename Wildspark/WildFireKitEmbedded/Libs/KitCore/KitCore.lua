@@ -144,7 +144,7 @@ local VERSION = 45
 -- request): the higher one wins too, so two kits carrying different builds
 -- of one version don't leave the older running for every kit. Raise it with
 -- each change while VERSION stays put; back to 0 with a new VERSION.
-local BUILD = 4
+local BUILD = 5
 local C = _G.KitCore
 if C and ((C.version or 0) > VERSION or ((C.version or 0) == VERSION and (C.build or 0) >= BUILD)) then
     ns.Core = C
@@ -3113,6 +3113,17 @@ function Kit:PaintAll()
     self:ApplyFade()
 end
 
+-- Cooldown-only repaint: cooldown events fire often; skip layout and kit art work.
+function Kit:PaintCooldowns()
+    if not self.built then return end
+    for _, btn in pairs(self.slots) do
+        if btn:IsShown() or (btn.twin and btn.twin:IsShown()) then self:PaintSlot(btn) end
+    end
+    for _, fly in pairs(self.flyouts) do
+        if fly:IsShown() then self:PaintFlyout(fly) end
+    end
+end
+
 -- Show the line (v40): turned off, only the divider's art goes see-through,
 -- so it's still shown and placed (open, on an edge, the combat switch) and
 -- nothing round it moves. Editing the layout it shows anyway, as the mark
@@ -4128,6 +4139,7 @@ end
 function Kit:Refresh(animate)
     if not self.built or self.trial then return end
     if self.db and self.db.enabled == false then return end
+    self.refreshVersion = (self.refreshVersion or 0) + 1
     self.snap = self.snap or {} -- (a kit made by an older copy's NewKit, before this one loaded)
     if InCombatLockdown() then
         self.pending = true
@@ -4227,6 +4239,30 @@ function Kit:Refresh(animate)
     self:PushSnapshot()
     self:PaintAll()
     if self.editing then self:PaintEdit() end
+end
+
+local REFRESH_COALESCE = 0.35
+
+-- Coalesces bursts of bag, item and spell events into one refresh. In combat
+-- the kit refreshes when PLAYER_REGEN_ENABLED fires instead.
+function Kit:QueueRefresh(delay)
+    if not self.built or (self.db and self.db.enabled == false) or self.refreshQueued then return end
+    if not (C_Timer and C_Timer.After) then
+        self:Refresh(false)
+        return
+    end
+    self.refreshQueued = true
+    local version = self.refreshVersion or 0
+    C_Timer.After(delay or REFRESH_COALESCE, function()
+        self.refreshQueued = nil
+        if not self.built or (self.db and self.db.enabled == false) then return end
+        if (self.refreshVersion or 0) ~= version then return end
+        if InCombatLockdown() then
+            self.pending = true
+        else
+            self:Refresh(false)
+        end
+    end)
 end
 
 function Kit:SetOpen(want)
@@ -9493,14 +9529,16 @@ function Kit:OnEvent(event, ...)
     local uh = cfg.unitEvents and cfg.unitEvents[event]
     if uh then uh.fn(self, ...) end
 
-    if event == "PLAYER_ENTERING_WORLD" or event == "BAG_UPDATE_DELAYED" or event == "SPELLS_CHANGED" then
+    if event == "PLAYER_ENTERING_WORLD" then
         self:Refresh(false)
-        if event == "PLAYER_ENTERING_WORLD" then self:ReopenSoon() end
+        self:ReopenSoon()
+    elseif event == "BAG_UPDATE_DELAYED" or event == "SPELLS_CHANGED" or event == "ITEM_DATA_LOAD_RESULT" then
+        self:QueueRefresh()
     elseif event == "PLAYER_LOGOUT" then
         -- (logging out or reloading: saved just after this)
         self.cdb.open = self:OpenForGood()
     elseif event == "BAG_UPDATE_COOLDOWN" or event == "SPELL_UPDATE_COOLDOWN" then
-        self:PaintAll()
+        self:PaintCooldowns()
     elseif event == "SPELL_UPDATE_USABLE" or (event == "UNIT_POWER_UPDATE" and ... == "player") then
         self:PaintMana()
     elseif event == "UPDATE_BINDINGS" then
@@ -9508,14 +9546,6 @@ function Kit:OnEvent(event, ...)
     elseif event == "PLAYER_UPDATE_RESTING" then
         -- (into or out of an inn or a city: Mute reminders in inns/cities)
         if self.cfg.mute and self.db.muteResting then self:Refresh(false) end
-    elseif event == "ITEM_DATA_LOAD_RESULT" then
-        -- Item info arriving (often in bursts at login): one refresh shortly after.
-        if self.refreshQueued or not C_Timer then return end
-        self.refreshQueued = true
-        C_Timer.After(0.5, function()
-            self.refreshQueued = false
-            self:Refresh(false)
-        end)
     elseif event == "UI_SCALE_CHANGED" or event == "DISPLAY_SIZE_CHANGED" then
         self:PaintAll()
         self:ApplyShapes()

@@ -86,7 +86,7 @@ local function ModuleLines(lines)
 		{ "WildGroups", Meta("X-WildGroups-Version"), groups, "OpenSettings" },
 		{ "WildRolls", Meta("X-WildRolls-Version"), rolls, "TogglePlacement" },
 		{ "WildInfo", nil, info, "IsEnabled" },
-		{ "GearScore", Meta("X-WildInfo-GearScore-Version"), ns.WildInfoGearScore, "GetOption" },
+		{ "WildGS", Meta("X-WildGS-Version"), ns.WildGS, "GetOption" },
 		{ "WildTarget", Meta("X-WildTarget-Version"), target, "Command" },
 		{ "WildBuffs", nil, buffs, "OpenOptions" },
 		{ "WildFire Kit", Meta("X-WildFireKit-Version"), kit, "OpenSettings" },
@@ -106,7 +106,7 @@ local function ModuleLines(lines)
 end
 
 local function HookLines(lines)
-	local core = ns.WildDropsCore
+	local core = ns.WildInfoCore
 	lines[#lines + 1] = "Hooks"
 	if type(core) ~= "table" then
 		lines[#lines + 1] = "  WildInfo: not loaded"
@@ -122,13 +122,18 @@ local function HookLines(lines)
 		.. ", aotc.gg " .. Flag(core.db and core.db.rankingsAotc)
 	lines[#lines + 1] = "  WildInfo errors        : " .. tostring(core.errorCount or 0)
 		.. " (last: " .. tostring(core.lastError or "none") .. ")"
-	local gs = addonNS.WildInfoGearScore
+	local gs = addonNS.WildGS
 	if type(gs) == "table" then
 		local playerLine = "?"
 		if type(gs.GetOption) == "function" then playerLine = Flag(gs.GetOption("showUnitTooltip")) end
-		lines[#lines + 1] = "  GearScore tooltip    : player " .. playerLine
+		lines[#lines + 1] = "  WildGS tooltip       : player " .. playerLine
 			.. ", errors " .. tostring(gs.errorCount or 0)
 			.. " (last: " .. tostring(gs.lastError or "none") .. ")"
+	end
+	local flb = ns.ForeverLevelingBiSAPI
+	if flb then
+		local version = flb.Version()
+		lines[#lines + 1] = "  ForeverLevelingBiS API: " .. (version and ("v" .. version) or "not installed")
 	end
 	local aotc, wcl = addonNS.WildInfoAotc, addonNS.WildInfoWcl
 	if (aotc and aotc.lastError) or (wcl and wcl.lastError) then
@@ -139,7 +144,7 @@ local function HookLines(lines)
 end
 
 local function DataLines(lines)
-	local core = ns.WildDropsCore
+	local core = ns.WildInfoCore
 	local stats = type(ns.InfoStats) == "function" and ns.InfoStats() or nil
 	if type(stats) ~= "table" then
 		stats = {

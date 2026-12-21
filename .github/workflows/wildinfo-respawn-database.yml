@@ -29,12 +29,12 @@ jobs:
         run: python3 .github/scripts/generate_respawn_db.py /tmp/classic-db
       - name: Commit generated timer table
         run: |
-          if git diff --quiet -- Wildspark/Modules/WildDrops/RespawnData.lua; then
+          if git diff --quiet -- Wildspark/Modules/WildInfo/RespawnData.lua; then
             echo "Respawn data already matches the current Classic database."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Wildspark/Modules/WildDrops/RespawnData.lua
+          git add Wildspark/Modules/WildInfo/RespawnData.lua
           git commit -m "Update WildInfo Classic NPC respawn references"
           git push

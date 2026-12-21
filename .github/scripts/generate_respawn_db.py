@@ -94,7 +94,7 @@ def main(root):
         _, minimum, maximum = choices[npc_id]
         output.append(f"    [{npc_id}] = {{ min = {minimum}, max = {maximum} }},")
     output.append("}")
-    destination = Path("Wildspark/Modules/WildDrops/RespawnData.lua")
+    destination = Path("Wildspark/Modules/WildInfo/RespawnData.lua")
     destination.write_text("\n".join(output) + "\n", encoding="utf-8", newline="\n")
     print(f"Generated {len(choices)} Classic NPC respawn records from {source} into {destination}")
 

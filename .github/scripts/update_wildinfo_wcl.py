@@ -35,7 +35,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / "Wildspark" / "Modules" / "WildDrops" / "Rankings" / "WclData_US.lua"
+OUT = ROOT / "Wildspark" / "Modules" / "WildInfo" / "Rankings" / "WclData_US.lua"
 MANUAL = ROOT / ".github" / "scripts" / "wcl_manual_us.json"
 TOKEN_URL = "https://www.warcraftlogs.com/oauth/token"
 API_URL = "https://www.warcraftlogs.com/api/v2/client"

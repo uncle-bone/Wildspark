@@ -1039,8 +1039,8 @@ local function CreateMenu()
 		column.parent:SetHeight(rightHeight)
 
 		local topHeight = math.max(leftHeight, rightHeight)
-		local gearCard = NewCard(content, 0, -topHeight - GAP, contentWidth, 120, "WILDINFO_GEARSCORE_TAB")
-		local gs = ns.WildInfoGearScore
+		local gearCard = NewCard(content, 0, -topHeight - GAP, contentWidth, 120, "WILDINFO_WILDGS_TAB")
+		local gs = ns.WildGS
 		if gs and gs.BuildOptionsPanel then
 			local gearTop = -gearCard.y
 			local function ResizeGear(h)

@@ -22,7 +22,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / "Wildspark" / "Modules" / "WildDrops" / "Rankings"
+OUT = ROOT / "Wildspark" / "Modules" / "WildInfo" / "Rankings"
 REGIONS = ("US", "EU", "KR", "TW")
 
 
@@ -88,7 +88,7 @@ def update_aotc(zip_path: Path) -> None:
         )
         if hash_name:
             (OUT / "Hash.tga").write_bytes(zf.read(hash_name))
-            print("  Wildspark/Modules/WildDrops/Rankings/Hash.tga updated")
+            print("  Wildspark/Modules/WildInfo/Rankings/Hash.tga updated")
         else:
             print("  Warning: AotcGG/Hash.tga not found; existing icon left unchanged")
 
