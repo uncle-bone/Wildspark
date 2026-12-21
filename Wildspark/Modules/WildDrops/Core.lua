@@ -545,14 +545,36 @@ local function OnPlayerLogin()
     for _, fn in ipairs(loginHandlers) do SafeCall(fn) end
 end
 
+local function CopyValue(value)
+    if type(value) ~= "table" then return value end
+    local copy = {}
+    for key, item in pairs(value) do copy[key] = CopyValue(item) end
+    return copy
+end
+
+local function MigrateDB()
+    if type(WildDropsCharDB) ~= "table" then WildDropsCharDB = {} end
+    if WildDropsCharDB.settingsMigrated ~= nil then return end
+    local root = rawget(_G, "WildsparkCharDB")
+    local existing = type(root) == "table"
+        and ((root.settingsMigrationBase and root.legacyCharacter == true) or (not root.settingsMigrationBase and (root.categories ~= nil or root.bodyScale ~= nil)))
+    local legacy = rawget(_G, "WildDropsDB")
+    if existing and type(legacy) == "table" then
+        for key, value in pairs(legacy) do
+            WildDropsCharDB[key] = CopyValue(value)
+        end
+    end
+    WildDropsCharDB.settingsMigrated = true
+end
+
 eventFrame:RegisterEvent("ADDON_LOADED")
 eventFrame:RegisterEvent("PLAYER_LOGIN")
 eventFrame:SetScript("OnEvent", function(self, event, ...)
     if event == "ADDON_LOADED" then
         local loadedName = ...
         if type(loadedName) ~= "string" or strlower(loadedName) ~= strlower(ADDON_NAME) then return end
-        WildDropsDB = WildDropsDB or {}
-        ns.db = WildDropsDB
+        MigrateDB()
+        ns.db = WildDropsCharDB
         for key, value in pairs(ns.defaults) do
             if ns.db[key] == nil then ns.db[key] = value end
         end

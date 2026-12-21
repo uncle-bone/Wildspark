@@ -9462,9 +9462,10 @@ function Kit:OnEvent(event, ...)
     if self.db and self.db.enabled == false and event ~= "ADDON_LOADED" and event ~= "PLAYER_LOGIN" then return end
     if event == "ADDON_LOADED" then
         if ... ~= cfg.addon then return end
-        local db = _G[cfg.db] or {}
-        local cdb = _G[cfg.charDb] or {}
+        local db = _G[cfg.db] or (cfg.db == cfg.charDb and _G[cfg.charDb]) or {}
+        local cdb = cfg.db == cfg.charDb and db or (_G[cfg.charDb] or {})
         _G[cfg.db], _G[cfg.charDb] = db, cdb
+        if cfg.BeforeDefaults then cfg.BeforeDefaults(db, cdb) end
         if cfg.defaults then U.ApplyDefaults(db, cfg.defaults) end
         U.ApplyDefaults(db, C.BASE_DEFAULTS)
         if cfg.alwaysHideInCombat then db.hideInCombat = true end

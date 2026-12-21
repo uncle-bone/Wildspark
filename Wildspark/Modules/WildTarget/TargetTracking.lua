@@ -91,7 +91,7 @@ function Tracking:Toggle(key)
 end
 
 local function moduleEnabled()
-  local root = ns.db or WildsparkDB
+  local root = ns.db or WildsparkCharDB
   local d = root and root.wildTarget
   return not d or d.enabled ~= false
 end

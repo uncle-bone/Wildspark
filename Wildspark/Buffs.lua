@@ -17,6 +17,13 @@ local function UsesMana(unit) return UnitPowerType(unit) == 0 end
 -- per-character settings (paladin order, druid thorns)
 local function S() return (ForeverBuffs_CharDB and ForeverBuffs_CharDB.settings) or {} end
 
+local function CopyValue(value)
+  if type(value) ~= "table" then return value end
+  local copy = {}
+  for key, item in pairs(value) do copy[key] = CopyValue(item) end
+  return copy
+end
+
 ---------------------------------------------------------------------------
 -- Class configs. Buffs are checked top to bottom; first one that fits wins.
 --   spell    = name to cast           same = aura names that count as "already has it"
@@ -179,7 +186,7 @@ end
 -- refresh when this much time or less is left; never more than half the buff
 -- (so short buffs like Thorns don't get recast constantly)
 local function Threshold(b)
-  local m = (ForeverBuffs_DB and ForeverBuffs_DB.refreshMin) or REFRESH_DEFAULT
+  local m = (ForeverBuffs_CharDB and ForeverBuffs_CharDB.refreshMin) or REFRESH_DEFAULT
   return math.min(m * 60, b.duration * 0.5)
 end
 
@@ -326,7 +333,7 @@ local function RecordBuff(buff)
   ForeverBuffs_CharDB.buffs[buff.spell] = st
 
   local every = SAY_EVERY
-  if ForeverBuffs_DB.say == true and st.count % every == 0 then
+  if ForeverBuffs_CharDB.say == true and st.count % every == 0 then
     pendingSay = ("I've handed out %s of %s to random players with %s!"):format(
       FormatTime(st.seconds), buff.name, ADDON_NAME)
   end
@@ -344,8 +351,8 @@ holder:SetClampedToScreen(true)
 -- show/hide the button, optionally hiding it in combat (uses a secure driver so it works mid-fight)
 -- off inside dungeons/raids and rested city/inn areas unless each option is turned off
 local function PausedHere()
-  if not ForeverBuffs_DB then return false end
-  if ForeverBuffs_DB.cityOff ~= false then
+  if not ForeverBuffs_CharDB then return false end
+  if ForeverBuffs_CharDB.cityOff ~= false then
     if IsResting and IsResting() then return true end
     -- A city/sanctuary is not always reported as a rested area by every client zone.
     -- Use the Forever 1.60.1 PvP-zone API as a second city signal.
@@ -355,7 +362,7 @@ local function PausedHere()
       if ok and pvpType == "sanctuary" then return true end
     end
   end
-  if ForeverBuffs_DB.instanceOff ~= false then
+  if ForeverBuffs_CharDB.instanceOff ~= false then
     local inInst, kind = IsInInstance()
     if inInst and (kind == "party" or kind == "raid") then return true end
   end
@@ -363,7 +370,7 @@ local function PausedHere()
 end
 
 local function BuffsEnabled()
-  return not ForeverBuffs_DB or ForeverBuffs_DB.enabled ~= false
+  return not ForeverBuffs_CharDB or ForeverBuffs_CharDB.enabled ~= false
 end
 
 local function UpdateVisibility()
@@ -373,9 +380,9 @@ local function UpdateVisibility()
     holder:Hide()
     return
   end
-  if ForeverBuffs_DB and (ForeverBuffs_DB.hidden or PausedHere()) then
+  if ForeverBuffs_CharDB and (ForeverBuffs_CharDB.hidden or PausedHere()) then
     holder:Hide()
-  elseif ForeverBuffs_DB and ForeverBuffs_DB.hideInCombat then
+  elseif ForeverBuffs_CharDB and ForeverBuffs_CharDB.hideInCombat then
     RegisterStateDriver(holder, "visibility", "[combat] hide; show")
   else
     holder:Show()
@@ -392,7 +399,7 @@ end)
 btn:SetScript("OnDragStop", function()
   holder:StopMovingOrSizing()
   local p, _, rp, x, y = holder:GetPoint()
-  ForeverBuffs_DB.pos = { p, rp, x, y }
+  ForeverBuffs_CharDB.pos = { p, rp, x, y }
 end)
 
 local function UpdateRotatingButtonVisibility()
@@ -401,7 +408,7 @@ local function UpdateRotatingButtonVisibility()
     btn:Hide()
     return
   end
-  if ForeverBuffs_DB and ForeverBuffs_DB.showRotating == false then
+  if ForeverBuffs_CharDB and ForeverBuffs_CharDB.showRotating == false then
     btn:Hide()
   else
     btn:Show()
@@ -494,7 +501,7 @@ local function CreateSpellButton(buff, index)
   button:SetScript("OnDragStop", function()
     holder:StopMovingOrSizing()
     local p, _, rp, x, y = holder:GetPoint()
-    ForeverBuffs_DB.pos = { p, rp, x, y }
+    ForeverBuffs_CharDB.pos = { p, rp, x, y }
   end)
   button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
   button:SetPushedTexture("Interface\\Buttons\\UI-Quickslot-Depress")
@@ -558,7 +565,7 @@ local function UpdateSpellButtons(targets)
     end
   end
 
-  if #active == 0 or (#active < 2 and ForeverBuffs_DB.showRotating ~= false) then
+  if #active == 0 or (#active < 2 and ForeverBuffs_CharDB.showRotating ~= false) then
     for _, state in ipairs(spellButtons) do
       state.button:SetAttribute("type", nil)
       state.button:SetAttribute("macrotext", nil)
@@ -578,7 +585,7 @@ local function UpdateSpellButtons(targets)
     local button, target = state.button, targets and targets[buff]
     button:ClearAllPoints()
     -- With the rotating button disabled, the first spell button occupies its place.
-    if index == 1 and ForeverBuffs_DB.showRotating == false then
+    if index == 1 and ForeverBuffs_CharDB.showRotating == false then
       button:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, 0)
     else
       local anchor = index == 1 and btn or spellButtonByBuff[active[index - 1].buff].button
@@ -597,7 +604,7 @@ local function UpdateSpellButtons(targets)
       state.label:SetTextColor(1, 0.82, 0)
       state.moreText:SetText(target.count > 1 and ("+" .. (target.count - 1)) or "")
       state.bg:SetColorTexture(0, 0, 0, 0)
-      state.SetGlow(ForeverBuffs_DB.flash ~= false)
+      state.SetGlow(ForeverBuffs_CharDB.flash ~= false)
     else
       button:SetAttribute("type", nil)
       button:SetAttribute("macrotext", nil)
@@ -674,7 +681,7 @@ holder:SetScript("OnUpdate", function(_, dt)
   ApplyBinding()
   cur.guid, cur.buff, cur.spellID, cur.saying = unit and UnitGUID(unit), buff, spellID, nil
   cur.isSelf = unit and UnitIsUnit(unit, "player")
-  SetGlow(unit ~= nil and ForeverBuffs_DB.flash ~= false)
+  SetGlow(unit ~= nil and ForeverBuffs_CharDB.flash ~= false)
 
   if unit then
     -- Name the exact rank, e.g. "Blessing of Might(Rank 2)". The rank text comes from
@@ -736,17 +743,17 @@ ApplyBinding = function()
     return
   end
   local bindingButton = btn
-  if ForeverBuffs_DB.showRotating == false then
+  if ForeverBuffs_CharDB.showRotating == false then
     for _, state in ipairs(spellButtons) do
       if state.button:IsShown() then bindingButton = state.button; break end
     end
   end
   local bindingName = bindingButton:GetName() or "WildBuffsButton"
-  if lastBoundKey == ForeverBuffs_DB.key and lastBoundName == bindingName then return end
+  if lastBoundKey == ForeverBuffs_CharDB.key and lastBoundName == bindingName then return end
   ClearOverrideBindings(btn)
-  lastBoundKey, lastBoundName = ForeverBuffs_DB.key, bindingName
-  if ForeverBuffs_DB.key then
-    SetOverrideBindingClick(btn, true, ForeverBuffs_DB.key, bindingName, "LeftButton")
+  lastBoundKey, lastBoundName = ForeverBuffs_CharDB.key, bindingName
+  if ForeverBuffs_CharDB.key then
+    SetOverrideBindingClick(btn, true, ForeverBuffs_CharDB.key, bindingName, "LeftButton")
   end
 end
 
@@ -775,7 +782,7 @@ local function StatsText()
 end
 
 local function CurrentKey()
-  return ForeverBuffs_DB.key or GetBindingKey("CLICK WildBuffsButton:LeftButton")
+  return ForeverBuffs_CharDB.key or GetBindingKey("CLICK WildBuffsButton:LeftButton")
 end
 
 -- waits for the next key press and binds it
@@ -793,7 +800,7 @@ capture:SetScript("OnKeyDown", function(self, key)
     if IsAltKeyDown() then p = p .. "ALT-" end
     if IsControlKeyDown() then p = p .. "CTRL-" end
     if IsShiftKeyDown() then p = p .. "SHIFT-" end
-    ForeverBuffs_DB.key = p .. key
+    ForeverBuffs_CharDB.key = p .. key
     ApplyBinding()
   end
   RefreshOptions()
@@ -873,51 +880,51 @@ local function OpenOptions()
   -- General
   Header("General")
   Check("Show buff button",
-    function() return not ForeverBuffs_DB.hidden end,
+    function() return not ForeverBuffs_CharDB.hidden end,
     function(v)
       if InCombatLockdown() then print("WildBuffs: not in combat.") return end
-      ForeverBuffs_DB.hidden = not v or nil
+      ForeverBuffs_CharDB.hidden = not v or nil
       UpdateVisibility()
     end)
   Check("Show rotating all-buffs button",
-    function() return ForeverBuffs_DB.showRotating ~= false end,
+    function() return ForeverBuffs_CharDB.showRotating ~= false end,
     function(v)
       if InCombatLockdown() then print("WildBuffs: not in combat.") return end
-      ForeverBuffs_DB.showRotating = v
+      ForeverBuffs_CharDB.showRotating = v
       UpdateRotatingButtonVisibility()
       ApplyBinding()
     end)
   Check("Turn off inside dungeons and raids",
-    function() return ForeverBuffs_DB.instanceOff ~= false end,
+    function() return ForeverBuffs_CharDB.instanceOff ~= false end,
     function(v)
       if InCombatLockdown() then print("WildBuffs: not in combat.") return end
-      ForeverBuffs_DB.instanceOff = v
+      ForeverBuffs_CharDB.instanceOff = v
       UpdateVisibility()
     end)
   Check("Pause in cities, inns, and sanctuaries",
-    function() return ForeverBuffs_DB.cityOff ~= false end,
+    function() return ForeverBuffs_CharDB.cityOff ~= false end,
     function(v)
       if InCombatLockdown() then print("WildBuffs: not in combat.") return end
-      ForeverBuffs_DB.cityOff = v
+      ForeverBuffs_CharDB.cityOff = v
       UpdateVisibility()
     end)
   Check("Hide buff button in combat",
-    function() return ForeverBuffs_DB.hideInCombat == true end,
+    function() return ForeverBuffs_CharDB.hideInCombat == true end,
     function(v)
       if InCombatLockdown() then print("WildBuffs: not in combat.") return end
-      ForeverBuffs_DB.hideInCombat = v or nil
+      ForeverBuffs_CharDB.hideInCombat = v or nil
       UpdateVisibility()
     end)
   Check("Show minimap icon",
-    function() return not ForeverBuffs_DB.mmHidden end,
+    function() return not ForeverBuffs_CharDB.mmHidden end,
     function(v)
-      ForeverBuffs_DB.mmHidden = not v or nil
+      ForeverBuffs_CharDB.mmHidden = not v or nil
       local mm = _G.WildBuffsMinimapButton
       if mm then if v then mm:Show() else mm:Hide() end end
     end)
   Check("Glow when someone needs a buff",
-    function() return ForeverBuffs_DB.flash ~= false end,
-    function(v) ForeverBuffs_DB.flash = v end)
+    function() return ForeverBuffs_CharDB.flash ~= false end,
+    function(v) ForeverBuffs_CharDB.flash = v end)
 
   local sl = CreateFrame("Slider", "WildBuffsScaleSlider", opt, "OptionsSliderTemplate")
   sl:SetPoint("TOPLEFT", 22, y - 16)
@@ -931,11 +938,11 @@ local function OpenOptions()
   sl:SetScript("OnValueChanged", function(_, v)
     v = math.floor(v * 10 + 0.5) / 10
     slText:SetText("Button size: " .. math.floor(v * 100 + 0.5) .. "%")
-    if InCombatLockdown() or v == (ForeverBuffs_DB.scale or 1) then return end
-    ForeverBuffs_DB.scale = v
+    if InCombatLockdown() or v == (ForeverBuffs_CharDB.scale or 1) then return end
+    ForeverBuffs_CharDB.scale = v
     holder:SetScale(v)
   end)
-  refreshers[#refreshers + 1] = function() sl:SetValue(ForeverBuffs_DB.scale or 1) end
+  refreshers[#refreshers + 1] = function() sl:SetValue(ForeverBuffs_CharDB.scale or 1) end
   y = y - 48
 
   local rs = CreateFrame("Slider", "WildBuffsRefreshSlider", opt, "OptionsSliderTemplate")
@@ -951,14 +958,14 @@ local function OpenOptions()
     v = math.floor(v / 5 + 0.5) * 5
     if v == 0 then rsText:SetText("Refresh: only when missing")
     else rsText:SetText("Refresh at " .. v .. " min or less left") end
-    ForeverBuffs_DB.refreshMin = v
+    ForeverBuffs_CharDB.refreshMin = v
   end)
-  refreshers[#refreshers + 1] = function() rs:SetValue(ForeverBuffs_DB.refreshMin or REFRESH_DEFAULT) end
+  refreshers[#refreshers + 1] = function() rs:SetValue(ForeverBuffs_CharDB.refreshMin or REFRESH_DEFAULT) end
   y = y - 48
 
   Check("Milestone /say every 50 casts",
-    function() return ForeverBuffs_DB.say == true end,
-    function(v) ForeverBuffs_DB.say = v end)
+    function() return ForeverBuffs_CharDB.say == true end,
+    function(v) ForeverBuffs_CharDB.say = v end)
 
   -- keybind
   local kfs = opt:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
@@ -977,7 +984,7 @@ local function OpenOptions()
   clrKey:SetText("Clear")
   clrKey:SetScript("OnClick", function()
     if InCombatLockdown() then return end
-    ForeverBuffs_DB.key = nil; ApplyBinding(); RefreshOptions()
+    ForeverBuffs_CharDB.key = nil; ApplyBinding(); RefreshOptions()
   end)
   refreshers[#refreshers + 1] = function()
     if not capture:IsShown() then kfs:SetText("Keybind: |cffffffff" .. (CurrentKey() or "none") .. "|r") end
@@ -989,7 +996,7 @@ local function OpenOptions()
   reset:SetPoint("TOPLEFT", 18, y)
   reset:SetText("Reset button position")
   reset:SetScript("OnClick", function()
-    ForeverBuffs_DB.pos = nil
+    ForeverBuffs_CharDB.pos = nil
     holder:ClearAllPoints(); holder:SetPoint("CENTER")
   end)
   y = y - 36
@@ -1026,11 +1033,11 @@ _G.WildBuffs = {
   supported = true,
   class = CLASS,
   OpenOptions = OpenOptions,
-  GetOption = function(key) return ForeverBuffs_DB and ForeverBuffs_DB[key] end,
+  GetOption = function(key) return ForeverBuffs_CharDB and ForeverBuffs_CharDB[key] end,
   SetOption = function(key, value)
     if InCombatLockdown() then print("WildBuffs: change this setting out of combat."); return end
-    ForeverBuffs_DB = ForeverBuffs_DB or {}
-    ForeverBuffs_DB[key] = value and true or false
+    ForeverBuffs_CharDB = ForeverBuffs_CharDB or {}
+    ForeverBuffs_CharDB[key] = value and true or false
     if key == "hidden" or key == "instanceOff" or key == "cityOff" or key == "hideInCombat" then UpdateVisibility() end
     if key == "mmHidden" then
       local button = _G.WildBuffsMinimapButton
@@ -1064,7 +1071,7 @@ mmBorder:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
 mmBorder:SetPoint("TOPLEFT")
 
 local function PlaceMinimapButton()
-  local a = math.rad(ForeverBuffs_DB.mmAngle or 200)
+  local a = math.rad(ForeverBuffs_CharDB.mmAngle or 200)
   local r = Minimap:GetWidth() / 2 + 10
   mm:ClearAllPoints()
   mm:SetPoint("CENTER", Minimap, "CENTER", math.cos(a) * r, math.sin(a) * r)
@@ -1075,7 +1082,7 @@ mm:SetScript("OnDragStart", function(self)
     local mx, my = Minimap:GetCenter()
     local px, py = GetCursorPosition()
     local sc = Minimap:GetEffectiveScale()
-    ForeverBuffs_DB.mmAngle = math.deg(math.atan2(py / sc - my, px / sc - mx))
+    ForeverBuffs_CharDB.mmAngle = math.deg(math.atan2(py / sc - my, px / sc - mx))
     PlaceMinimapButton()
   end)
 end)
@@ -1084,7 +1091,7 @@ mm:SetScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) end)
 mm:SetScript("OnClick", function(_, mouse)
   if mouse == "RightButton" then
     if InCombatLockdown() then print("WildBuffs: not in combat.") return end
-    ForeverBuffs_DB.hidden = (not ForeverBuffs_DB.hidden) or nil
+    ForeverBuffs_CharDB.hidden = (not ForeverBuffs_CharDB.hidden) or nil
     UpdateVisibility()
     if opt and opt:IsShown() then RefreshOptions() end
   else
@@ -1105,10 +1112,10 @@ mm:SetScript("OnLeave", function() GameTooltip:Hide() end)
 -- WildSpark module switch. Disabled WildBuffs stops its scan loop, keybind and icon.
 _G.WildBuffs.IsEnabled = function() return BuffsEnabled() end
 _G.WildBuffs.SetEnabled = function(value)
-  ForeverBuffs_DB = ForeverBuffs_DB or {}
+  ForeverBuffs_CharDB = ForeverBuffs_CharDB or {}
   local on = value and true or false
-  if (ForeverBuffs_DB.enabled ~= false) == on then return end
-  ForeverBuffs_DB.enabled = on
+  if (ForeverBuffs_CharDB.enabled ~= false) == on then return end
+  ForeverBuffs_CharDB.enabled = on
   SetGlow(false)
   if not on then
     pcall(holder.Hide, holder)
@@ -1120,7 +1127,7 @@ _G.WildBuffs.SetEnabled = function(value)
     UpdateRotatingButtonVisibility()
     UpdateVisibility()
     ApplyBinding()
-    if not ForeverBuffs_DB.mmHidden then mm:Show() end
+    if not ForeverBuffs_CharDB.mmHidden then mm:Show() end
   end
   if opt and opt:IsShown() then RefreshOptions() end
 end
@@ -1137,8 +1144,21 @@ ev:RegisterEvent("PLAYER_UPDATE_RESTING")
 ev:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
 ev:SetScript("OnEvent", function(_, event, a1, a2, a3)
   if event == "PLAYER_LOGIN" then
-    ForeverBuffs_DB = ForeverBuffs_DB or {}
-    ForeverBuffs_CharDB = ForeverBuffs_CharDB or {}
+    ForeverBuffs_CharDB = type(ForeverBuffs_CharDB) == "table" and ForeverBuffs_CharDB or {}
+    if ForeverBuffs_CharDB.settingsMigrated == nil then
+      local root = rawget(_G, "WildsparkCharDB")
+      local existing = type(root) == "table"
+        and ((root.settingsMigrationBase and root.legacyCharacter == true) or (not root.settingsMigrationBase and (root.categories ~= nil or root.bodyScale ~= nil)))
+      local legacy = rawget(_G, "ForeverBuffs_DB")
+      if existing and type(legacy) == "table" then
+        for key, value in pairs(legacy) do
+          if key ~= "settings" and key ~= "buffs" and ForeverBuffs_CharDB[key] == nil then
+            ForeverBuffs_CharDB[key] = CopyValue(value)
+          end
+        end
+      end
+      ForeverBuffs_CharDB.settingsMigrated = true
+    end
     ForeverBuffs_CharDB.buffs = ForeverBuffs_CharDB.buffs or {}
     local st0 = ForeverBuffs_CharDB.settings or {}
     ForeverBuffs_CharDB.settings = st0
@@ -1147,22 +1167,22 @@ ev:SetScript("OnEvent", function(_, event, a1, a2, a3)
     if st0.thorns == nil then st0.thorns = false end
     if st0.shadowProt == nil then st0.shadowProt = false end
     if st0.aiEveryone == nil then st0.aiEveryone = false end
-    if ForeverBuffs_DB.enabled == nil then ForeverBuffs_DB.enabled = true end
-    if ForeverBuffs_DB.mmHidden == nil then ForeverBuffs_DB.mmHidden = true end
-    if ForeverBuffs_DB.cityOff == nil then ForeverBuffs_DB.cityOff = true end
+    if ForeverBuffs_CharDB.enabled == nil then ForeverBuffs_CharDB.enabled = true end
+    if ForeverBuffs_CharDB.mmHidden == nil then ForeverBuffs_CharDB.mmHidden = true end
+    if ForeverBuffs_CharDB.cityOff == nil then ForeverBuffs_CharDB.cityOff = true end
     PlaceMinimapButton()
-    if ForeverBuffs_DB.mmHidden or not BuffsEnabled() then mm:Hide() else mm:Show() end
+    if ForeverBuffs_CharDB.mmHidden or not BuffsEnabled() then mm:Hide() else mm:Show() end
     -- recompute time from cast count, so duration changes apply to old casts too
     for _, b in ipairs(CFG.buffs) do
       local st = ForeverBuffs_CharDB.buffs[b.spell]
       if st then st.seconds = st.count * b.duration end
     end
-    local pos = ForeverBuffs_DB.pos
+    local pos = ForeverBuffs_CharDB.pos
     if pos then
       holder:ClearAllPoints()
       holder:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4])
     end
-    holder:SetScale(ForeverBuffs_DB.scale or 1)
+    holder:SetScale(ForeverBuffs_CharDB.scale or 1)
     UpdateRotatingButtonVisibility()
     UpdateVisibility()
     ApplyBinding()
@@ -1178,7 +1198,7 @@ ev:SetScript("OnEvent", function(_, event, a1, a2, a3)
 
   elseif event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA"
       or event == "ZONE_CHANGED" or event == "ZONE_CHANGED_INDOORS" or event == "PLAYER_UPDATE_RESTING" then
-    if ForeverBuffs_DB then UpdateVisibility() end
+    if ForeverBuffs_CharDB then UpdateVisibility() end
 
   elseif event == "PLAYER_REGEN_ENABLED" then
     UpdateVisibility()
@@ -1240,16 +1260,16 @@ SlashCmdList.WILDBUFFS = function(msg)
     OpenOptions()
     return
   elseif cmd == "minimap" then
-    ForeverBuffs_DB.mmHidden = not ForeverBuffs_DB.mmHidden or nil
-    if ForeverBuffs_DB.mmHidden then mm:Hide() else mm:Show() end
-    print("WildBuffs: minimap icon " .. (ForeverBuffs_DB.mmHidden and "hidden" or "shown"))
+    ForeverBuffs_CharDB.mmHidden = not ForeverBuffs_CharDB.mmHidden or nil
+    if ForeverBuffs_CharDB.mmHidden then mm:Hide() else mm:Show() end
+    print("WildBuffs: minimap icon " .. (ForeverBuffs_CharDB.mmHidden and "hidden" or "shown"))
     return
   elseif cmd == "say" then
-    if arg == "on" then ForeverBuffs_DB.say = true
-    elseif arg == "off" then ForeverBuffs_DB.say = false
+    if arg == "on" then ForeverBuffs_CharDB.say = true
+    elseif arg == "off" then ForeverBuffs_CharDB.say = false
     end
     print(("WildBuffs /say milestones: %s (every %d casts)"):format(
-      ForeverBuffs_DB.say == true and "ON" or "OFF", SAY_EVERY))
+      ForeverBuffs_CharDB.say == true and "ON" or "OFF", SAY_EVERY))
     return
   end
 
@@ -1302,19 +1322,19 @@ SlashCmdList.WILDBUFFS = function(msg)
     DEBUG = not DEBUG
     print("FB debug: " .. (DEBUG and "ON" or "OFF"))
   elseif cmd == "bind" and arg ~= "" then
-    ForeverBuffs_DB.key = arg:upper()
+    ForeverBuffs_CharDB.key = arg:upper()
     ApplyBinding()
-    print("WildBuffs: bound to " .. ForeverBuffs_DB.key)
+    print("WildBuffs: bound to " .. ForeverBuffs_CharDB.key)
   elseif cmd == "unbind" then
-    ForeverBuffs_DB.key = nil
+    ForeverBuffs_CharDB.key = nil
     ApplyBinding()
     print("WildBuffs: keybind removed")
   elseif cmd == "hide" then
-    ForeverBuffs_DB.hidden = true; UpdateVisibility()
+    ForeverBuffs_CharDB.hidden = true; UpdateVisibility()
   elseif cmd == "show" then
-    ForeverBuffs_DB.hidden = nil; UpdateVisibility()
+    ForeverBuffs_CharDB.hidden = nil; UpdateVisibility()
   elseif cmd == "reset" then
-    ForeverBuffs_DB.pos = nil
+    ForeverBuffs_CharDB.pos = nil
     holder:ClearAllPoints(); holder:SetPoint("CENTER")
   else
     print("WildBuffs: /wildbuffs (options) | /wildbuffs why (explain target) | /wildbuffs minimap | /wildbuffs stats | /wildbuffs caster status|debug|scan|last | /wildbuffs say on|off | /wildbuffs bind <KEY> | /wildbuffs unbind | /wildbuffs show | /wildbuffs hide | /wildbuffs reset | /wildbuffs debug")

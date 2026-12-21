@@ -2,7 +2,7 @@
 -- Adapted from the aotc.gg addon (version 1.1.0-20261220) for WildInfo.
 -- Data packages live in Data_US/EU/KR/TW.lua and are refreshed weekly with
 -- .github/scripts/update_wildinfo_rankings.py. Options are stored in
--- WildDropsDB (rankings, rankingsAotc, aotcShow) and edited in WildInfo's
+-- WildDropsCharDB (rankings, rankingsAotc, aotcShow) and edited in WildInfo's
 -- settings tab.
 
 local _, addonNS = ...
@@ -23,7 +23,7 @@ local state = { region = nil, prepared = false }
 local cachedRaidNames, cachedDataDate
 
 local function settings()
-  return (core and core.db) or _G.WildDropsDB
+  return (core and core.db) or _G.WildDropsCharDB
 end
 
 -- Values hidden by Midnight's addon restrictions ("secret values") may be

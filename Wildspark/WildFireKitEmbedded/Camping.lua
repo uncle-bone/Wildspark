@@ -1435,6 +1435,27 @@ end
 
 local SNOOZES = { { 5 * 60, "5 minutes" }, { 30 * 60, "30 minutes" }, { 60 * 60, "1 hour" } }
 
+local function CopyValue(value)
+    if type(value) ~= "table" then return value end
+    local copy = {}
+    for key, item in pairs(value) do copy[key] = CopyValue(item) end
+    return copy
+end
+
+local function BeforeDefaults(db, cdb)
+    if db.settingsMigrated ~= nil then return end
+    local root = rawget(_G, "WildsparkCharDB")
+    local existing = type(root) == "table"
+        and ((root.settingsMigrationBase and root.legacyCharacter == true) or (not root.settingsMigrationBase and (root.categories ~= nil or root.bodyScale ~= nil)))
+    local legacy = rawget(_G, "CampingKitDB")
+    if existing and type(legacy) == "table" then
+        for key, value in pairs(legacy) do
+            if db[key] == nil then db[key] = CopyValue(value) end
+        end
+    end
+    db.settingsMigrated = true
+end
+
 ns.kit = Core.NewKit({
     addon = addonName,
     key = "ck",
@@ -1443,8 +1464,9 @@ ns.kit = Core.NewKit({
     prefix = "CampingKit",
     color = "e0a040",
     media = MEDIA,
-    db = "CampingKitDB",
+    db = "CampingKitCharDB",
     charDb = "CampingKitCharDB",
+    BeforeDefaults = BeforeDefaults,
     glowColor = GLOW,
     defaults = {
         enabled = true,

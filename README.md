@@ -1,14 +1,21 @@
 # WildSpark
 
-> **[Download WildSpark 2.10.0 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.10.0/WildSpark-2.10.0.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.10.0))
+> **[Download WildSpark 2.11.0 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.11.0/WildSpark-2.11.0.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.11.0))
 
-**Latest stable release: 2.10.0 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever data, WildInfo's quest-drop and respawn datasets, WildInfo's embedded GearScoreForever 1.6.2 module, WildInfo's aotc.gg ranking packages for US, EU, KR and TW and WildInfo's Warcraft Logs US PvE Forever rankings are embedded and load automatically with WildSpark.
+**Latest stable release: 2.11.0 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever data, WildInfo's quest-drop and respawn datasets, WildInfo's embedded GearScoreForever 1.6.2 module, WildInfo's aotc.gg ranking packages for US, EU, KR and TW and WildInfo's Warcraft Logs US PvE Forever rankings are embedded and load automatically with WildSpark.
 
-WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, player ranking tooltips, buffs, WildFire camping, group finding, WildInfo respawn estimates and the WildTarget boss box with minimap target and focus tracking. Version 2.10.0 makes module switches stop module work in game, including new switches for WildBuffs, WildFire and WildTarget. It also updates GearScoreForever in WildInfo to 1.6.2, WildRolls to ForeverLootRollMover 1.3.12 and aotc.gg rankings to 1.1.0-20261220. It keeps the WildGroups LFG Forever 4.0.0 and WildFire Kit Camping Kit 1.12.2 updates, Warcraft Logs rankings, WildInfo drop rates and respawn data, and all earlier features.
+WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, player ranking tooltips, buffs, WildFire camping, group finding, WildInfo respawn estimates and the WildTarget boss box with minimap target and focus tracking. Version 2.11.0 saves WildSpark and its module settings for each character. Existing characters copy the old account-wide settings once on first login; new characters start with defaults. Shared WildGroups data stays account-wide: raid templates, My filters, player ratings and player notes. It keeps the WildInfo data, embedded modules, module switches and all earlier features from 2.10.0.
 
 Install the `WildSpark` folder from the ZIP into `Interface/AddOns`. The ZIP is built for WoW Forever 1.60.1. WildTarget is a module inside WildSpark, so there is still one addon folder and one line in the addon list. It includes minimap target and focus tracking adapted from Forever Minimap Target. The WildMaps module is no longer in the active addon; its source and the minimap lens stay in the `archive` folder. The WildAuctions addon, the old dungeon atlas, WildGear and the old WildLayer tools are also kept in the `archive` folder of this repository for possible future work.
 
 
+
+## What's new in 2.11.0
+
+- Save WildSpark settings for each character instead of account-wide: general settings, menu and minimap options, module switches, WildBuffs, WildInfo and GearScore, WildRolls, WildFire Camping Kit and its Kit Dock, WildTarget and WildGroups options.
+- Existing characters copy the old account-wide settings once on their first login after the update. New characters start with defaults. The old account-wide tables stay on disk so every existing character can copy them; after the one-time copy, module settings save only to the character tables.
+- Keep WildGroups's shared data account-wide: raid templates, My filters, player ratings and player notes. WildInfo's observed respawn and drop-rate data stay account-wide too.
+- Package checks passed; live in-game behavior was not tested.
 
 ## What's new in 2.10.0
 

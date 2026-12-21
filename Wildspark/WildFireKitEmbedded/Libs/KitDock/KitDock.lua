@@ -125,9 +125,38 @@ local SEP_PAD = 7        -- either side of the rule between two kits' blocks
 local PARK_SLIDE = 0.18  -- seconds to slide
 local PARK_LINGER = 0.35 -- seconds the mouse has to be away before it tucks again
 
+local function CopyValue(value)
+    if type(value) ~= "table" then return value end
+    local copy = {}
+    for key, item in pairs(value) do copy[key] = CopyValue(item) end
+    return copy
+end
+
+local function MigrateDB()
+    KitDockCharDB = type(KitDockCharDB) == "table" and KitDockCharDB or {}
+    local db = KitDockCharDB
+    if db.settingsMigrated ~= nil then return db end
+    local root = rawget(_G, "WildsparkCharDB")
+    if type(root) ~= "table" then return db end
+    local existing = (root.settingsMigrationBase and root.legacyCharacter == true) or (not root.settingsMigrationBase and (root.categories ~= nil or root.bodyScale ~= nil))
+    local legacy = rawget(_G, "KitDockDB")
+    if existing and type(legacy) == "table" then
+        for key, value in pairs(legacy) do db[key] = CopyValue(value) end
+    end
+    db.settingsMigrated = true
+    return db
+end
+
+local migrationFrame = CreateFrame("Frame")
+migrationFrame:RegisterEvent("ADDON_LOADED")
+migrationFrame:SetScript("OnEvent", function(self, event, name)
+    if name ~= addonName then return end
+    self:UnregisterEvent("ADDON_LOADED")
+    MigrateDB()
+end)
+
 local function DB()
-    KitDockDB = KitDockDB or {}
-    local db = KitDockDB
+    local db = MigrateDB()
     db.docked = db.docked or {}
     db.order = db.order or { "fak", "ck", "fk" }
     if db.triUp == nil then db.triUp = true end

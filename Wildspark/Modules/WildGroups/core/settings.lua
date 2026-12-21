@@ -606,6 +606,7 @@ EventUtil.ContinueOnAddOnLoaded(addonName, function()
 	-- which is what makes the client save it on logout.
 	LFGF.SavedTable("account")
 	LFGF.SavedTable("character")
+	LFGF.MigrateAccountSettingsToCharacter()
 
 	-- The layout is kept for rows no Settings.Create* helper builds -- the
 	-- headers and button rows below (Blizzard_ImplementationReadme.lua:13).

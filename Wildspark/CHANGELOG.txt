@@ -1,3 +1,8 @@
+WildSpark 2.11.0
+- Save WildSpark settings for each character instead of account-wide: general settings, menu and minimap options, module switches, WildBuffs, WildInfo and GearScore, WildRolls, WildFire Camping Kit and its Kit Dock, WildTarget and WildGroups options.
+- Existing characters copy the old account-wide settings once on their first login after the update. New characters start with defaults. The old account-wide tables stay on disk so every existing character can copy them; after the one-time copy, module settings save only to the character tables.
+- Keep WildGroups shared data account-wide: raid templates, My filters, player ratings and player notes. WildInfo observed respawn and drop-rate data stay account-wide too.
+- Package checks passed; live in-game behavior was not tested.
 WildSpark 2.10.0
 - Make module switches stop module work in game. Turning off WildGroups, WildInfo, WildRolls, WildBuffs, WildFire or WildTarget stops its events, timers, hooks, scans and UI work; saved settings and caches stay. WildInfo also frees its large data tables and libraries; turn it back on with /reload after a chat message.
 - Add Enable WildBuffs, Enable WildFire and Enable WildTarget switches to their WildSpark settings tabs.

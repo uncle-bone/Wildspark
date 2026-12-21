@@ -9,7 +9,7 @@ root.WildLootRolls = MOD
 _G.WildLootRolls = MOD
 local ADDON_VERSION = "1.3.12"
 
-WildLootRollDB = WildLootRollDB or {}
+WildLootRollCharDB = WildLootRollCharDB or {}
 
 local defaults = {
     enabled = true, point = "CENTER", relativePoint = "CENTER", x = 0, y = -170,
@@ -25,7 +25,7 @@ local editModeActive = false
 local editModeReady = false
 
 local function Enabled()
-    return type(WildLootRollDB) == "table" and WildLootRollDB.enabled ~= false
+    return type(WildLootRollCharDB) == "table" and WildLootRollCharDB.enabled ~= false
 end
 
 local function Print(s)
@@ -66,14 +66,36 @@ local function Clamp(value, minimum, maximum, fallback)
     return math.max(minimum, math.min(maximum, Finite(value, fallback)))
 end
 
+local function CopyValue(value)
+    if type(value) ~= "table" then return value end
+    local copy = {}
+    for key, item in pairs(value) do copy[key] = CopyValue(item) end
+    return copy
+end
+
+local function MigrateDB()
+    if type(WildLootRollCharDB) ~= "table" then WildLootRollCharDB = {} end
+    if WildLootRollCharDB.settingsMigrated ~= nil then return end
+    local root = rawget(_G, "WildsparkCharDB")
+    local existing = type(root) == "table"
+        and ((root.settingsMigrationBase and root.legacyCharacter == true) or (not root.settingsMigrationBase and (root.categories ~= nil or root.bodyScale ~= nil)))
+    local legacy = rawget(_G, "WildLootRollDB")
+    if existing and type(legacy) == "table" then
+        for key, value in pairs(legacy) do
+            WildLootRollCharDB[key] = CopyValue(value)
+        end
+    end
+    WildLootRollCharDB.settingsMigrated = true
+end
+
 local validPoints = {
     CENTER=true, TOP=true, BOTTOM=true, LEFT=true, RIGHT=true,
     TOPLEFT=true, TOPRIGHT=true, BOTTOMLEFT=true, BOTTOMRIGHT=true,
 }
 
 local function InitDB()
-    if type(WildLootRollDB) ~= "table" then WildLootRollDB = {} end
-    local db = WildLootRollDB
+    if type(WildLootRollCharDB) ~= "table" then WildLootRollCharDB = {} end
+    local db = WildLootRollCharDB
     if db.placement ~= nil and db.schemaVersion == nil then
         -- Old WildRolls spacing was a full frame-to-frame distance (100 by default);
         -- the new schema stores only the gap between native 67-pixel frames.
@@ -284,7 +306,7 @@ local function EnsureNativePreviews()
         EnablePreviewDragging(popupPreview, popupAnchor)
     end
     -- Additional visual-only rolls reuse the same artwork, with no rollID or loot actions.
-    local count = WildLootRollDB.previewCount or 3
+    local count = WildLootRollCharDB.previewCount or 3
     for i = 2, count do
         if not rollPreviews[i] then
             local extra = CreateRollPreview()
@@ -297,12 +319,12 @@ local function EnsureNativePreviews()
     -- The received-item sample is independent of the Loot Roll preview toggle.
     -- Never hide or otherwise touch real Blizzard LootWonAlertFrame windows.
     popupPreview:SetAlpha(1)
-    popupPreview:SetShown(editModeActive and WildLootRollDB.showReceivedPreview)
+    popupPreview:SetShown(editModeActive and WildLootRollCharDB.showReceivedPreview)
 end
 
 RefreshPreviewLayout = function()
-    if not WildLootRollDB then return end
-    local db = WildLootRollDB
+    if not WildLootRollCharDB then return end
+    local db = WildLootRollCharDB
     local count, scale = db.previewCount or 3, db.scale or 1
     local step = 67 * scale + (db.spacing or 4)
     local direction = db.stackUpwards and 1 or -1
@@ -328,7 +350,7 @@ end
 
 PositionAnchor = function()
     if InCombat() and editModeReady then return end
-    local db = WildLootRollDB
+    local db = WildLootRollCharDB
     if anchor.SetClampedToScreen then anchor:SetClampedToScreen(false) end
     anchor:ClearAllPoints()
     anchor:SetPoint(db.point, UIParent, db.relativePoint, db.x, db.y)
@@ -347,7 +369,7 @@ end
 
 PositionPopupAnchor = function()
     if InCombat() and editModeReady then return end
-    local db = WildLootRollDB
+    local db = WildLootRollCharDB
     if popupAnchor.SetClampedToScreen then popupAnchor:SetClampedToScreen(false) end
     popupAnchor:ClearAllPoints()
     if db.popupCustom then
@@ -387,15 +409,15 @@ end
 SaveRollPosition = function()
     local point, _, relative, x, y = anchor:GetPoint(1)
     if point then
-        WildLootRollDB.point = point
-        WildLootRollDB.relativePoint = relative or point
-        WildLootRollDB.x = Finite(x, defaults.x)
-        WildLootRollDB.y = Finite(y, defaults.y)
+        WildLootRollCharDB.point = point
+        WildLootRollCharDB.relativePoint = relative or point
+        WildLootRollCharDB.x = Finite(x, defaults.x)
+        WildLootRollCharDB.y = Finite(y, defaults.y)
     end
 end
 
 SavePopupPosition = function()
-    local db = WildLootRollDB
+    local db = WildLootRollCharDB
     -- StartMoving/StopMovingOrSizing may change the anchor point. Persist
     -- the actual UIParent-relative anchor directly; do not depend on a
     -- potentially stale or not-yet-resolved GetCenter after a drag.
@@ -473,7 +495,7 @@ local function CurrentRollKey(frame)
     return frame
 end
 local function PositionLootFramesImpl()
-    if not WildLootRollDB or WildLootRollDB.enabled == false then return end
+    if not WildLootRollCharDB or WildLootRollCharDB.enabled == false then return end
     if EUIOwnsKeyboardRolls() then
         -- Hand back only frames we previously moved; never change EUI settings.
         local restore = false
@@ -538,9 +560,9 @@ local function PositionLootFramesImpl()
             end
         end
     end
-    local scale = WildLootRollDB.scale or 1
-    local spacing = WildLootRollDB.spacing or 4
-    local direction = WildLootRollDB.stackUpwards and 1 or -1
+    local scale = WildLootRollCharDB.scale or 1
+    local spacing = WildLootRollCharDB.spacing or 4
+    local direction = WildLootRollCharDB.stackUpwards and 1 or -1
     for _, item in ipairs(visible) do
         local frame, key = item.frame, item.key
         local slot = type(key) == "string" and rollSlots[key] or anonymousSlots[key]
@@ -562,7 +584,7 @@ local function PositionLootFramesImpl()
     end
 end
 PositionLootFrames = function()
-    if positioning or not WildLootRollDB or WildLootRollDB.enabled == false or not editModeReady then return end
+    if positioning or not WildLootRollCharDB or WildLootRollCharDB.enabled == false or not editModeReady then return end
     positioning = true
     local ok, err = pcall(PositionLootFramesImpl)
     positioning = false
@@ -581,7 +603,7 @@ local function IsGamepadLootMode()
 end
 
 local function PositionGamepadLootImpl()
-    if not IsGamepadLootMode() or not WildLootRollDB or WildLootRollDB.enabled == false then return end
+    if not IsGamepadLootMode() or not WildLootRollCharDB or WildLootRollCharDB.enabled == false then return end
     local frame = _G.GamepadGroupLootRollFrame
     if not frame or not frame.ClearAllPoints or not frame.SetPoint then return end
     if type(InCombatLockdown) == "function" and InCombatLockdown()
@@ -590,7 +612,7 @@ local function PositionGamepadLootImpl()
     -- Check the current anchor so polling does not continuously disturb
     -- Blizzard's scroll list or its controller focus/selection state.
     local point, relative, relativePoint, x, y = frame:GetPoint(1)
-    local scale = WildLootRollDB.scale or 1
+    local scale = WildLootRollCharDB.scale or 1
     local atTarget = point == "TOPLEFT" and relative == anchor
         and relativePoint == "TOPLEFT" and x == 0 and y == 0
     if atTarget and (not frame.GetScale or frame:GetScale() == scale) then return end
@@ -602,7 +624,7 @@ local function PositionGamepadLootImpl()
     end
 end
 PositionGamepadLoot = function()
-    if gamepadPositioning or not WildLootRollDB or WildLootRollDB.enabled == false or not editModeReady then return end
+    if gamepadPositioning or not WildLootRollCharDB or WildLootRollCharDB.enabled == false or not editModeReady then return end
     gamepadPositioning = true
     local ok, err = pcall(PositionGamepadLootImpl)
     gamepadPositioning = false
@@ -649,8 +671,8 @@ end
 
 local function UpdateGamepadTestPreview()
     if not gamepadTestPreview or not gamepadTestPreview:IsShown() then return end
-    gamepadTestPreview:SetScale(WildLootRollDB.scale or 1)
-    gamepadTestPreview.sampleVotes:SetText(WildLootRollDB.showVoteCounts and "Need 2     Greed 4     Pass" or "Need     Greed     Pass")
+    gamepadTestPreview:SetScale(WildLootRollCharDB.scale or 1)
+    gamepadTestPreview.sampleVotes:SetText(WildLootRollCharDB.showVoteCounts and "Need 2     Greed 4     Pass" or "Need     Greed     Pass")
     -- Read the same saved Edit Mode anchor used by the real controller window.
     -- No repositioning of live Blizzard frames is performed by this preview.
     local point, relative, relpoint, x, y = gamepadTestPreview:GetPoint(1)
@@ -718,7 +740,7 @@ local function CanMove(frame)
 end
 
 local function PositionAlertHost()
-    if hostPositioning or not WildLootRollDB.enabled or not WildLootRollDB.popupCustom or EUIOwnsLootPosition("AlertFrame") then return end
+    if hostPositioning or not WildLootRollCharDB.enabled or not WildLootRollCharDB.popupCustom or EUIOwnsLootPosition("AlertFrame") then return end
     local host = AlertFrame
     if type(InCombatLockdown) == "function" and InCombatLockdown() then return end
     if not CanMove(host) then return end
@@ -783,7 +805,7 @@ local function RestoreAlertHost()
     else ReportFailure("alert restoration", err) end
 end
 PositionLootWonAlerts = function()
-    if not WildLootRollDB.enabled or not WildLootRollDB.popupCustom or EUIOwnsLootPosition("AlertFrame") then
+    if not WildLootRollCharDB.enabled or not WildLootRollCharDB.popupCustom or EUIOwnsLootPosition("AlertFrame") then
         RestoreAlertHost()
         return
     end
@@ -931,7 +953,7 @@ do
             for bar in pairs(overlays) do Hide(bar) end
             return false
         end
-        local enabled = WildLootRollDB.showRollCountdown
+        local enabled = WildLootRollCharDB.showRollCountdown
         local function Live(frame)
             if not frame or not frame.IsVisible or not frame:IsVisible() or not frame.rollID then return end
             local bar = FindBar(frame)
@@ -990,7 +1012,7 @@ end
 local function ReadVoteHistory()
     local history = C_LootHistory
     votes = {}
-    if not WildLootRollDB.showVoteCounts then return end
+    if not WildLootRollCharDB.showVoteCounts then return end
     if type(history) ~= "table" or type(history.GetAllEncounterInfos) ~= "function"
         or type(history.GetSortedDropsForEncounter) ~= "function" then return end
     if type(GetLootRollItemLink) ~= "function" then return end
@@ -1124,7 +1146,7 @@ end
 local gamepadVoteLabels = setmetatable({}, {__mode = "k"})
 local function UpdateVoteLabels()
     local function Update(frame, labels, allowed)
-        local count = allowed and WildLootRollDB.showVoteCounts and frame and frame.rollID and votes[frame.rollID]
+        local count = allowed and WildLootRollCharDB.showVoteCounts and frame and frame.rollID and votes[frame.rollID]
         local needButton, greedButton = GetVoteButtons(frame)
         if count and needButton and greedButton then
             labels = labels or {}
@@ -1199,7 +1221,7 @@ local function StopAltDragging()
 end
 
 local function CanAltMove()
-    if not WildLootRollDB or WildLootRollDB.enabled == false then return false end
+    if not WildLootRollCharDB or WildLootRollCharDB.enabled == false then return false end
     if editModeActive then return false end
     if type(InCombatLockdown) == "function" and InCombatLockdown() then
         -- Avoid modifying native protected Blizzard roll frames in combat.
@@ -1418,7 +1440,7 @@ local function InstallGlobalHooks()
         -- Reassert the user's Edit Mode position when Blizzard reanchors the
         -- alert host. The recursion guard ensures our own SetPoint is ignored.
         hooksecurefunc(AlertFrame, "SetPoint", function()
-            if not hostPositioning and WildLootRollDB.popupCustom and not EUIOwnsLootPosition("AlertFrame") then QueueRefresh(false, false, true) end
+            if not hostPositioning and WildLootRollCharDB.popupCustom and not EUIOwnsLootPosition("AlertFrame") then QueueRefresh(false, false, true) end
         end)
         hostHookInstalled = true
     end
@@ -1477,7 +1499,7 @@ local function UpdateSelectionGeometry()
     local roll = nativeSelections.roll and nativeSelections.roll.frame
     local received = nativeSelections.received and nativeSelections.received.frame
     if roll then
-        local db = WildLootRollDB
+        local db = WildLootRollCharDB
         local count = db.showEditPreviews and db.previewCount or 1
         local scale = db.scale or 1
         local step = 67 * scale + (db.spacing or 4)
@@ -1513,13 +1535,13 @@ local function UpdateSelectionOutlines()
                     selection:SetAlpha(1)
                 else
                     selection:ShowHighlighted()
-                    local shown = kind == "roll" and WildLootRollDB.showEditPreviews
-                        or kind == "received" and WildLootRollDB.showReceivedPreview
+                    local shown = kind == "roll" and WildLootRollCharDB.showEditPreviews
+                        or kind == "received" and WildLootRollCharDB.showReceivedPreview
                     selection:SetAlpha(shown and 0.25 or 0.75)
                 end
             else
-                local shown = kind == "roll" and WildLootRollDB.showEditPreviews
-                    or kind == "received" and WildLootRollDB.showReceivedPreview
+                local shown = kind == "roll" and WildLootRollCharDB.showEditPreviews
+                    or kind == "received" and WildLootRollCharDB.showReceivedPreview
                 selection.simpleLabel:SetShown(not shown or editSelection == kind)
             end
             selection:Show()
@@ -1531,7 +1553,7 @@ local function UpdateSelectionOutlines()
     if popupAnchor.dragTitle then popupAnchor.dragTitle:Hide() end
 end
 local function ResetRollLocation()
-    local db = WildLootRollDB
+    local db = WildLootRollCharDB
     db.point, db.relativePoint, db.x, db.y = defaults.point, defaults.relativePoint, defaults.x, defaults.y
     PositionAnchor()
     PositionLootFrames()
@@ -1539,7 +1561,7 @@ local function ResetRollLocation()
     UpdateGamepadTestPreview()
 end
 local function ResetReceivedLocation()
-    local db = WildLootRollDB
+    local db = WildLootRollCharDB
     db.popupCustom = false
     db.popupPoint, db.popupRelativePoint = defaults.popupPoint, defaults.popupRelativePoint
     db.popupX, db.popupY = defaults.popupX, defaults.popupY
@@ -1563,7 +1585,7 @@ ApplyEditPreviews = function()
     EnsureNativePreviews()
     if rollPreview and RefreshPreviewLayout then RefreshPreviewLayout() end
     if popupPreview then
-        popupPreview:SetShown(WildLootRollDB.showReceivedPreview)
+        popupPreview:SetShown(WildLootRollCharDB.showReceivedPreview)
     end
     UpdateSelectionOutlines()
 end
@@ -1638,7 +1660,7 @@ local function EnsureEditSettings()
         label:SetPoint("LEFT", cb, "RIGHT", 3, 0)
         label:SetText(text)
         cb:SetScript("OnClick", function(self)
-            WildLootRollDB[key] = self:GetChecked() and true or false
+            WildLootRollCharDB[key] = self:GetChecked() and true or false
             if fn then fn() end
         end)
         settingsControls[key] = cb
@@ -1670,7 +1692,7 @@ local function EnsureEditSettings()
         value:SetPoint("RIGHT", row, "RIGHT", 0, 0)
         local function Changed(raw)
             local normalized = Clamp(math.floor(raw / step + 0.5) * step, lo, hi, lo)
-            WildLootRollDB[key] = normalized
+            WildLootRollCharDB[key] = normalized
             value:SetText(formatValue(normalized))
             if callback then callback() end
         end
@@ -1684,7 +1706,7 @@ local function EnsureEditSettings()
         if modern then
             modern:SetSize(160, 32)
             modern:SetPoint("LEFT", row, "LEFT", 107, 0)
-            modern:Init(WildLootRollDB[key], lo, hi,
+            modern:Init(WildLootRollCharDB[key], lo, hi,
                 math.floor((hi - lo) / step + 0.5), {})
             -- CallbackRegistry passes (owner, value). Using the first argument
             -- instead of the actual value made every slider jump or get stuck.
@@ -1703,7 +1725,7 @@ local function EnsureEditSettings()
             settingsControls[key] = {slider = bar, modern = false,
                 set = function(v) bar:SetValue(v); value:SetText(formatValue(v)) end}
         end
-        value:SetText(formatValue(WildLootRollDB[key]))
+        value:SetText(formatValue(WildLootRollCharDB[key]))
     end
 
     local function UpdateRollLayout()
@@ -1722,7 +1744,7 @@ local function EnsureEditSettings()
     Slider(-285, "Previews", "previewCount", 1, 5, 1,
         function(v) return tostring(math.floor(v + 0.5)) end,
         function()
-            if WildLootRollDB.showEditPreviews then EnsureNativePreviews() end
+            if WildLootRollCharDB.showEditPreviews then EnsureNativePreviews() end
             UpdateRollLayout()
         end)
 
@@ -1746,7 +1768,7 @@ local function EnsureEditSettings()
     receivedPreviewLabel:SetPoint("LEFT", receivedPreviewToggle, "RIGHT", 3, 0)
     receivedPreviewLabel:SetText("Show preview")
     receivedPreviewToggle:SetScript("OnClick", function(self)
-        WildLootRollDB.showReceivedPreview = self:GetChecked() and true or false
+        WildLootRollCharDB.showReceivedPreview = self:GetChecked() and true or false
         ApplyEditPreviews()
     end)
     settingsControls.showReceivedPreview = receivedPreviewToggle
@@ -1780,7 +1802,7 @@ end
 
 local function RefreshEditSettings()
     if not settingsControls then return end
-    local db = WildLootRollDB
+    local db = WildLootRollCharDB
     for _, key in ipairs({"showEditPreviews", "showReceivedPreview", "showVoteCounts", "showRollCountdown", "stackUpwards"}) do
         settingsControls[key]:SetChecked(db[key])
     end
@@ -1859,13 +1881,13 @@ SlashCmdList["WILDROLLS"] = function(message)
         if editDragMover then EndEditDrag(editDragMover) end
         StopAltDragging()
         if argument == "received" then
-            WildLootRollDB.showReceivedPreview = true
+            WildLootRollCharDB.showReceivedPreview = true
             ResetReceivedLocation()
         elseif argument == "" or argument == "roll" or argument == "all" then
-            WildLootRollDB.showEditPreviews = true
+            WildLootRollCharDB.showEditPreviews = true
             ResetRollLocation()
             if argument == "all" then
-                WildLootRollDB.showReceivedPreview = true
+                WildLootRollCharDB.showReceivedPreview = true
                 ResetReceivedLocation()
             end
         else Print("usage: /wildrolls reset [roll|received|all]"); return end
@@ -1875,50 +1897,50 @@ SlashCmdList["WILDROLLS"] = function(message)
     elseif command == "scale" then
         local value = tonumber(argument)
         if not value then Print("usage: /wildrolls scale 0.70-1.40") return end
-        WildLootRollDB.scale = Clamp(value, MIN_SCALE, MAX_SCALE, 1)
+        WildLootRollCharDB.scale = Clamp(value, MIN_SCALE, MAX_SCALE, 1)
         if RefreshPreviewLayout then RefreshPreviewLayout() end
         UpdateSelectionOutlines()
         PositionLootFrames()
         PositionGamepadLoot()
         UpdateGamepadTestPreview()
-        Print("roll scale: " .. string.format("%.2f", WildLootRollDB.scale))
+        Print("roll scale: " .. string.format("%.2f", WildLootRollCharDB.scale))
     elseif command == "spacing" or command == "space" then
         local value = tonumber(argument)
         if not value then Print("usage: /wildrolls spacing 0-24") return end
-        WildLootRollDB.spacing = math.floor(Clamp(value, MIN_SPACING, MAX_SPACING, 4) + 0.5)
+        WildLootRollCharDB.spacing = math.floor(Clamp(value, MIN_SPACING, MAX_SPACING, 4) + 0.5)
         PositionLootFrames()
         if RefreshPreviewLayout then RefreshPreviewLayout() end
         UpdateSelectionOutlines()
-        Print("roll spacing: " .. WildLootRollDB.spacing)
+        Print("roll spacing: " .. WildLootRollCharDB.spacing)
     elseif command == "timer" then
-        if argument == "on" then WildLootRollDB.showRollCountdown = true
-        elseif argument == "off" then WildLootRollDB.showRollCountdown = false
+        if argument == "on" then WildLootRollCharDB.showRollCountdown = true
+        elseif argument == "off" then WildLootRollCharDB.showRollCountdown = false
         else Print("usage: /wildrolls timer on|off") return end
         if settingsControls and settingsControls.showRollCountdown then
-            settingsControls.showRollCountdown:SetChecked(WildLootRollDB.showRollCountdown)
+            settingsControls.showRollCountdown:SetChecked(WildLootRollCharDB.showRollCountdown)
         end
         WakeCountdown()
-        Print("Roll countdown " .. (WildLootRollDB.showRollCountdown and "enabled" or "disabled"))
+        Print("Roll countdown " .. (WildLootRollCharDB.showRollCountdown and "enabled" or "disabled"))
     elseif command == "counts" then
-        if argument == "on" then WildLootRollDB.showVoteCounts = true
-        elseif argument == "off" then WildLootRollDB.showVoteCounts = false
+        if argument == "on" then WildLootRollCharDB.showVoteCounts = true
+        elseif argument == "off" then WildLootRollCharDB.showVoteCounts = false
         else Print("usage: /wildrolls counts on|off") return end
         ReadVoteHistory()
         UpdateVoteLabels()
         if RefreshPreviewLayout then RefreshPreviewLayout() end
         UpdateGamepadTestPreview()
-        Print("Need/Greed counters " .. (WildLootRollDB.showVoteCounts and "enabled" or "disabled"))
+        Print("Need/Greed counters " .. (WildLootRollCharDB.showVoteCounts and "enabled" or "disabled"))
     elseif command == "preview" or command == "previews" then
-        if argument == "on" then WildLootRollDB.showEditPreviews = true
-        elseif argument == "off" then WildLootRollDB.showEditPreviews = false
+        if argument == "on" then WildLootRollCharDB.showEditPreviews = true
+        elseif argument == "off" then WildLootRollCharDB.showEditPreviews = false
         elseif argument == "toggle" or argument == "" then
-            WildLootRollDB.showEditPreviews = not WildLootRollDB.showEditPreviews
+            WildLootRollCharDB.showEditPreviews = not WildLootRollCharDB.showEditPreviews
         else Print("usage: /wildrolls preview on|off|toggle") return end
         ApplyEditPreviews()
-        Print("Edit Mode loot previews " .. (WildLootRollDB.showEditPreviews and "enabled" or "hidden"))
+        Print("Edit Mode loot previews " .. (WildLootRollCharDB.showEditPreviews and "enabled" or "hidden"))
     elseif command == "stack" then
         if argument ~= "up" and argument ~= "down" then Print("usage: /wildrolls stack up|down") return end
-        WildLootRollDB.stackUpwards = argument == "up"
+        WildLootRollCharDB.stackUpwards = argument == "up"
         PositionLootFrames()
         if RefreshPreviewLayout then RefreshPreviewLayout() end
         Print("loot roll stacking: " .. argument)
@@ -1929,8 +1951,8 @@ SlashCmdList["WILDROLLS"] = function(message)
         elseif EUIOwnsLootPosition("GroupLootContainer") then Print("EllesmereUI Shifter controls the keyboard loot position; vote counts remain enabled if selected.") end
         if EUIOwnsLootPosition("AlertFrame") then Print("EllesmereUI Shifter controls the received popup position.") end
         Print("v" .. ADDON_VERSION .. "; Edit Mode or Alt+drag native loot rolls; popup " ..
-            (WildLootRollDB.popupCustom and "custom" or "native") .. "; roll scale " ..
-            string.format("%.2f", WildLootRollDB.scale) .. "; spacing " .. WildLootRollDB.spacing)
+            (WildLootRollCharDB.popupCustom and "custom" or "native") .. "; roll scale " ..
+            string.format("%.2f", WildLootRollCharDB.scale) .. "; spacing " .. WildLootRollCharDB.spacing)
     else
         -- Legacy unlock/lock commands remain retired; no unlock toggle required.
         Print("Use Esc > Edit Mode, or hold Alt and drag a real loot-roll window to reposition it.")
@@ -2000,6 +2022,7 @@ for _, event in ipairs({"ADDON_LOADED", "PLAYER_ENTERING_WORLD", "PLAYER_LOGOUT"
 end
 eventFrame:SetScript("OnEvent", function(self, event, arg)
     if event == "ADDON_LOADED" and arg == ADDON_NAME then
+        MigrateDB()
         InitDB()
         editModeReady = true
         PositionAnchor()
@@ -2019,7 +2042,7 @@ eventFrame:SetScript("OnEvent", function(self, event, arg)
         QueueRefresh(true, true, true, true)
     elseif not editModeReady then return
     elseif not Enabled() then
-        if event == "PLAYER_REGEN_ENABLED" and not WildLootRollDB.popupCustom then SafeCall("restore alert host", RestoreAlertHost) end
+        if event == "PLAYER_REGEN_ENABLED" and not WildLootRollCharDB.popupCustom then SafeCall("restore alert host", RestoreAlertHost) end
         return
     elseif event == "PLAYER_LOGOUT" then
         if editDragMover == popupAnchor then
@@ -2037,12 +2060,12 @@ eventFrame:SetScript("OnEvent", function(self, event, arg)
         QueueRefresh(true, true, false, true)
     elseif event:find("^LOOT_HISTORY_") then
         if event == "LOOT_HISTORY_CLEAR_HISTORY" then rollHistoryKeys = {}; votes = {} end
-        if WildLootRollDB.showVoteCounts then QueueRefresh(false, true, false) end
+        if WildLootRollCharDB.showVoteCounts then QueueRefresh(false, true, false) end
     elseif event == "MODIFIER_STATE_CHANGED" or event == "PLAYER_REGEN_DISABLED" then
         RefreshAltInput()
         if event == "PLAYER_REGEN_DISABLED" and editDragMover then SafeCall("end edit drag", EndEditDrag, editDragMover) end
     elseif event == "PLAYER_REGEN_ENABLED" then
-        if not WildLootRollDB.popupCustom then SafeCall("restore alert host", RestoreAlertHost) end
+        if not WildLootRollCharDB.popupCustom then SafeCall("restore alert host", RestoreAlertHost) end
         if not editDragMover and not altDragging then
             SafeCall("roll anchor", PositionAnchor)
             SafeCall("popup anchor", PositionPopupAnchor)
@@ -2054,20 +2077,20 @@ eventFrame:SetScript("OnEvent", function(self, event, arg)
     elseif event == "GAME_PAD_ACTIVE_CHANGED" or event == "GAME_PAD_CONNECTED" then
         QueueRefresh(true, true, false, true)
     else -- loot notification events: native Blizzard remains responsible for showing alerts
-        if WildLootRollDB.popupCustom then QueueRefresh(false, false, true, true) end
+        if WildLootRollCharDB.popupCustom then QueueRefresh(false, false, true, true) end
     end
 end)
 
 
 -- WildSpark settings-module API.
 function MOD.IsEnabled()
-    return WildLootRollDB and WildLootRollDB.enabled ~= false
+    return WildLootRollCharDB and WildLootRollCharDB.enabled ~= false
 end
 
 function MOD.SetEnabled(value)
-    if not WildLootRollDB then return end
-    WildLootRollDB.enabled = value and true or false
-    if not WildLootRollDB.enabled then
+    if not WildLootRollCharDB then return end
+    WildLootRollCharDB.enabled = value and true or false
+    if not WildLootRollCharDB.enabled then
         pendingRoll, pendingVotes, pendingPopup, pendingHooks = false, false, false, false
         refreshScheduled = false
         refreshDriver:SetScript("OnUpdate", nil)
@@ -2106,64 +2129,64 @@ function MOD.TogglePlacement()
 end
 
 function MOD.AdjustScale(delta)
-    if not WildLootRollDB then return end
-    WildLootRollDB.scale = Clamp((WildLootRollDB.scale or defaults.scale) + delta, MIN_SCALE, MAX_SCALE, defaults.scale)
+    if not WildLootRollCharDB then return end
+    WildLootRollCharDB.scale = Clamp((WildLootRollCharDB.scale or defaults.scale) + delta, MIN_SCALE, MAX_SCALE, defaults.scale)
     PositionLootFrames(); PositionGamepadLoot()
     if RefreshPreviewLayout then RefreshPreviewLayout() end
 end
 
 function MOD.AdjustSpacing(delta)
-    if not WildLootRollDB then return end
-    WildLootRollDB.spacing = math.floor(Clamp((WildLootRollDB.spacing or defaults.spacing) + delta, MIN_SPACING, MAX_SPACING, defaults.spacing) + 0.5)
+    if not WildLootRollCharDB then return end
+    WildLootRollCharDB.spacing = math.floor(Clamp((WildLootRollCharDB.spacing or defaults.spacing) + delta, MIN_SPACING, MAX_SPACING, defaults.spacing) + 0.5)
     PositionLootFrames()
     if RefreshPreviewLayout then RefreshPreviewLayout() end
 end
 
 function MOD.SetVoteCounts(value)
-    if not WildLootRollDB then return end
-    WildLootRollDB.showVoteCounts = value and true or false
+    if not WildLootRollCharDB then return end
+    WildLootRollCharDB.showVoteCounts = value and true or false
     QueueRefresh(false, true, false)
 end
 
 function MOD.GetVoteCounts()
-    return WildLootRollDB and WildLootRollDB.showVoteCounts == true
+    return WildLootRollCharDB and WildLootRollCharDB.showVoteCounts == true
 end
 
 function MOD.SetEditPreviews(value)
-    if not WildLootRollDB then return end
-    WildLootRollDB.showEditPreviews = value and true or false
+    if not WildLootRollCharDB then return end
+    WildLootRollCharDB.showEditPreviews = value and true or false
     ApplyEditPreviews()
 end
 
 function MOD.GetEditPreviews()
-    return WildLootRollDB and WildLootRollDB.showEditPreviews == true
+    return WildLootRollCharDB and WildLootRollCharDB.showEditPreviews == true
 end
 
 function MOD.SetReceivedPreview(value)
-    if not WildLootRollDB then return end
-    WildLootRollDB.showReceivedPreview = value and true or false
+    if not WildLootRollCharDB then return end
+    WildLootRollCharDB.showReceivedPreview = value and true or false
     ApplyEditPreviews()
 end
 
 function MOD.GetReceivedPreview()
-    return WildLootRollDB and WildLootRollDB.showReceivedPreview == true
+    return WildLootRollCharDB and WildLootRollCharDB.showReceivedPreview == true
 end
 
 function MOD.SetStackUpwards(value)
-    if not WildLootRollDB then return end
-    WildLootRollDB.stackUpwards = value and true or false
+    if not WildLootRollCharDB then return end
+    WildLootRollCharDB.stackUpwards = value and true or false
     PositionLootFrames()
     if RefreshPreviewLayout then RefreshPreviewLayout() end
 end
 
 function MOD.GetStackUpwards()
-    return WildLootRollDB and WildLootRollDB.stackUpwards == true
+    return WildLootRollCharDB and WildLootRollCharDB.stackUpwards == true
 end
 
 function MOD.AdjustPreviewCount(delta)
-    if not WildLootRollDB then return end
-    WildLootRollDB.previewCount = math.floor(Clamp((WildLootRollDB.previewCount or defaults.previewCount) + delta, 1, 5, defaults.previewCount) + 0.5)
-    if WildLootRollDB.showEditPreviews then EnsureNativePreviews() end
+    if not WildLootRollCharDB then return end
+    WildLootRollCharDB.previewCount = math.floor(Clamp((WildLootRollCharDB.previewCount or defaults.previewCount) + delta, 1, 5, defaults.previewCount) + 0.5)
+    if WildLootRollCharDB.showEditPreviews then EnsureNativePreviews() end
     ApplyEditPreviews()
     if RefreshPreviewLayout then RefreshPreviewLayout() end
 end
@@ -2210,7 +2233,7 @@ do
     end
     local function ShowFallback(record, now)
         if editModeActive then return false end
-        if WildLootRollDB and WildLootRollDB.enabled == false then return false end -- WildRolls switched off: native behaviour only
+        if WildLootRollCharDB and WildLootRollCharDB.enabled == false then return false end -- WildRolls switched off: native behaviour only
         if EUIOwnsLootPosition("AlertFrame") then return false end
         local frame = driver.free and table.remove(driver.free) or CreateReceivedPreview(true)
         frame:SetParent(UIParent)

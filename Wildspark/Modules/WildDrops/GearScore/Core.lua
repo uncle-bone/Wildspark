@@ -1,11 +1,11 @@
 -- Core.lua - GearScore (Forever) integrated into WildSpark WildInfo.
--- Namespace, saved settings inside WildDropsDB.gearScore, and compatibility layer.
+-- Namespace, saved settings inside WildDropsCharDB.gearScore, and compatibility layer.
 --
 -- Forever runs on the retail engine (12.x API, interface 16001):
 --   1. RegisterEvent with an unknown event THROWS. -> NS.RegisterEvents()
 --   2. Some unit values are "secret" in combat: comparing them or using them as
 --      table keys throws. -> NS.Safe()
---   3. Saved settings stay in WildDropsDB.gearScore so the single WildSpark
+--   3. Saved settings stay in WildDropsCharDB.gearScore so the single WildSpark
 --      addon carries everything in its existing SavedVariables.
 
 local _, addonNS = ...
@@ -16,7 +16,7 @@ NS.ADDON_NAME = "WildSpark"
 NS.VERSION = "1.6.2"
 
 -- =========================================================
--- 1. SETTINGS (inside WildDropsDB.gearScore)
+-- 1. SETTINGS (inside WildDropsCharDB.gearScore)
 -- =========================================================
 local DB_DEFAULTS = {
   showItemTooltip = true,      -- item GearScore in item tooltips
@@ -37,10 +37,10 @@ local DB_DEFAULTS = {
 }
 
 function NS.DB()
-  local root = rawget(_G, "WildDropsDB")
+  local root = rawget(_G, "WildDropsCharDB")
   if type(root) ~= "table" then
     root = {}
-    _G.WildDropsDB = root
+    _G.WildDropsCharDB = root
   end
   if type(root.gearScore) ~= "table" then
     root.gearScore = {}

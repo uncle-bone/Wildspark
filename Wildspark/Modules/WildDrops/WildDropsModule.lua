@@ -8,7 +8,7 @@ addonNS.WildInfo = module
 addonNS.WildDrops = module
 
 local function settings()
-    return (core and core.db) or _G.WildDropsDB
+    return (core and core.db) or _G.WildDropsCharDB
 end
 
 function module.IsEnabled()

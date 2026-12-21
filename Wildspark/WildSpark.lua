@@ -14,7 +14,7 @@ local SOFT = "softinteract"
 local MEDIA = "Interface\\AddOns\\" .. ADDON_NAME .. "\\Media\\"
 local CURSORS = "Interface\\Cursor\\"
 local FALLBACK_TEXTURE = "Interface\\Cooldown\\star4"
-local SCHEMA = 11 -- saved settings schema
+local SCHEMA = 12 -- saved settings schema
 
 -- R�glages communs � tous les personnages du compte (WildsparkDB)
 local DEFAULTS = {
@@ -152,7 +152,7 @@ local MANAGED_CVARS = {
 -- CVars que Wildspark lit sans y toucher : /wildspark status les montre, parce que la nameplate en d�pend peut-�tre
 local WATCHED_CVARS = { "nameplateMaxDistance" }
 
-local db, cdb                -- r�glages du compte, r�glages du personnage
+local db, cdb                -- r�glages du personnage (ns.account = r�glages du compte)
 local Evaluate               -- d�fini plus bas : met la wildspark en accord avec la cible courante
 local UseLanguage            -- d�fini plus bas : sert textes et commandes dans la langue r�gl�e
 local gateOpen               -- l'affichage natif de la cible est-il ouvert ? nil = � r�appliquer
@@ -393,7 +393,7 @@ local function SetGate(open)
 	local wanted = open and "1" or "0"
 	if open == gateOpen and GetCVarValue("SoftTargetNameplateInteract") == wanted then
 		if not open then
-			local original = db.savedCVars and db.savedCVars.SoftTargetIconGameObject
+			local original = ns.account.savedCVars and ns.account.savedCVars.SoftTargetIconGameObject
 			if original ~= nil and original ~= false and GetCVarValue("SoftTargetIconGameObject") ~= tostring(original) then
 				SetCVarValue("SoftTargetIconGameObject", original)
 			end
@@ -406,7 +406,7 @@ local function SetGate(open)
 	-- SoftTargetIconGameObject doit �tre 1 pour que le jeu cr�e des nameplates pour les game objects
 	if open then SetCVarValue("SoftTargetIconGameObject", 1) end
 	if not open then
-		local original = db.savedCVars and db.savedCVars.SoftTargetIconGameObject
+		local original = ns.account.savedCVars and ns.account.savedCVars.SoftTargetIconGameObject
 		if original ~= nil and original ~= false then SetCVarValue("SoftTargetIconGameObject", original) end
 	end
 	-- Keep the interact icon off. When it is restored, the game also draws it over NPCs
@@ -429,16 +429,16 @@ end
 
 local function ApplyCVars()
 	if InCombatLockdown() then pendingCVars = "apply" return end
-	if db.cvarsReturned then
+	if ns.account.cvarsReturned then
 		-- rendues au jeu � la derni�re d�connexion : ce que le client porte maintenant, ce sont les
 		-- valeurs du joueur, qu'il a pu changer depuis. On les relit, sauf si ce sont les n�tres.
-		db.cvarsReturned = nil
-		if not CVarsLookApplied() then db.savedCVars = nil end
+		ns.account.cvarsReturned = nil
+		if not CVarsLookApplied() then ns.account.savedCVars = nil end
 	end
-	db.savedCVars = db.savedCVars or {}
+	ns.account.savedCVars = ns.account.savedCVars or {}
 	for _, name in ipairs(MANAGED_CVARS) do
-		if db.savedCVars[name] == nil then
-			db.savedCVars[name] = GetCVarValue(name) or false
+		if ns.account.savedCVars[name] == nil then
+			ns.account.savedCVars[name] = GetCVarValue(name) or false
 		end
 	end
 	SetCVarValue("SoftTargetInteract", glow.softTargetSafety.paused and 0 or 3)
@@ -452,7 +452,7 @@ local function ApplyCVars()
 	SetCVarValue("SoftTargetInteractRangeIsHard", 0)
 	-- la wildspark s'accroche � la nameplate de l'objet : le jeu doit la montrer aussi loin qu'il le
 	-- d�signe, donc jusqu'au flotteur. Le joueur qui la montre plus loin encore garde sa valeur.
-	SetCVarValue("nameplateGameObjectMaxDistance", max(tonumber(db.savedCVars.nameplateGameObjectMaxDistance) or 0, LINE_RANGE))
+	SetCVarValue("nameplateGameObjectMaxDistance", max(tonumber(ns.account.savedCVars.nameplateGameObjectMaxDistance) or 0, LINE_RANGE))
 	-- la nameplate et l'ic�ne de la cible d�pendent de ce qui est vis�
 	gateOpen = nil
 	Evaluate()
@@ -462,7 +462,7 @@ end
 -- n'y a rien � �crire, parce que Wildspark ne tient pas les CVars du jeu : d�sactiv�, ou pas encore
 -- pass� par ApplyCVars.
 local function ApplyRange()
-	if not db.enabled or not db.savedCVars or db.cvarsReturned then return false end
+	if not db.enabled or not ns.account.savedCVars or ns.account.cvarsReturned then return false end
 	if InCombatLockdown() then
 		pendingCVars = pendingCVars or "apply"
 	else
@@ -473,14 +473,14 @@ end
 
 local function RestoreCVars()
 	if InCombatLockdown() then pendingCVars = "restore" return end
-	if not db.savedCVars then return end
+	if not ns.account.savedCVars then return end
 	glow.softTargetSafety.paused = false
 	glow.softTargetSafety.position = nil
 	glow.softTargetSafety.moved = 0
-	for name, value in pairs(db.savedCVars) do
+	for name, value in pairs(ns.account.savedCVars) do
 		if value ~= false then SetCVarValue(name, value) end
 	end
-	db.savedCVars = nil
+	ns.account.savedCVars = nil
 	gateOpen = nil
 end
 
@@ -488,11 +488,11 @@ end
 -- depuis la liste des addons ne laisse rien derri�re lui. Elles restent en m�moire pour le
 -- cas o� le client ne les enregistrerait pas (fermeture brutale).
 local function ReturnCVars()
-	if not db.enabled or not db.savedCVars or InCombatLockdown() then return end
-	for name, value in pairs(db.savedCVars) do
+	if not db.enabled or not ns.account.savedCVars or InCombatLockdown() then return end
+	for name, value in pairs(ns.account.savedCVars) do
 		if value ~= false then SetCVarValue(name, value) end
 	end
-	db.cvarsReturned = true
+	ns.account.cvarsReturned = true
 	gateOpen = nil
 end
 
@@ -500,10 +500,10 @@ end
 -- lui-m�me d'appliquer : /wildspark off ne rendait alors rien. Quand la sauvegarde porte cette
 -- signature, on lui substitue les valeurs par d�faut du client.
 local function RepairSavedCVars()
-	local saved = db.savedCVars
+	local saved = ns.account.savedCVars
 	if not saved or not (C_CVar and C_CVar.GetCVarDefault) then return end
 	if saved.SoftTargetInteract ~= "3" or saved.SoftTargetNameplateInteract ~= "1" or saved.SoftTargetInteractArc ~= "2"
-		or (saved.SoftTargetInteractRange ~= "20" and saved.SoftTargetInteractRange ~= tostring(db.range)) then
+		or (saved.SoftTargetInteractRange ~= "20" and saved.SoftTargetInteractRange ~= tostring(ns.account.range)) then
 		return
 	end
 	for _, name in ipairs({ "SoftTargetInteract", "SoftTargetNameplateInteract", "SoftTargetInteractArc", "SoftTargetInteractRange" }) do
@@ -1737,8 +1737,15 @@ function ns.AutoPushSpells.Drain()
 end
 function handlers.ADDON_LOADED(name)
 	if name ~= ADDON_NAME then return end
+	local function CopyValue(value)
+		if type(value) ~= "table" then return value end
+		local copy = {}
+		for key, item in pairs(value) do copy[key] = CopyValue(item) end
+		return copy
+	end
 	WildsparkDB = WildsparkDB or {}
-	db = WildsparkDB
+	ns.account = WildsparkDB
+	db = ns.account
 	db.modules = type(db.modules) == "table" and db.modules or {}
 	if db.modules.wildAuctions == nil then db.modules.wildAuctions = true end
 	if db.schema ~= SCHEMA then
@@ -1804,11 +1811,30 @@ function handlers.ADDON_LOADED(name)
 		end
 		db.schema = SCHEMA
 	end
-	CopyDefaults(DEFAULTS, db)
-	WildsparkCharDB = WildsparkCharDB or {}
+	CopyDefaults(DEFAULTS, ns.account)
+	WildsparkCharDB = type(WildsparkCharDB) == "table" and WildsparkCharDB or {}
+	local hadCharacterData = WildsparkCharDB.categories ~= nil or WildsparkCharDB.bodyScale ~= nil
+	if WildsparkCharDB.schema ~= SCHEMA then
+		if hadCharacterData then
+			for key, value in pairs(DEFAULTS) do
+				if WildsparkCharDB[key] == nil then WildsparkCharDB[key] = CopyValue(value) end
+			end
+			for _, key in ipairs({ "modules", "menuPoint", "nodeTwice", "wildTarget" }) do
+				if WildsparkCharDB[key] == nil and ns.account[key] ~= nil then WildsparkCharDB[key] = CopyValue(ns.account[key]) end
+			end
+		end
+		WildsparkCharDB.schema = SCHEMA
+	end
+	if WildsparkCharDB.settingsMigrationBase == nil then
+		WildsparkCharDB.settingsMigrationBase = true
+		WildsparkCharDB.legacyCharacter = hadCharacterData
+	end
 	cdb = WildsparkCharDB
-	if next(cdb) == nil and type(db.inherited) == "table" then CopyDefaults(db.inherited, cdb) end
+	db = cdb
+	CopyDefaults(DEFAULTS, cdb)
 	CopyDefaults(CHAR_DEFAULTS, cdb)
+	cdb.modules = type(cdb.modules) == "table" and cdb.modules or {}
+	if cdb.modules.wildAuctions == nil then cdb.modules.wildAuctions = true end
 
 	if not EFFECTS[db.effect] or db.effect == "fallback" then db.effect = DEFAULTS.effect end
 	if not ns.IsFont(db.textFont) then db.textFont = DEFAULTS.textFont end

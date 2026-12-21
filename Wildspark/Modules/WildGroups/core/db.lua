@@ -21,7 +21,7 @@
 -- the wrong type stays on disk; each reader falls back when it reads it, as
 -- before. .claude/rules/saved-variables-db.md
 
-local _, root = ...
+local addonName, root = ...
 local LFGF = root.WildGroups
 
 local ACCOUNT, CHARACTER = "account", "character"
@@ -45,7 +45,7 @@ local GLOBAL_NAMES = {
 ---             either, a reader answers the default
 LFGF.SAVED_KEYS = {
 	-- How many received whispers the Whispers tab keeps.
-	{ key = "whisperLogSize", scope = ACCOUNT, variable = "LFGFOREVER_WHISPER_LOG_SIZE",
+	{ key = "whisperLogSize", scope = CHARACTER, variable = "LFGFOREVER_WHISPER_LOG_SIZE",
 		type = "number", default = 200, min = 1 },
 	-- WHISPER IN A POPUP: Ask to Join (when it does not whisper by itself),
 	-- the players list's Send Message and the Whisper entry of the Whispers
@@ -53,11 +53,11 @@ LFGF.SAVED_KEYS = {
 	-- whisper in, not Blizzard's chat box, which a click of ours leaves
 	-- tainted (LFGF.WhisperInPopup, core/main.lua). On by default,
 	-- account-wide, by the author's decisions. .claude/rules/whisper-popup.md
-	{ key = "whisperInPopup", scope = ACCOUNT, variable = "LFGFOREVER_WHISPER_IN_POPUP",
+	{ key = "whisperInPopup", scope = CHARACTER, variable = "LFGFOREVER_WHISPER_IN_POPUP",
 		type = "boolean", default = true },
 
 	-- Ask to Join: whisper the leader with the message, or print a chat link.
-	{ key = "askToJoinAutoWhisper", scope = ACCOUNT, variable = "LFGFOREVER_ASK_TO_JOIN_AUTO_WHISPER",
+	{ key = "askToJoinAutoWhisper", scope = CHARACTER, variable = "LFGFOREVER_ASK_TO_JOIN_AUTO_WHISPER",
 		type = "boolean", default = true },
 	-- The Ask to Join whisper, PER CHARACTER since 0.11.0. Six placeholders are
 	-- filled in when the button is clicked (LFGF.AskToJoinMessage, core/main.lua):
@@ -74,7 +74,7 @@ LFGF.SAVED_KEYS = {
 		type = "string", default = "Hi! I am a %talents% %class%, %level%. Inv please to %dungeon_en%" },
 
 	-- Invite: whisper the invited player with the message (0.12.0-dev.1).
-	{ key = "inviteAutoWhisper", scope = ACCOUNT, variable = "LFGFOREVER_INVITE_AUTO_WHISPER",
+	{ key = "inviteAutoWhisper", scope = CHARACTER, variable = "LFGFOREVER_INVITE_AUTO_WHISPER",
 		type = "boolean", default = true },
 	-- The Invite whisper, per character from the start, %dungeon% filled in from
 	-- the player's own listing or the ticked activities (LFGF.InviteWhisperMessage,
@@ -90,7 +90,7 @@ LFGF.SAVED_KEYS = {
 	-- to Join and Invite whispers (LFGF.AdvancedMessaging, core/main.lua).
 	-- Off by default, account-wide, by the author's decisions.
 	-- .claude/rules/whisper-addition.md
-	{ key = "advancedMessaging", scope = ACCOUNT, variable = "LFGFOREVER_ADVANCED_MESSAGING",
+	{ key = "advancedMessaging", scope = CHARACTER, variable = "LFGFOREVER_ADVANCED_MESSAGING",
 		type = "boolean", default = false },
 
 	-- SHOW ALL LEVEL ACTIVITIES: when on, the filter panel offers and searches
@@ -101,11 +101,11 @@ LFGF.SAVED_KEYS = {
 	-- set by tainted code in Blizzard's CVarCallbackRegistry cache
 	-- (CvarUtil.lua:132-138), which their finder then reads. Off by default, like
 	-- the CVar (CVars.lua:625). .claude/rules/level-range-filter.md
-	{ key = "showAllLevelRanges", scope = ACCOUNT, variable = "LFGFOREVER_SHOW_ALL_LEVEL_RANGES",
+	{ key = "showAllLevelRanges", scope = CHARACTER, variable = "LFGFOREVER_SHOW_ALL_LEVEL_RANGES",
 		type = "boolean", default = false },
 	-- SHOW SUGGESTED LEVEL RANGES: each activity menu row ends in its range,
 	-- "Deadmines (17 - 24)" (LFGF.ActivityMenuText, core/filterpanel_search.lua).
-	{ key = "showActivityLevelRanges", scope = ACCOUNT, variable = "LFGFOREVER_SHOW_ACTIVITY_LEVEL_RANGES",
+	{ key = "showActivityLevelRanges", scope = CHARACTER, variable = "LFGFOREVER_SHOW_ACTIVITY_LEVEL_RANGES",
 		type = "boolean", default = true },
 
 	-- THE GUILD AND FRIEND MARKS (core/relations.lua). Off means no icon, no
@@ -115,72 +115,72 @@ LFGF.SAVED_KEYS = {
 	-- 2026-10-12, now ON by default. A new default only reaches players with
 	-- nothing saved: every older file holds false, and keeps it, by the
 	-- author's decision (.claude/rules/relation-icons.md).
-	{ key = "markGuildmates", scope = ACCOUNT, variable = "LFGFOREVER_MARK_GUILDMATES",
+	{ key = "markGuildmates", scope = CHARACTER, variable = "LFGFOREVER_MARK_GUILDMATES",
 		type = "boolean", default = true },
-	{ key = "markFriends", scope = ACCOUNT, variable = "LFGFOREVER_MARK_FRIENDS",
+	{ key = "markFriends", scope = CHARACTER, variable = "LFGFOREVER_MARK_FRIENDS",
 		type = "boolean", default = true },
 	-- SORT PLAYERS BY: the order of the players list's Players box, one of
 	-- LFGF.PLAYER_SORT_ORDERS (core/main.lua), saved by name. "newest" is the
 	-- order the list always kept before the setting existed.
 	-- .claude/rules/player-sort-order.md
-	{ key = "playerSortOrder", scope = ACCOUNT, variable = "LFGFOREVER_PLAYER_SORT_ORDER",
+	{ key = "playerSortOrder", scope = CHARACTER, variable = "LFGFOREVER_PLAYER_SORT_ORDER",
 		type = "string", default = "newest" },
 	-- SHOW LISTING NOTES: a listing's details text on a line of its own in the
 	-- players list, in every category (InlineNote, core/listpanel.lua). Read
 	-- when the list is built. On by default, so Quests & Zones keep the note
 	-- they always had. .claude/rules/inline-note.md
-	{ key = "showListingNotes", scope = ACCOUNT, variable = "LFGFOREVER_SHOW_LISTING_NOTES",
+	{ key = "showListingNotes", scope = CHARACTER, variable = "LFGFOREVER_SHOW_LISTING_NOTES",
 		type = "boolean", default = true },
 
 	-- THE MINIMAP BUTTON (core/minimap.lua). The addon compartment entry is
 	-- declared in the TOC and is not governed by this: it is Blizzard's menu.
-	{ key = "showMinimapButton", scope = ACCOUNT, variable = "LFGFOREVER_SHOW_MINIMAP_BUTTON",
+	{ key = "showMinimapButton", scope = CHARACTER, variable = "LFGFOREVER_SHOW_MINIMAP_BUTTON",
 		type = "boolean", default = true },
 	-- ENABLE CHAT MESSAGES: while off, WildGroups writes nothing in the
 	-- player's chat window, the load greeting included (LFGF.Print and
 	-- LFGF.PrintSystemMessage, core/main.lua). Whispers and raid lines sent to
 	-- other players are not affected. On by default, account-wide, by the
 	-- author's decisions. .claude/rules/enable-chat-messages.md
-	{ key = "showChatMessages", scope = ACCOUNT, variable = "LFGFOREVER_SHOW_CHAT_MESSAGES",
+	{ key = "showChatMessages", scope = CHARACTER, variable = "LFGFOREVER_SHOW_CHAT_MESSAGES",
 		type = "boolean", default = true },
 	-- ARMORY REGION: which of Blizzard's armories View character armory links
 	-- to, "auto" (the game's own region) or one of us / eu / kr / tw, saved by
 	-- name (LFGF.ARMORY_REGIONS, LFGF.ArmoryRegion, core/main.lua). Auto by
 	-- default, account-wide, by the author's decisions.
 	-- .claude/rules/armory-link.md
-	{ key = "armoryRegion", scope = ACCOUNT, variable = "LFGFOREVER_ARMORY_REGION",
+	{ key = "armoryRegion", scope = CHARACTER, variable = "LFGFOREVER_ARMORY_REGION",
 		type = "string", default = "auto" },
 	-- WINDOW SCALE: how big the WildGroups window and its text are drawn,
 	-- 0.5 to 1.5 (50% to 150%), the settings page's slider range; 1 by
 	-- default, account-wide, by the author's decisions. The window's fit to
 	-- the screen can still make it smaller (core/window.lua). Reset window
 	-- position and size writes the default back. .claude/rules/window-scale.md
-	{ key = "windowScale", scope = ACCOUNT, variable = "LFGFOREVER_WINDOW_SCALE",
+	{ key = "windowScale", scope = CHARACTER, variable = "LFGFOREVER_WINDOW_SCALE",
 		type = "number", default = 1, min = 0.5, max = 1.5 },
 	-- PLAYER RATINGS: the window's third tab, listing Blizzard's Recent Allies
 	-- with one to three stars each (core/playerratings.lua), the marks in the
 	-- lists, the rating order, the "Do you want to rate them?" chat line and
 	-- the last party members list. ON by default, by the author's decision. A
 	-- saved off stays off. .claude/rules/player-ratings.md
-	{ key = "showPlayerRatings", scope = ACCOUNT, variable = "LFGFOREVER_SHOW_PLAYER_RATINGS",
+	{ key = "showPlayerRatings", scope = CHARACTER, variable = "LFGFOREVER_SHOW_PLAYER_RATINGS",
 		type = "boolean", default = true },
 	-- ASK FOR A NOTE WHEN RATING: a star click on the Player ratings tab opens
 	-- the note popup for that player (core/playerratings.lua). ON by default,
 	-- by the author's decision; a saved off stays off.
 	-- .claude/rules/player-notes.md
-	{ key = "askForPlayerNote", scope = ACCOUNT, variable = "LFGFOREVER_ASK_FOR_PLAYER_NOTE",
+	{ key = "askForPlayerNote", scope = CHARACTER, variable = "LFGFOREVER_ASK_FOR_PLAYER_NOTE",
 		type = "boolean", default = true },
 	-- WARN ABOUT 1-STAR PLAYERS: the popup when a player you rated 1 star is in
 	-- your group (core/onestarwarning.lua); its "Don't show this again" box
 	-- writes this same key. ON by default, account-wide, by the author's
 	-- decisions. .claude/rules/one-star-warning-popup.md
-	{ key = "warnAboutOneStarPlayers", scope = ACCOUNT, variable = "LFGFOREVER_WARN_ABOUT_ONE_STAR_PLAYERS",
+	{ key = "warnAboutOneStarPlayers", scope = CHARACTER, variable = "LFGFOREVER_WARN_ABOUT_ONE_STAR_PLAYERS",
 		type = "boolean", default = true },
 	-- ENABLE RAID MANAGER: the window's fourth tab, where a player plans the
 	-- raid, leader or not (core/raidmanager.lua). ON by default, account-wide, in a
 	-- settings section of its own, by the author's decisions.
 	-- .claude/rules/raid-manager.md
-	{ key = "showRaidManager", scope = ACCOUNT, variable = "LFGFOREVER_SHOW_RAID_MANAGER",
+	{ key = "showRaidManager", scope = CHARACTER, variable = "LFGFOREVER_SHOW_RAID_MANAGER",
 		type = "boolean", default = true },
 	-- My templates, the Raid manager's named setups, in save order (core/main.lua,
 	-- LFGF.RaidTemplates). Account-wide, by the author's decision 30.
@@ -259,15 +259,15 @@ LFGF.SAVED_KEYS = {
 	-- The window's centre, as an offset from UIParent's centre in UIParent
 	-- units, and its size in its own units (core/window.lua). No default: with
 	-- nothing saved the window opens at its own default place and size.
-	{ key = "windowX", scope = ACCOUNT, type = "number" },
-	{ key = "windowY", scope = ACCOUNT, type = "number" },
-	{ key = "windowWidth", scope = ACCOUNT, type = "number" },
-	{ key = "windowHeight", scope = ACCOUNT, type = "number" },
+	{ key = "windowX", scope = CHARACTER, type = "number" },
+	{ key = "windowY", scope = CHARACTER, type = "number" },
+	{ key = "windowWidth", scope = CHARACTER, type = "number" },
+	{ key = "windowHeight", scope = CHARACTER, type = "number" },
 	-- The window's size in Compact mode, saved apart from the full window's
 	-- by the author's decision (core/window.lua; .claude/rules/compact-mode.md).
 	-- With nothing saved, Compact mode is the full size less the filter column.
-	{ key = "compactWindowWidth", scope = ACCOUNT, type = "number" },
-	{ key = "compactWindowHeight", scope = ACCOUNT, type = "number" },
+	{ key = "compactWindowWidth", scope = CHARACTER, type = "number" },
+	{ key = "compactWindowHeight", scope = CHARACTER, type = "number" },
 	-- Compact mode itself: true while this character left the window compact,
 	-- nil otherwise; anything else reads as the full window. Written on every
 	-- switch and read when the window is built (core/window.lua). PER
@@ -279,7 +279,7 @@ LFGF.SAVED_KEYS = {
 	-- from the right (core/minimap.lua). 225 -- bottom left -- is LibDBIcon's
 	-- default (LibDBIcon-1.0.lua:157), so a first install lands where players
 	-- expect minimap buttons.
-	{ key = "minimapAngle", scope = ACCOUNT, type = "number", default = 225 },
+	{ key = "minimapAngle", scope = CHARACTER, type = "number", default = 225 },
 }
 
 local byKey = {}
@@ -369,6 +369,45 @@ end
 function LFGF.SavedDefault(key)
 	return EntryFor(key).default
 end
+
+-- Options that older versions saved account-wide. On the first load after
+-- the change to per-character settings, an existing character copies these
+-- values once; new characters start with the defaults.
+local MIGRATED_OPTION_KEYS = {
+	"whisperLogSize", "whisperInPopup", "askToJoinAutoWhisper", "inviteAutoWhisper",
+	"advancedMessaging", "showAllLevelRanges", "showActivityLevelRanges",
+	"markGuildmates", "markFriends", "playerSortOrder", "showListingNotes",
+	"showMinimapButton", "showChatMessages", "armoryRegion", "windowScale",
+	"showPlayerRatings", "askForPlayerNote", "warnAboutOneStarPlayers",
+	"showRaidManager", "windowX", "windowY", "windowWidth", "windowHeight",
+	"compactWindowWidth", "compactWindowHeight", "minimapAngle",
+}
+
+function LFGF.MigrateAccountSettingsToCharacter()
+	local character = LFGF.SavedTable(CHARACTER)
+	if character.settingsMigratedFromAccount then return end
+	local root = rawget(_G, "WildsparkCharDB")
+	local existing = type(root) == "table"
+		and ((root.settingsMigrationBase and root.legacyCharacter == true) or (not root.settingsMigrationBase and (root.categories ~= nil or root.bodyScale ~= nil)))
+	local account = rawget(_G, "LFGForeverDB")
+	if existing and type(account) == "table" then
+		for _, key in ipairs(MIGRATED_OPTION_KEYS) do
+			if character[key] == nil and account[key] ~= nil then
+				character[key] = account[key]
+			end
+		end
+	end
+	character.settingsMigratedFromAccount = true
+end
+
+-- Migrate before any file's ADDON_LOADED callback reads a setting.
+local migrationFrame = CreateFrame("Frame")
+migrationFrame:RegisterEvent("ADDON_LOADED")
+migrationFrame:SetScript("OnEvent", function(self, event, name)
+	if name ~= addonName then return end
+	self:UnregisterEvent("ADDON_LOADED")
+	LFGF.MigrateAccountSettingsToCharacter()
+end)
 
 -- THE OLD DEFAULT CONSTANTS, kept as names (settings.lua and the specs read
 -- them) and taken from the table, so each value exists once.

@@ -33,10 +33,10 @@ DT.Msg = msg
 -- saved settings -----------------------------------------------------------------
 local function db()
   local root = ns.db
-  if type(root) ~= "table" then root = WildsparkDB end
+  if type(root) ~= "table" then root = WildsparkCharDB end
   if type(root) ~= "table" then
     root = {}
-    WildsparkDB = root
+    WildsparkCharDB = root
   end
   local d = root.wildTarget
   if type(d) ~= "table" then
