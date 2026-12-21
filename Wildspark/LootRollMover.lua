@@ -1,4 +1,4 @@
--- WildRolls 1.3.11 - WoW Forever 1.60.1 / Interface 16001
+-- WildRolls 1.3.12 - WoW Forever 1.60.1 / Interface 16001
 -- Native loot windows support Alt+drag through frame-independent cursor polling.
 -- Edit Mode, the controller loot UI and Blizzard native roll actions remain intact.
 -- Built from the working 1.2.6 positioning path; saved positions are preserved.
@@ -7,7 +7,7 @@ local ADDON_NAME, root = ...
 local MOD = root.WildLootRolls or {}
 root.WildLootRolls = MOD
 _G.WildLootRolls = MOD
-local ADDON_VERSION = "1.3.11"
+local ADDON_VERSION = "1.3.12"
 
 WildLootRollDB = WildLootRollDB or {}
 
@@ -23,6 +23,10 @@ local MIN_SPACING, MAX_SPACING = 0, 24
 local MAX_LOOT_FRAMES = 8
 local editModeActive = false
 local editModeReady = false
+
+local function Enabled()
+    return type(WildLootRollDB) == "table" and WildLootRollDB.enabled ~= false
+end
 
 local function Print(s)
     if DEFAULT_CHAT_FRAME then
@@ -923,6 +927,10 @@ do
 
     local function Tick(now)
         local seen = {}
+        if not Enabled() then
+            for bar in pairs(overlays) do Hide(bar) end
+            return false
+        end
         local enabled = WildLootRollDB.showRollCountdown
         local function Live(frame)
             if not frame or not frame.IsVisible or not frame:IsVisible() or not frame.rollID then return end
@@ -968,7 +976,7 @@ do
         if not active then wake = true end
     end
     driver:SetScript("OnUpdate", function(_, dt)
-        if not editModeReady then return end
+        if not editModeReady or not Enabled() then return end
         elapsed = elapsed + dt
         local interval = active and 0.08 or (editModeActive and 0.25 or 1)
         if not wake and elapsed < interval then return end
@@ -993,9 +1001,10 @@ local function ReadVoteHistory()
     local function AddRoll(rollID)
         if not rollID or seen[rollID] then return end
         local good, link = pcall(GetLootRollItemLink, rollID)
-        if good and GetItemIdentity(link) then
+        local itemID = good and GetItemIdentity(link)
+        if itemID then
             seen[rollID] = true
-            active[#active + 1] = {rollID = rollID, link = link, itemID = GetItemIdentity(link)}
+            active[#active + 1] = {rollID = rollID, link = link, itemID = itemID}
         end
     end
     if IsGamepadLootMode() then
@@ -1024,11 +1033,14 @@ local function ReadVoteHistory()
             local success, list = pcall(history.GetSortedDropsForEncounter, encounter.encounterID)
             if success and type(list) == "table" then
                 for _, drop in ipairs(list) do
-                    if IsOpenDrop(drop) and drop.lootListKey ~= nil and GetItemIdentity(drop.itemHyperlink) then
-                        drops[#drops + 1] = {encounter = encounter.encounterID,
-                            key = drop.lootListKey, itemID = GetItemIdentity(drop.itemHyperlink),
-                            link = drop.itemHyperlink, startTime = Finite(drop.startTime, 0),
-                            data = drop}
+                    if IsOpenDrop(drop) and drop.lootListKey ~= nil then
+                        local itemID = GetItemIdentity(drop.itemHyperlink)
+                        if itemID then
+                            drops[#drops + 1] = {
+                                historyKey = tostring(encounter.encounterID) .. ":" .. tostring(drop.lootListKey),
+                                itemID = itemID, link = drop.itemHyperlink,
+                                startTime = Finite(drop.startTime, 0), data = drop}
+                        end
                     end
                 end
             end
@@ -1038,7 +1050,7 @@ local function ReadVoteHistory()
     local claimed = {}
     local function Assign(roll, candidate)
         if not candidate then return false end
-        local key = tostring(candidate.encounter) .. ":" .. tostring(candidate.key)
+        local key = candidate.historyKey
         if claimed[key] then return false end
         local result = CountDropVotes(candidate.data)
         if not result then return false end
@@ -1053,7 +1065,7 @@ local function ReadVoteHistory()
         local cached = rollHistoryKeys[roll.rollID]
         if cached then
             for _, drop in ipairs(drops) do
-                local key = tostring(drop.encounter) .. ":" .. tostring(drop.key)
+                local key = drop.historyKey
                 if key == cached and drop.itemID == roll.itemID then
                     Assign(roll, drop)
                     break
@@ -1065,7 +1077,7 @@ local function ReadVoteHistory()
         if not votes[roll.rollID] then
             local best, exactCount, itemCount = nil, 0, 0
             for _, drop in ipairs(drops) do
-                local key = tostring(drop.encounter) .. ":" .. tostring(drop.key)
+                local key = drop.historyKey
                 if not claimed[key] and drop.itemID == roll.itemID then
                     itemCount = itemCount + 1
                     if drop.link == roll.link then exactCount = exactCount + 1 end
@@ -1934,6 +1946,10 @@ local function FlushRefresh()
     refreshScheduled = false
     refreshDriver:SetScript("OnUpdate", nil)
     if not editModeReady then return end
+    if not Enabled() then
+        pendingRoll, pendingVotes, pendingPopup, pendingHooks = false, false, false, false
+        return
+    end
     local roll, votesDirty, popup, hooks = pendingRoll, pendingVotes, pendingPopup, pendingHooks
     pendingRoll, pendingVotes, pendingPopup, pendingHooks = false, false, false, false
     if hooks then
@@ -1951,7 +1967,7 @@ local function FlushRefresh()
     if roll or hooks then RefreshAltInput() end
 end
 QueueRefresh = function(roll, votesDirty, popup, hooks)
-    if not editModeReady then return end
+    if not editModeReady or not Enabled() then return end
     if roll or votesDirty or hooks then WakeCountdown() end
     pendingRoll = pendingRoll or roll
     pendingVotes = pendingVotes or votesDirty
@@ -1992,11 +2008,19 @@ eventFrame:SetScript("OnEvent", function(self, event, arg)
         popupAnchor:EnableMouse(false)
         if anchor.dragTitle then anchor.dragTitle:Hide() end
         if popupAnchor.dragTitle then popupAnchor.dragTitle:Hide() end
-        anchor:Show()
-        popupAnchor:Show()
+        if Enabled() then
+            anchor:Show()
+            popupAnchor:Show()
+        else
+            anchor:Hide()
+            popupAnchor:Hide()
+        end
         HookEditManager()
         QueueRefresh(true, true, true, true)
     elseif not editModeReady then return
+    elseif not Enabled() then
+        if event == "PLAYER_REGEN_ENABLED" and not WildLootRollDB.popupCustom then SafeCall("restore alert host", RestoreAlertHost) end
+        return
     elseif event == "PLAYER_LOGOUT" then
         if editDragMover == popupAnchor then
             popupAnchor:StopMovingOrSizing()
@@ -2044,6 +2068,15 @@ function MOD.SetEnabled(value)
     if not WildLootRollDB then return end
     WildLootRollDB.enabled = value and true or false
     if not WildLootRollDB.enabled then
+        pendingRoll, pendingVotes, pendingPopup, pendingHooks = false, false, false, false
+        refreshScheduled = false
+        refreshDriver:SetScript("OnUpdate", nil)
+        if altDragging then SafeCall("stop alt drag", StopAltDragging) end
+        if editDragMover then SafeCall("end edit drag", EndEditDrag, editDragMover) end
+        if settingsPanel then settingsPanel:Hide() end
+        if anchor then anchor:Hide() end
+        if popupAnchor then popupAnchor:Hide() end
+        SafeCall("clear previews", ApplyEditPreviews)
         if type(_G.GroupLootContainer_Update) == "function" then
             pcall(_G.GroupLootContainer_Update, _G.GroupLootContainer)
         end
@@ -2053,7 +2086,14 @@ function MOD.SetEnabled(value)
             AlertFrame:SetPoint(unpack(savedHostPoint))
             hostPositioning = false
         end
+        return
     end
+    anchor:Show()
+    popupAnchor:Show()
+    anchor:EnableMouse(false)
+    popupAnchor:EnableMouse(false)
+    if anchor.dragTitle then anchor.dragTitle:Hide() end
+    if popupAnchor.dragTitle then popupAnchor.dragTitle:Hide() end
     QueueRefresh(true, true, true, true)
 end
 
@@ -2314,8 +2354,13 @@ do
         records[#records+1]=record
         if WakeReceived then WakeReceived() end
     end
+    -- Only three localized loot templates are used. Rebuild a pattern if
+    -- its template changes; bound the cache in case another addon replaces it.
+    local formatPatterns, formatPatternCount = {}, 0
     local function FormatMatches(message, template)
         if type(template)~="string" then return false end
+        local pattern = formatPatterns[template]
+        if pattern then return message:match(pattern)~=nil end
         local parts, pos = {"^"}, 1
         while pos<=#template do
             local a,b,kind=template:find("%%(%d*%$?[sd])",pos)
@@ -2326,7 +2371,13 @@ do
             pos=b+1
         end
         parts[#parts+1]="$"
-        return message:match(table.concat(parts))~=nil
+        pattern = table.concat(parts)
+        if formatPatternCount >= 8 then
+            formatPatterns, formatPatternCount = {}, 0
+        end
+        formatPatterns[template] = pattern
+        formatPatternCount = formatPatternCount + 1
+        return message:match(pattern)~=nil
     end
     local function Chat(message)
         if type(message)~="string" then return end
@@ -2353,6 +2404,7 @@ do
         pcall(driver.RegisterEvent,driver,event)
     end
     driver:SetScript("OnEvent",function(_,event,arg,quantity)
+        if not Enabled() then return end
         if event=="ADDON_LOADED" or event=="PLAYER_ENTERING_WORLD" then Install()
         elseif event=="LOOT_ITEM_ROLL_WON" then Confirm(arg,quantity,"event")
         elseif event=="CHAT_MSG_LOOT" then Chat(arg) end
@@ -2368,7 +2420,7 @@ do
         return false
     end
     local function Update(_,dt)
-        if not editModeReady then return end
+        if not editModeReady or not Enabled() then return end
         elapsed=elapsed+dt
         if elapsed<0.15 then return end
         elapsed=0
@@ -2379,7 +2431,7 @@ do
         end
     end
     WakeReceived = function()
-        if running then return end
+        if not Enabled() or running then return end
         running, elapsed = true, 0
         driver:SetScript("OnUpdate", Update)
     end

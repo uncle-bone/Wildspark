@@ -112,6 +112,7 @@ for _, event in ipairs({ "PLAYER_LOGIN", "CHAT_MSG_ADDON", "GROUP_ROSTER_UPDATE"
   pcall(events.RegisterEvent, events, event)
 end
 events:SetScript("OnEvent", function(_, event, prefix, msg, _, sender)
+  if not NS.Enabled() then return end
   if event == "PLAYER_LOGIN" then
     Init()
   elseif event == "GROUP_ROSTER_UPDATE" then

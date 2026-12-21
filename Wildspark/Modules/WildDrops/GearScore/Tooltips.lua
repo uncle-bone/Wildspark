@@ -10,6 +10,7 @@ local L_GS = "GearScore"
 -- 1. INFOBULLE D'OBJET
 -- =========================================================
 local function OnItemTooltip(tooltip)
+  if not NS.Enabled() then return end
   local db = NS.DB()
   if not (db.showItemTooltip or db.showItemLevelTooltip or db.showItemDelta) or not tooltip.GetItem then return end
   local _, link = tooltip:GetItem()
@@ -176,6 +177,10 @@ end
 -- La cible du joueur survolé peut changer pendant l'affichage de l'infobulle.
 local elapsedSince = 0
 targetWatcher:SetScript("OnUpdate", function(self, elapsed)
+  if not NS.Enabled() then
+    self:Hide()
+    return
+  end
   elapsedSince = elapsedSince + elapsed
   if elapsedSince < 0.2 then return end
   elapsedSince = 0
@@ -204,7 +209,7 @@ local function AddTargetLine(tooltip, unit, guid)
 end
 
 local function OnUnitTooltip(tooltip, data)
-  if tooltip ~= GameTooltip then return end
+  if not NS.Enabled() or tooltip ~= GameTooltip then return end
   local unit = TooltipUnit(tooltip, data)
   if not unit then return end
   local ok, isPlayer = pcall(UnitIsPlayer, unit)
@@ -233,7 +238,7 @@ end
 
 -- Quand une inspection se termine, compléter l'infobulle déjà affichée.
 NS.OnScoreUpdated(function(guid, entry)
-  if not GameTooltip:IsShown() then return end
+  if not NS.Enabled() or not GameTooltip:IsShown() then return end
   if not NS.DB().showUnitTooltip or entry.score <= 0 then return end
   local unit = CurrentTooltipUnit(GameTooltip, guid)
   if unit and NS.GUID(unit) == guid then
@@ -245,7 +250,7 @@ end)
 
 -- Talents lus un peu après le score (relectures différées de Talents.lua).
 function NS.NotifyTalents(guid)
-  if not GameTooltip:IsShown() or GameTooltip.gsfTalents == guid then return end
+  if not NS.Enabled() or not GameTooltip:IsShown() or GameTooltip.gsfTalents == guid then return end
   local unit = CurrentTooltipUnit(GameTooltip, guid)
   if unit and NS.GUID(unit) == guid and AddTalentLine(GameTooltip, guid) then
     GameTooltip:Show()
@@ -259,6 +264,7 @@ end)
 
 local function SafeCall(fn)
   return function(tooltip, ...)
+    if not NS.Enabled() then return end
     local ok, err = pcall(fn, tooltip, ...)
     if not ok then
       NS.lastError = err

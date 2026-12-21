@@ -90,7 +90,7 @@ local function AddSample(npcID, seconds, now)
 end
 
 function ns.IsRespawnSharingEnabled()
-    return ns.db ~= nil and ns.db.enabled ~= false and ns.db.respawnEnabled ~= false
+    return ns.IsActive() and ns.db.respawnEnabled ~= false
 end
 
 function ns.ReceiveSharedRespawn(npcID, seconds, bucket, sender)
@@ -125,6 +125,7 @@ local function ShareSample(npcID, seconds, stamp)
 end
 
 local function OnNameplateAdded(unit)
+    if not ns.IsActive() then return end
     RemovePlate(unit)
     local npcID, guid = GetNpcIDFromUnit(unit)
     if not npcID then return end
@@ -156,7 +157,7 @@ local function OnNameplateAdded(unit)
 end
 
 local function RecordNpcDeath(destGUID)
-    if not ns.db or ns.db.enabled == false or ns.db.respawnEnabled == false then return end
+    if not ns.IsActive() or ns.db.respawnEnabled == false then return end
     if not destGUID or ns.IsSecret(destGUID) then return end
 
     local npcID = ns.GetNpcID(destGUID)
@@ -256,7 +257,7 @@ local function GetReferenceRespawnText(npcID)
 end
 
 function ns.GetRespawnText(npcID)
-    if not ns.db or ns.db.enabled == false or ns.db.respawnEnabled == false then return end
+    if not ns.IsActive() or ns.db.respawnEnabled == false then return end
     CleanSavedSamples()
     local samplesByNpc = ns.db.respawnSamples
     local samples = type(samplesByNpc) == "table" and samplesByNpc[npcID]

@@ -28,6 +28,7 @@ local function Wanted(guid, now)
 end
 
 local function Tick()
+  if not NS.Enabled() then return end
   if InCombatLockdown() or NS.InspectedElsewhere(QUIET) then return end
   local db, now = NS.DB(), GetTime()
   -- le joueur survolé d'abord : sa demande a pu tomber entre deux inspections

@@ -1,5 +1,5 @@
 -- WildInfo: aotc.gg WoW Forever rankings in player tooltips.
--- Adapted from the aotc.gg addon (version 1.1.0-20261218) for WildInfo.
+-- Adapted from the aotc.gg addon (version 1.1.0-20261220) for WildInfo.
 -- Data packages live in Data_US/EU/KR/TW.lua and are refreshed weekly with
 -- .github/scripts/update_wildinfo_rankings.py. Options are stored in
 -- WildDropsDB (rankings, rankingsAotc, aotcShow) and edited in WildInfo's
@@ -20,6 +20,7 @@ local KNOWN_RAIDS = { "Onyxia's Lair", "Barrow Deeps", "Hyjal Summit" }
 local REGIONS = { [1] = "us", [2] = "kr", [3] = "eu", [4] = "tw" }
 
 local state = { region = nil, prepared = false }
+local cachedRaidNames, cachedDataDate
 
 local function settings()
   return (core and core.db) or _G.WildDropsDB
@@ -138,6 +139,9 @@ end
 -- The known Forever raids, in the site's order, then any other raids in the
 -- loaded region package, each once.
 function Aotc.RaidNames()
+  if cachedRaidNames and not regionData() then
+    return cachedRaidNames
+  end
   local names, seen = {}, {}
   for _, name in ipairs(KNOWN_RAIDS) do
     seen[name] = true
@@ -154,10 +158,14 @@ function Aotc.RaidNames()
       end
     end
   end
+  cachedRaidNames = names
   return names
 end
 
 function Aotc.AnyShown()
+  if not (core and core.IsActive and core.IsActive()) then
+    return false
+  end
   if not Aotc.RankingsEnabled() or not Aotc.AotcEnabled() then
     return false
   end
@@ -208,15 +216,25 @@ end
 -- Snapshot date of the loaded region package ("YYYY-MM-DD"), for the options
 -- note. Falls back to the region's package date returned by Lookup.dataDate.
 function Aotc.DataDate()
+  if cachedDataDate and not regionData() then
+    return cachedDataDate
+  end
   local data, all, region = regionData()
   local raw = data and data.computedAt
   if type(raw) ~= "string" or raw == "" then
     raw = Lookup.dataDate and Lookup.dataDate(all, region) or nil
   end
   if type(raw) == "string" and #raw >= 10 then
-    return raw:sub(1, 10)
+    cachedDataDate = raw:sub(1, 10)
+    return cachedDataDate
   end
-  return "unknown"
+  return cachedDataDate or "unknown"
+end
+
+-- Keep option labels available after ReleaseData drops the region tables.
+function Aotc.CacheStatic()
+  if not cachedRaidNames then cachedRaidNames = Aotc.RaidNames() end
+  if not cachedDataDate or cachedDataDate == "unknown" then cachedDataDate = Aotc.DataDate() end
 end
 
 -- Lookup ----------------------------------------------------------------------
@@ -230,11 +248,16 @@ local function applyLive(info, unit, request)
   if not Aotc.WantsLive() then
     return
   end
-  local live = Inspect.cached(info.guid)
-  if not live then
-    if request then
+  local live
+  if readable(UnitIsUnit(unit, "player")) then
+    live = Inspect.own(info.guid, info.classId, request)
+  else
+    live = Inspect.cached(info.guid)
+    if not live and request then
       Inspect.request(unit, info.guid, info.classId)
     end
+  end
+  if not live then
     return
   end
   local hk = Aotc.LineShown("hk") and Lookup.hkCell(data, live.hk) or nil
@@ -386,6 +409,9 @@ local function addLines(tooltip, unit)
 end
 
 local function safeAdd(tooltip, unit)
+  if not (core and core.IsActive and core.IsActive()) then
+    return false
+  end
   local ok, added = pcall(addLines, tooltip, unit)
   if not ok then
     Aotc.lastError = added

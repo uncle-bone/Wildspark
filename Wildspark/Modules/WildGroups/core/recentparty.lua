@@ -289,6 +289,7 @@ end
 --- the last look is kept as it was, so back from a battleground only who is
 --- new is added). An answer that cannot be read is no look.
 local function Look()
+	if LFGF.IsEnabled and not LFGF.IsEnabled() then return end
 	if not restored then
 		return
 	end
@@ -394,6 +395,7 @@ local frame = CreateFrame("Frame")
 frame:RegisterEvent("GROUP_ROSTER_UPDATE")
 frame:RegisterEvent("UNIT_NAME_UPDATE")
 frame:SetScript("OnEvent", function(_, event, unit)
+	if LFGF.IsEnabled and not LFGF.IsEnabled() then return end
 	if event == "UNIT_NAME_UPDATE" then
 		-- Every unit's name arrives here (UnitDocumentation.lua, UNIT_NAME_UPDATE
 		-- names it); only the group's own units matter.

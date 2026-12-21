@@ -302,8 +302,12 @@ local function Axes(mapID)
     return a or nil
 end
 
+local function moduleEnabled()
+    return not ns.kit or ns.kit.IsEnabled == nil or ns.kit:IsEnabled()
+end
+
 local function PlaceMinimap()
-    local list = Settings().campMinimap ~= false and ns.CampNet.Visible() or {}
+    local list = moduleEnabled() and Settings().campMinimap ~= false and ns.CampNet.Visible() or {}
     local here = #list > 0 and ns.CampNet.Here() or nil
     local ax = here and Axes(here.map)
     local n = 0
@@ -355,7 +359,9 @@ end
 
 local ticker = CreateFrame("Frame")
 local acc = 0
+
 ticker:SetScript("OnUpdate", function(_, elapsed)
+    if not moduleEnabled() then return end
     acc = acc + elapsed
     if acc < 0.2 then return end
     acc = 0
@@ -400,6 +406,7 @@ end
 ticker:RegisterEvent("PLAYER_LOGIN")
 ticker:RegisterEvent("ZONE_CHANGED_NEW_AREA")
 ticker:SetScript("OnEvent", function(_, event)
+    if not moduleEnabled() then return end
     MakeProvider()
     HookFilterMenu()
     -- Zoomed out, the camps shown follow the zone you're in.

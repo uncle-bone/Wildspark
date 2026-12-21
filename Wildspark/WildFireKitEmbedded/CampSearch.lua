@@ -348,6 +348,8 @@ local function MakePanel()
     panel:SetScript("OnHide", function() L().Closed() end)
     local acc = 0
     panel:SetScript("OnUpdate", function(_, elapsed)
+        local kit = ns.kit
+        if kit and kit.IsEnabled and not kit:IsEnabled() then return end
         acc = acc + elapsed
         if acc < 1 then return end
         acc = 0

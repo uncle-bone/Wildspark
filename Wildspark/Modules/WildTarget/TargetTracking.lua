@@ -90,7 +90,14 @@ function Tracking:Toggle(key)
   self:SetEnabled(key, not isActive(key))
 end
 
+local function moduleEnabled()
+  local root = ns.db or WildsparkDB
+  local d = root and root.wildTarget
+  return not d or d.enabled ~= false
+end
+
 local function apply()
+  if not moduleEnabled() then return end
   local saved = db()
   -- With Blizzard's complete tracking menu enabled, let its own entries manage these filters.
   if showAll() then return end
@@ -102,7 +109,7 @@ local function apply()
 end
 
 local function modifyTrackingMenu(_, rootDescription)
-  if not rootDescription or showAll() then return end
+  if not moduleEnabled() or not rootDescription or showAll() then return end
   local entries = {}
   for _, key in ipairs(FILTERS) do
     local info = infoFor(key)
@@ -142,6 +149,7 @@ local events = CreateFrame("Frame")
 events:RegisterEvent("PLAYER_LOGIN")
 events:RegisterEvent("PLAYER_ENTERING_WORLD")
 events:SetScript("OnEvent", function(_, event)
+  if not moduleEnabled() then return end
   if event == "PLAYER_LOGIN" then
     local saved = db()
     if saved.Target == nil then saved.Target = true end

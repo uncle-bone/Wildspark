@@ -320,7 +320,9 @@ end
 -- `home` sont dans l'échelle de la fenêtre : convertis pour qu'elle ne bouge pas.
 function S.FitScreen(f)
   local old = f:GetScale()
-  local scale = math.max(0.6, math.min(1, (UIParent:GetHeight() - 16) / f:GetHeight()))
+  -- f.baseScale : taille voulue de la fenêtre (1 = 100 %), réduite encore si besoin
+  local base = f.baseScale or 1
+  local scale = math.max(0.6 * base, math.min(base, (UIParent:GetHeight() - 16) / f:GetHeight()))
   if math.abs(scale - old) < 0.001 then return end
   f:SetScale(scale)
   local h = f.home

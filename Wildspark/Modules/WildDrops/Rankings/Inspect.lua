@@ -6,6 +6,11 @@
 -- (Lookup.hkCell). WildInfo's Gear Score now comes from the GearScore
 -- submodule, so this file no longer reads item links.
 --
+-- The player's own character is never inspected: its lifetime kills are read
+-- from GetPVPLifetimeStats, synchronously at every hover (Inspect.own), in
+-- combat and with the inspect window open alike. It touches nothing of the
+-- request in flight, the cooldown or the cache of the inspects of others.
+--
 -- It never throws into the tooltip: every handler runs under pcall, and a
 -- failure ends the request with nothing cached, so the package's values
 -- stay. Sets no global.
@@ -52,6 +57,11 @@ local function readable(value)
     return nil
   end
   return value
+end
+
+local function active()
+  local core = addonNS.WildDropsCore
+  return not (core and core.IsActive) or core.IsActive()
 end
 
 local function inspectFrameOpen()
@@ -113,6 +123,9 @@ end
 -- Whether an inspect of `unit` (its `guid`) can be sent now: true, or false
 -- and the reason. Sends nothing.
 function Inspect.eligible(unit, guid)
+  if not active() then
+    return false, "module disabled"
+  end
   if ns.testBuild then
     return false, "test build"
   end
@@ -248,6 +261,42 @@ local function lifetimeKills(...)
 end
 Inspect.lifetimeKills = lifetimeKills
 
+-- The own lifetime Honorable Kills (the first return of GetPVPLifetimeStats,
+-- Classic's API; not verified on every client): a readable number above 0,
+-- else nil. Also the returns as rawReturns shows them, "n.a." without the
+-- function, "error" when it throws.
+local function ownKills()
+  if type(GetPVPLifetimeStats) ~= "function" then
+    return nil, "n.a."
+  end
+  local function digest(ok, ...)
+    if not ok then
+      return nil, "error"
+    end
+    local value = readable((...))
+    return type(value) == "number" and value > 0 and value or nil, rawReturns(select("#", ...), ...)
+  end
+  return digest(pcall(GetPVPLifetimeStats))
+end
+
+-- The live values of the player's own character, read now from the client
+-- with no inspect: { hk = ..., at = ... }, or nil when not known (the
+-- package's stay). Never throws and touches no request or cache of others.
+function Inspect.own(guid, classId, request)
+  if not active() or ns.testBuild or not guid then
+    return nil
+  end
+  local ok, hk = pcall(ownKills)
+  if not ok then
+    Inspect.errors = (Inspect.errors or 0) + 1
+    return nil
+  end
+  if hk then
+    return { hk = hk, at = now() }
+  end
+  return nil
+end
+
 local function finish(request, gs, hk)
   if pending ~= request then
     return
@@ -339,6 +388,10 @@ local function readGear(request)
 end
 
 local function onEvent(_, event, arg1)
+  if not active() then
+    pending = nil
+    return
+  end
   local request = pending
   if not request then
     return

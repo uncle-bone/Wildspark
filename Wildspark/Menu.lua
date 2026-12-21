@@ -881,6 +881,9 @@ local function CreateMenu()
 		note:SetWordWrap(true)
 		note:SetText(L.BUFFS_NOTE)
 		column.y = column.y - note:GetStringHeight() - 12
+		if buffs.IsEnabled and buffs.SetEnabled then
+			AddCheckbox(column, "WILDBUFFS_ENABLED", buffs.IsEnabled, buffs.SetEnabled)
+		end
 		if buffs.supported then
 			AddCheckbox(column, "BUFFS_SHOW_BUTTON", function() return buffs.GetOption("hidden") ~= true end, function(value)
 				buffs.SetOption("hidden", not value)
@@ -920,6 +923,9 @@ local function CreateMenu()
 		note:SetWordWrap(true)
 		note:SetText(L.CAMPING_NOTE)
 		column.y = column.y - note:GetStringHeight() - 12
+		if kit.IsEnabled and kit.SetEnabled then
+			AddCheckbox(column, "WILDFIRE_ENABLED", function() return kit:IsEnabled() end, function(value) kit:SetEnabled(value) end)
+		end
 		AddCheckbox(column, "CAMPING_SHOW_KIT", function() return kit.db and kit.db.shown ~= false end, function(value)
 			if kit.SetShownKit then kit:SetShownKit(value) end
 		end)
@@ -1101,6 +1107,7 @@ local function CreateMenu()
 		note:SetWordWrap(true)
 		note:SetText(L.WILDTARGET_NOTE)
 		column.y = column.y - note:GetStringHeight() - 12
+		AddCheckbox(column, "WILDTARGET_ENABLED", target.IsEnabled, target.SetEnabled)
 		AddCheckbox(column, "WILDTARGET_LOCKED", function() return target.DB().locked end, function(on)
 			target.DB().locked = on and true or false
 		end)

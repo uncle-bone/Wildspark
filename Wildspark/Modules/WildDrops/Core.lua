@@ -28,6 +28,14 @@ ns.defaults = {
 }
 
 -- ns.db is the saved settings table, available from ADDON_LOADED on.
+ns.dataReleased = false
+
+-- Runtime modules must use IsActive: a module turned off while data is
+-- released stays inactive until /reload reloads the data files.
+function ns.IsActive()
+    return ns.db ~= nil and ns.db.enabled ~= false and not ns.dataReleased
+end
+
 local questsInLog = {}
 ns.questsInLog = questsInLog
 local playerRace, playerClass, playerLevel
@@ -153,6 +161,7 @@ end
 -- details (only /qd target needs them, so the hot paths don't build the strings).
 -- ignoreProgress skips the completed / in quest log checks.
 function ns.GetQuestStatus(questID, ignoreProgress, explain)
+    if not ns.IsActive() then return nil, "module disabled" end
     local quest = ns.Quests[questID]
     if not quest then return nil, "quest not in data" end
     local _, reqLevel, _, races, classes, preSingle, preGroup, exclusiveTo, repeatable = unpack(quest)
@@ -186,6 +195,7 @@ end
 -- Like GetQuestStatus, but also hides rare drops and items the player already has
 -- (/qd target passes explain to get the detailed reason for hidden drops).
 function ns.GetDropStatus(itemID, questID, chance, explain)
+    if not ns.IsActive() then return nil, "module disabled" end
     if not ns.Quests[questID] then return nil, "quest not in data" end
     ns.EnsurePlayerState()
     if ns.db.showAll then return "" end
@@ -211,6 +221,7 @@ end
 -- Returns a list of {itemID, questID, chance, status} for the given NPC, or nil.
 -- Cached until the next refresh: tooltips ask for the same NPC many times a second.
 function ns.GetAvailableDrops(npcID)
+    if not ns.IsActive() then return end
     local drops = npcID and ns.Drops[npcID]
     if not drops then return end
     ns.EnsurePlayerState()
@@ -229,6 +240,7 @@ end
 
 -- Returns the itemID of the first available drop for the given NPC, or nil.
 function ns.GetFirstAvailableItem(npcID)
+    if not ns.IsActive() then return end
     local drops = npcID and ns.Drops[npcID]
     if not drops then return end
     ns.EnsurePlayerState()
@@ -374,12 +386,14 @@ end
 -- Changes a saved setting, applies it immediately and refreshes everything.
 function ns.SetOption(key, value)
     ns.db[key] = value
+    if not ns.IsActive() then return end
     for _, fn in ipairs(settingHandlers[key] or {}) do SafeCall(fn, value) end
     ns.Refresh()
 end
 
 -- Drops cached state and lets every module update (nameplates, reminders, browser...).
 function ns.Refresh()
+    if not ns.IsActive() then return end
     wipe(statusCache)
     wipe(availableCache)
     for _, fn in ipairs(refreshHandlers) do SafeCall(fn) end
@@ -393,6 +407,10 @@ local pendingFull, pendingQuestLog, pendingBags = false, false, false
 
 local function RunScheduledRefresh()
     refreshPending = false
+    if not ns.IsActive() then
+        pendingFull, pendingQuestLog, pendingBags = false, false, false
+        return
+    end
     local changed = pendingFull
     if pendingQuestLog and UpdateQuestLog() then changed = true end
     if pendingBags and UpdateItemCounts() then changed = true end
@@ -403,7 +421,7 @@ end
 function ns.ScheduleRefresh(kind)
     -- Nothing has been scanned before the first query, and that query reads the true
     -- state, so an event must not walk the whole database first.
-    if not playerStateReady then return end
+    if not ns.IsActive() or not playerStateReady then return end
     if kind == "questlog" then
         pendingQuestLog = true
     elseif kind == "bags" then
@@ -430,6 +448,7 @@ local function RunItemInfoHandlers()
 end
 
 local function OnItemInfoReceived(itemID, success)
+    if not ns.IsActive() then return end
     if not pendingItems[itemID] then return end -- fires for every item in the game
     -- A failed load stays pending: redrawing would only ask for the item again, forever.
     if not success then return end
@@ -461,6 +480,44 @@ function ns.InfoStats()
     }
     if ns.questIndexState == "ready" then statsCache = stats end
     return stats
+end
+
+-- Turn WildInfo off for real: drop every large reference table and the libraries
+-- behind it. Turning it back on needs /reload, which reloads the data files.
+function ns.ReleaseData()
+    if ns.dataReleased then return end
+    ns.dataReleased = true
+    if addonNS.WildInfoAotc and addonNS.WildInfoAotc.CacheStatic then
+        pcall(addonNS.WildInfoAotc.CacheStatic)
+    end
+    if addonNS.WildInfoWcl and addonNS.WildInfoWcl.CacheStatic then
+        pcall(addonNS.WildInfoWcl.CacheStatic)
+    end
+    wipe(statusCache)
+    wipe(availableCache)
+    wipe(questsInLog)
+    wipe(itemCounts)
+    wipe(pendingItems)
+    playerStateReady = false
+    ns.playerStateReady = false
+    statsCache = nil
+    ns.Items, ns.Quests, ns.Drops, ns.Npcs, ns.Spawns, ns.UiMaps = nil, nil, nil, nil, nil, nil
+    ns.Objects, ns.ObjectSpawns, ns.ObjectDrops, ns.IgnoredItems = nil, nil, nil, nil
+    ns.QuestDropRatesByName, ns.ForeverDropRatesByName = nil, nil
+    ns.questItemDropsByNpc, ns.questItemLinks, ns.questItemRateSources = nil, nil, nil
+    ns.questIndexState = "released"
+    addonNS.WildInfoAotcData, addonNS.WildInfoWclData = nil, nil
+    addonNS.WildInfoCrowdDropRates, addonNS.WildInfoRespawnDB = nil, nil
+    local stub = _G.LibStub
+    if stub then
+        if stub.libs then
+            stub.libs["LibQuestDB-1.0"] = nil
+            stub.libs["QuestDropData-1.0"] = nil
+        end
+        if stub.minors then stub.minors["LibQuestDB-1.0"] = nil end
+    end
+    _G.LibQuestieDB = nil
+    collectgarbage("collect")
 end
 
 -------------------------------------------------------------------------------
@@ -503,9 +560,10 @@ eventFrame:SetScript("OnEvent", function(self, event, ...)
         if type(ns.db.gearScore) ~= "table" then ns.db.gearScore = {} end
         if type(ns.db.wclShow) ~= "table" then ns.db.wclShow = {} end
         self:UnregisterEvent("ADDON_LOADED")
+        if not ns.IsActive() then ns.ReleaseData() end
     elseif event == "PLAYER_LOGIN" then
-        OnPlayerLogin()
-    elseif eventHandlers[event] then
+        if ns.IsActive() then OnPlayerLogin() else ns.ReleaseData() end
+    elseif eventHandlers[event] and ns.IsActive() then
         for _, fn in ipairs(eventHandlers[event]) do SafeCall(fn, ...) end
     end
 end)

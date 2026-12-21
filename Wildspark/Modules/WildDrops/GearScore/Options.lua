@@ -14,13 +14,8 @@ local ROW_H = 36
 
 local SECTIONS = {
   { label = "Enchant check", enchantCheck = true, options = {} },
-  { label = "Group GearScore and enchants", raidEnchants = true, options = {} },
-  { label = "GearScore history", history = true, options = {} },
-  { label = "Players and groups", options = {
-    { "nearby",  "One by one, out of combat" },
-    { "lfg",     "Known scores of listed players" },
-    { "share",   "Sent to your guild, your group and addon users" },
-  } },
+  { label = "Group GearScore and enchants", raidEnchants = true, folded = true, options = {} },
+  { label = "GearScore history", history = true, folded = true, options = {} },
   { label = "Tooltips", options = {
     { "item",    "Score of the item under the mouse" },
     { "diff",    "+12 GS compared with the item you wear" },
@@ -30,6 +25,11 @@ local SECTIONS = {
     { "spec",    "Main talent tree and points per tree (Fire 0/48/3)" },
     { "tot",     "Target of players you mouse over (Target: You)" },
     { "auto",    "Inspect players automatically on mouseover" },
+  } },
+  { label = "Players and groups", options = {
+    { "nearby",  "One by one, out of combat" },
+    { "lfg",     "Known scores of listed players" },
+    { "share",   "Sent to your guild, your group and addon users" },
   } },
   { label = "Character & inspect", options = {
     { "sheet",    "GS with iLvl below it on your character sheet" },
@@ -207,8 +207,12 @@ function NS.BuildOptionsPanel(parent, width, onSizeChanged)
     if section.raidEnchants then bodyHeight = NS.RaidEnchantHeight() end
     if section.history then bodyHeight = NS.HistoryHeight() end
     local s = S.Section(f, L[section.label], bodyHeight,
-      function() return not NS.DB().collapsed[key] end,
-      function(open) NS.DB().collapsed[key] = (not open) or nil end,
+      function()
+        local c = NS.DB().collapsed[key]
+        if c == nil then return not section.folded end
+        return not c
+      end,
+      function(open) NS.DB().collapsed[key] = not open end,
       Relayout)
     if previous then
       s:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", 0, -GAP)

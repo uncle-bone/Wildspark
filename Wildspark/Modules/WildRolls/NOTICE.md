@@ -1,6 +1,6 @@
 # WildRolls attribution
 
-WildRolls incorporates and adapts ForeverLootRollMover 1.3.11 by Stilo, supplied
+WildRolls incorporates and adapts ForeverLootRollMover 1.3.12 by Stilo, supplied
 by the WildSpark maintainer and included with the author's permission.
 
 The integrated code retains the upstream module's Edit Mode previews, native

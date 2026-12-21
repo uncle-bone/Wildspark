@@ -227,6 +227,7 @@ end
 --- Asked a frame after the listing's update, so the roster's own update,
 --- whichever came first, is in.
 local function CheckListing()
+	if LFGF.IsEnabled and not LFGF.IsEnabled() then return end
 	if not on then
 		return
 	end
@@ -240,6 +241,7 @@ local function CheckListing()
 end
 
 frame:SetScript("OnEvent", function(_, event, _, sender)
+	if LFGF.IsEnabled and not LFGF.IsEnabled() then return end
 	if event == "CHAT_MSG_WHISPER" then
 		OnWhisper(sender)
 	elseif event == "LFG_LIST_ACTIVE_ENTRY_UPDATE" then

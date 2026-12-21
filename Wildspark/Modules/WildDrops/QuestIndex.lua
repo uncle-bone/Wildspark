@@ -97,6 +97,7 @@ local RECORD_CACHE_SIZE = 32
 local recordCache, recordCacheOrder, recordCacheNext = {}, {}, 1
 
 function ns.GetQuestItemDrops(npcID)
+    if not ns.IsActive() then return nil end
     ns.EnsureQuestIndex()
     local index = ns.questItemDropsByNpc
     local packed = index and index[npcID]
@@ -140,7 +141,7 @@ ns.questIndexState = "idle"
 local indexStarted = false
 
 function ns.EnsureQuestIndex()
-    if indexStarted then return end
+    if indexStarted or not ns.IsActive() then return end
     indexStarted = true
     -- "ready" also means "nothing to build": queries then fall back as they did
     -- before the index existed, instead of waiting for work that never starts.
@@ -336,6 +337,7 @@ function ns.EnsureQuestIndex()
     end
 
     local function BuildChunk()
+        if not ns.IsActive() then return end
         if phase == "quests" then
             local stop = math.min(questIndex + 39, #questIDs)
             while questIndex <= stop do

@@ -642,7 +642,12 @@ local CHAT_EVENTS = { "CHAT_MSG_SAY", "CHAT_MSG_YELL", "CHAT_MSG_CHANNEL", "CHAT
 local isChat = {}
 for _, e in ipairs(CHAT_EVENTS) do isChat[e] = true end
 
+local function moduleEnabled()
+    return not ns.kit or ns.kit.IsEnabled == nil or ns.kit:IsEnabled()
+end
+
 ev:SetScript("OnEvent", function(_, event, a, b, c, d)
+    if event ~= "PLAYER_LOGIN" and not moduleEnabled() then return end
     if event == "PLAYER_LOGIN" then
         if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then C_ChatInfo.RegisterAddonMessagePrefix(PREFIX) end
         ev:RegisterEvent("CHAT_MSG_ADDON")
@@ -657,6 +662,7 @@ ev:RegisterEvent("PLAYER_LOGIN")
 
 local acc = 0
 ev:SetScript("OnUpdate", function(_, elapsed)
+    if not moduleEnabled() then return end
     acc = acc + elapsed
     if acc < 1 then return end
     acc = 0

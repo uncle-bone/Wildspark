@@ -395,6 +395,7 @@ function NS.BuildEnchantCheck(s, relayout)
 end
 
 function NS.UpdateEnchantCheck()
+  if not NS.Enabled() then return end
   if not section then return end
   local result = NS.CheckEnchants()
   local list = result and result.rows or {}
@@ -446,8 +447,9 @@ for _, event in ipairs({ "CHARACTER_POINTS_CHANGED", "PLAYER_TALENT_UPDATE", "TR
   pcall(events.RegisterEvent, events, event)
 end
 events:SetScript("OnEvent", function()
+  if not NS.Enabled() then return end
   C_Timer.After(0.3, function()
-    if section and section:IsVisible() then NS.UpdateEnchantCheck() end
+    if NS.Enabled() and section and section:IsVisible() then NS.UpdateEnchantCheck() end
   end)
 end)
 
@@ -844,6 +846,7 @@ function NS.RaidEnchantHeight()
 end
 
 function NS.UpdateRaidEnchants()
+  if not NS.Enabled() then return end
   if not raidSection then return end
   raidList = BuildRaidList()
   raidOffset = math.max(0, math.min(raidOffset, #raidList - MAX_VISIBLE))
@@ -903,6 +906,7 @@ function NS.BuildRaidEnchants(s, relayout)
   -- fenêtre ouverte : rafraîchit la liste et inspecte le membre suivant
   local elapsed = 0
   s:SetScript("OnUpdate", function(_, dt)
+    if not NS.Enabled() then return end
     elapsed = elapsed + dt
     if elapsed < TICK then return end
     elapsed = 0

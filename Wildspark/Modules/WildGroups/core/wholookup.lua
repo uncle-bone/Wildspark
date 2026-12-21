@@ -123,6 +123,12 @@ end
 
 --- End a question: the event given back, the player free to ask again.
 local function Finish(asked)
+	if LFGF.IsEnabled and not LFGF.IsEnabled() then
+		question = nil
+		if asked and asked.timer then asked.timer:Cancel() end
+		Unhush()
+		return
+	end
 	if question ~= asked then
 		return
 	end
@@ -143,6 +149,7 @@ events:RegisterEvent(WHO_EVENT)
 -- it. An answer to a question nobody asked (Blizzard's open Who tab, say) is
 -- not ours to read.
 events:SetScript("OnEvent", function()
+	if LFGF.IsEnabled and not LFGF.IsEnabled() then return end
 	local asked = question
 	if asked == nil or asked.answered then
 		return

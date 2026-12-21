@@ -248,6 +248,7 @@ end
 --- as joiners when they show. Keeps your listing's size first. Does nothing
 --- else before the roster has looked.
 local function Place(fresh)
+	if LFGF.IsEnabled and not LFGF.IsEnabled() then return end
 	RememberListing()
 	local members = LFGF.RaidRosterMembers()
 	if #members == 0 then
@@ -505,6 +506,7 @@ owner:RegisterEvent("PLAYER_LOGOUT")
 owner:RegisterEvent("LFG_LIST_ACTIVE_ENTRY_UPDATE")
 owner:SetScript("OnEvent", function(_, event)
 	if event == "LFG_LIST_ACTIVE_ENTRY_UPDATE" then
+		if LFGF.IsEnabled and not LFGF.IsEnabled() then return end
 		Place()
 		return
 	end

@@ -260,7 +260,7 @@ local function FitWidth(fs, text)
 end
 
 local function Fill(labels, unit)
-  local show = NS.DB().showEnchants and unit
+  local show = NS.Enabled() and NS.DB().showEnchants and unit
   for slotID, fs in pairs(labels) do
     local text = show and GetEnchantText(GetInventoryItemLink(unit, slotID))
     if fs.gsfMinWidth then FitWidth(fs, text) end
@@ -289,6 +289,11 @@ local function UpdateInspectLabels()
 end
 
 local function UpdateEnchants()
+  if not NS.Enabled() then
+    if playerLabels then Fill(playerLabels, nil) end
+    if inspectLabels then Fill(inspectLabels, nil) end
+    return
+  end
   UpdatePlayer()
   UpdateInspectLabels()
 end
@@ -297,7 +302,9 @@ NS.UpdateEnchants = UpdateEnchants
 local function HookFrame(frame, fn)
   if not frame or frame.gsfEnchantHooked then return end
   frame.gsfEnchantHooked = true
-  frame:HookScript("OnShow", function() C_Timer.After(0, fn) end)
+  frame:HookScript("OnShow", function() C_Timer.After(0, function()
+    if NS.Enabled() then fn() else UpdateEnchants() end
+  end) end)
 end
 
 local function Later() C_Timer.After(0.2, UpdateEnchants) end
@@ -319,4 +326,7 @@ local handlers = {
 }
 local events = CreateFrame("Frame")
 for event in pairs(handlers) do pcall(events.RegisterEvent, events, event) end
-events:SetScript("OnEvent", function(_, event, ...) handlers[event](...) end)
+events:SetScript("OnEvent", function(_, event, ...)
+  if not NS.Enabled() then return end
+  handlers[event](...)
+end)

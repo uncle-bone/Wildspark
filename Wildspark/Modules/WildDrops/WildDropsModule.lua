@@ -19,8 +19,20 @@ end
 function module.SetEnabled(enabled)
     local db = settings()
     if not db then return end
-    db.enabled = enabled and true or false
-    if core and core.Refresh then core.Refresh() end
+    local on = enabled and true or false
+    if (db.enabled ~= false) == on then return end
+    db.enabled = on
+    if not core then return end
+    if not on then
+        if core.ReleaseData then core.ReleaseData() end
+    elseif core.dataReleased then
+        local stream = DEFAULT_CHAT_FRAME
+        if stream and stream.AddMessage then
+            stream:AddMessage(core.PREFIX .. "Reload the UI (/reload) to turn WildInfo back on.")
+        end
+    elseif core.Refresh then
+        core.Refresh()
+    end
 end
 
 function module.IsTooltipEnabled()

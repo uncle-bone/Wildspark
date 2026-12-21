@@ -2713,6 +2713,7 @@ end
 -- isLoaded = false (we are still *loading*), so this takes the register branch
 -- and fires on our own ADDON_LOADED.
 EventUtil.ContinueOnAddOnLoaded(addonName, function()
+	if LFGF.IsEnabled and not LFGF.IsEnabled() then return end
 	local version = C_AddOns.GetAddOnMetadata(addonName, "X-WildGroups-Version")
 		or C_AddOns.GetAddOnMetadata(addonName, "Version")
 

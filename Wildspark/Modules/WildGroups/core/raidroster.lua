@@ -125,6 +125,7 @@ local function GroupUnits()
 end
 
 local function Look()
+	if LFGF.IsEnabled and not LFGF.IsEnabled() then return end
 	if not LFGF.ShowRaidManager() then
 		members, kind, looked, trusted, settledLook = {}, "solo", false, false, false
 		return
@@ -276,6 +277,7 @@ frame:RegisterEvent("PARTY_LEADER_CHANGED")
 frame:RegisterEvent("LOADING_SCREEN_ENABLED")
 frame:RegisterEvent("LOADING_SCREEN_DISABLED")
 frame:SetScript("OnEvent", function(_, event, unit)
+	if LFGF.IsEnabled and not LFGF.IsEnabled() then return end
 	if event == "UNIT_NAME_UPDATE" and not IsGroupUnit(unit) then
 		return
 	end

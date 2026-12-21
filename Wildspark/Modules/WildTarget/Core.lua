@@ -44,6 +44,7 @@ local function db()
     root.wildTarget = d
   end
   if d.locked == nil then d.locked = false end
+  if d.enabled == nil then d.enabled = true end
   return d
 end
 DT.DB = db
@@ -607,6 +608,25 @@ check = function()
 end
 DT.Check = check -- used by the test script
 
+function DT.IsEnabled()
+  return db().enabled ~= false
+end
+
+function DT.SetEnabled(value)
+  local d = db()
+  local on = value and true or false
+  if (d.enabled ~= false) == on then return end
+  d.enabled = on
+  if not on then
+    state.test = nil
+    state.closed = false
+    registerInner(false)
+    if DT.UI and DT.UI.Hide then pcall(DT.UI.Hide) end
+  elseif not combat() then
+    check()
+  end
+end
+
 local function onInnerEvent(event, a1, a2, a3, a4, a5)
   if event == "PLAYER_TARGET_CHANGED" then seeUnit("target"); return end
   if event == "UPDATE_MOUSEOVER_UNIT" then seeUnit("mouseover"); return end
@@ -672,11 +692,16 @@ events:SetScript("OnEvent", function(_, event, a1, a2, a3, a4, a5)
     return
   end
   if event == "PLAYER_REGEN_ENABLED" then
+    if not DT.IsEnabled() then
+      if DT.UI and DT.UI.Sync then DT.UI.Sync() end
+      return
+    end
     applyPendingWing()
     if state.visitKey then check() end
     if DT.UI then DT.UI.Sync() end
     return
   end
+  if not DT.IsEnabled() then return end
   if event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" then
     check()
     return
@@ -759,6 +784,10 @@ end
 -- WildSpark calls this from its own /ws command: /ws target ...
 function DT.Command(input)
   DT.Init()
+  if not DT.IsEnabled() then
+    msg("WildTarget is disabled. Turn it on in WildSpark settings.")
+    return
+  end
   local cmd = lower(input or ""):match("^%s*(.-)%s*$")
   if cmd == "lock" then
     db().locked = true

@@ -77,6 +77,7 @@ end
 local lastCount = OtherPartyMembers()
 
 local function OnPartyChanged()
+	if LFGF.IsEnabled and not LFGF.IsEnabled() then return end
 	local count = OtherPartyMembers()
 	if count ~= nil and lastCount ~= nil and count < lastCount then
 		OfferRating()

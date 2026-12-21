@@ -1150,6 +1150,7 @@ local events = CreateFrame("Frame")
 pcall(events.RegisterEvent, events, "PLAYER_LOGIN")
 pcall(events.RegisterEvent, events, "ADDON_LOADED")
 events:SetScript("OnEvent", function(_, event, name)
+  if not NS.Enabled() then return end
   if event == "PLAYER_LOGIN" then
     if IsLoaded("Blizzard_InspectUI") then SetupInspectButton() end
   elseif name == "Blizzard_InspectUI" then

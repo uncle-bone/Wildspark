@@ -15,6 +15,7 @@ addonNS.WildInfoWcl = Wcl
 local MAX_LEVEL = 60
 local LINE_KEYS = { "bestavg", "specs", "bosses" }
 local state = { prepared = false, encounters = {}, zones = {}, zoneOrder = {} }
+local cachedDataDate
 
 local function settings()
   return (core and core.db) or _G.WildDropsDB
@@ -67,6 +68,9 @@ function Wcl.LineShown(key)
 end
 
 function Wcl.AnyShown()
+  if not (core and core.IsActive and core.IsActive()) then
+    return false
+  end
   if not Wcl.Enabled() then
     return false
   end
@@ -82,9 +86,14 @@ function Wcl.DataDate()
   local data = wclData()
   local raw = data and data.updatedAt
   if type(raw) == "string" and #raw >= 10 then
-    return raw:sub(1, 10)
+    cachedDataDate = raw:sub(1, 10)
+    return cachedDataDate
   end
-  return "unknown"
+  return cachedDataDate or "unknown"
+end
+
+function Wcl.CacheStatic()
+  if not cachedDataDate or cachedDataDate == "unknown" then cachedDataDate = Wcl.DataDate() end
 end
 
 -- Lookup ----------------------------------------------------------------------
@@ -367,6 +376,9 @@ local function addLines(tooltip, unit)
 end
 
 local function safeAdd(tooltip, unit)
+  if not (core and core.IsActive and core.IsActive()) then
+    return false
+  end
   local ok, added = pcall(addLines, tooltip, unit)
   if not ok then
     Wcl.lastError = added

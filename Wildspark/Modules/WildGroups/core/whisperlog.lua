@@ -652,6 +652,7 @@ function LFGF.CreateWhisperLog(parent)
 	-- bare global _ is a taint hazard this repo bans outright. One event is
 	-- registered, so the event name itself is not needed.
 	log:SetScript("OnEvent", function(self, _, text, name, ...)
+		if LFGF.IsEnabled and not LFGF.IsEnabled() then return end
 		local lineID, guid = select(9, ...)
 		Record(self, text, name, guid, lineID)
 	end)

@@ -1447,6 +1447,7 @@ ns.kit = Core.NewKit({
     charDb = "CampingKitCharDB",
     glowColor = GLOW,
     defaults = {
+        enabled = true,
         point = { "CENTER", "CENTER", -220, -180 },
         -- Each "your pick" slot's reminder (RemindOn, GlowOn): pop out while
         -- it's due, and glow. (Before 1.12: weaponGlow and poisonGlow, by kind.)
@@ -1933,3 +1934,26 @@ ns.kit = Core.NewKit({
         end
     end,
 })
+
+-- WildSpark module switch for the whole WildFire kit.
+function ns.kit:IsEnabled()
+    return self.db == nil or self.db.enabled ~= false
+end
+
+function ns.kit:SetEnabled(value)
+    if not self.db then return end
+    local on = value and true or false
+    if (self.db.enabled ~= false) == on then return end
+    self.db.enabled = on
+    if not on then
+        if self.open and self.SetOpen then pcall(self.SetOpen, self, false) end
+        if self.optionsUI and self.optionsUI.frame then pcall(self.optionsUI.frame.Hide, self.optionsUI.frame) end
+        if self.kit then pcall(self.kit.Hide, self.kit) end
+        if self.ApplyMinimap then self:ApplyMinimap() end
+        if ns.CampMap and ns.CampMap.Refresh then ns.CampMap.Refresh() end
+    else
+        if self.ApplyMinimap then self:ApplyMinimap() end
+        if InCombatLockdown() then self.pending = true else self:Refresh(false) end
+        if ns.CampMap and ns.CampMap.Refresh then ns.CampMap.Refresh() end
+    end
+end

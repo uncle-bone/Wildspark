@@ -146,6 +146,7 @@ end
 local events = CreateFrame("Frame")
 events:RegisterEvent("ADDON_RESTRICTION_STATE_CHANGED")
 events:SetScript("OnEvent", function(_, _, restrictionType, state)
+	if LFGF.IsEnabled and not LFGF.IsEnabled() then return end
 	if restrictionType ~= COMBAT or not window then
 		return
 	end

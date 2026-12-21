@@ -361,6 +361,11 @@ watcher:RegisterEvent("PLAYER_REGEN_DISABLED")
 watcher:RegisterEvent("PLAYER_REGEN_ENABLED")
 watcher:RegisterEvent("ADDON_RESTRICTION_STATE_CHANGED")
 watcher:SetScript("OnEvent", function(_, event, unit)
+	if LFGF.IsEnabled and not LFGF.IsEnabled() then
+		CancelTimers()
+		Stop(true)
+		return
+	end
 	if event == "GROUP_ROSTER_UPDATE" then
 		-- A move landed, or the raid changed: the next move once the roster
 		-- and the plan have read it (Step ends a run outside a raid).
@@ -368,6 +373,7 @@ watcher:SetScript("OnEvent", function(_, event, unit)
 			if paceTimer == nil then
 				paceTimer = C_Timer.NewTimer(PACE_SECONDS, function()
 					paceTimer = nil
+					if LFGF.IsEnabled and not LFGF.IsEnabled() then Stop(true); return end
 					Step(false)
 				end)
 			end
@@ -398,6 +404,7 @@ watcher:SetScript("OnEvent", function(_, event, unit)
 			restrictionPending = true
 			C_Timer.After(0, function()
 				restrictionPending = false
+				if LFGF.IsEnabled and not LFGF.IsEnabled() then Stop(true); return end
 				if running and LFGF.RaidActionsLockedDown() then
 					Stop(true)
 					return

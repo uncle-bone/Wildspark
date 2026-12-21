@@ -171,6 +171,10 @@ end
 
 local paperDollBlock
 local function UpdatePaperDoll()
+  if not NS.Enabled() then
+    if paperDollBlock then paperDollBlock:Hide() end
+    return
+  end
   if not paperDollBlock then return end
   if not NS.DB().showPaperDoll then paperDollBlock:Hide() return end
   local score, ilvl = NS.GetUnitScore("player")
@@ -192,6 +196,10 @@ end
 
 local inspectBlock
 local function UpdateInspect()
+  if not NS.Enabled() then
+    if inspectBlock then inspectBlock:Hide() end
+    return
+  end
   if not inspectBlock then return end
   if not NS.DB().showInspect then inspectBlock:Hide() return end
   local unit = InspectFrame and InspectFrame.unit
@@ -238,6 +246,10 @@ local function HookCharacterFrame()
   CharacterFrame:HookScript("OnShow", function()
     -- attendre une image que la disposition des cases soit calculée
     C_Timer.After(0, function()
+      if not NS.Enabled() then
+        if paperDollBlock then paperDollBlock:Hide() end
+        return
+      end
       if SetupPaperDoll() then UpdatePaperDoll() end
     end)
   end)
@@ -248,6 +260,10 @@ local function HookInspectFrame()
   InspectFrame.gsfHooked = true
   InspectFrame:HookScript("OnShow", function()
     C_Timer.After(0, function()
+      if not NS.Enabled() then
+        if inspectBlock then inspectBlock:Hide() end
+        return
+      end
       if SetupInspect() then UpdateInspect() end
     end)
   end)
@@ -271,6 +287,11 @@ local function IsLoaded(name)
 end
 
 local function RefreshIfVisible()
+  if not NS.Enabled() then
+    if paperDollBlock then paperDollBlock:Hide() end
+    if inspectBlock then inspectBlock:Hide() end
+    return
+  end
   if paperDollBlock and paperDollBlock:IsVisible() then UpdatePaperDoll() end
 end
 

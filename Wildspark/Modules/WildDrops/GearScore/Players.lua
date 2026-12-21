@@ -153,6 +153,7 @@ end
 local function Sharing() return NS.DB().shareScore end
 
 local function Send(text, channel, target)
+  if not NS.Enabled() then return end
   if not (C_ChatInfo and C_ChatInfo.SendAddonMessage) then return end
   pcall(C_ChatInfo.SendAddonMessage, PREFIX, text, channel, target)
 end
@@ -180,6 +181,7 @@ end
 
 local sentScore
 local function Share(guild, group, attempt)
+  if not NS.Enabled() then return end
   if not Sharing() then return end
   local text, score = MyMessage()
   if not text then -- équipement pas encore chargé
@@ -290,6 +292,7 @@ for _, event in ipairs({ "PLAYER_LOGIN", "CHAT_MSG_ADDON", "CHAT_MSG_SYSTEM",
   pcall(events.RegisterEvent, events, event)
 end
 events:SetScript("OnEvent", function(_, event, prefix, text, _, sender)
+  if not NS.Enabled() then return end
   if event == "CHAT_MSG_ADDON" then
     prefix, text, sender = NS.Safe(prefix), NS.Safe(text), NS.Safe(sender)
     if prefix ~= PREFIX or type(text) ~= "string" or not sender then return end

@@ -17,6 +17,7 @@ end
 local hasOurLines = false -- the shown GameTooltip contains our lines (cleared on hide)
 
 function ns.RefreshRespawnTooltip()
+    if not ns.IsActive() then return end
     if not hasOurLines or not GameTooltip:IsShown() then return end
     if GameTooltip.RefreshData then
         pcall(GameTooltip.RefreshData, GameTooltip)
@@ -107,7 +108,7 @@ local function AddQuestObjectiveDrops(rows, order, npcID)
 end
 
 local function AddTooltipLines(tooltip, guid)
-    if not ns.db or ns.db.enabled == false or ns.db.tooltip == false or tooltip ~= GameTooltip then return end
+    if not ns.IsActive() or ns.db.tooltip == false or tooltip ~= GameTooltip then return end
     local npcID = ns.GetNpcID(guid) -- nil for players, game objects, or an unreadable GUID
     if not npcID then return end
 
@@ -234,6 +235,7 @@ end)
 -- An item name in our open tooltip lines loaded late: rebuild the tooltip so it
 -- shows the name in its quality colour.
 ns.OnItemInfoLoaded(function()
+    if not ns.IsActive() then return end
     if not hasOurLines or not GameTooltip:IsShown() then return end
     if GameTooltip.RefreshData then
         GameTooltip:RefreshData() -- rebuilds from the tooltip's own data, no unit token needed

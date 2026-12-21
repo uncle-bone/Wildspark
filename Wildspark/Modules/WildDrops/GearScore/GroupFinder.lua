@@ -19,7 +19,7 @@ local LINE_H = 14
 local labels = setmetatable({}, { __mode = "k" }) -- annonce -> texte
 local panel, hovered
 
-local function Enabled() return NS.DB().showGroupFinder end
+local function Enabled() return NS.Enabled() and NS.DB().showGroupFinder end
 
 local function Result(id)
   local info = id and NS.Safe(C_LFGList.GetSearchResultInfo(id))
@@ -147,6 +147,7 @@ end
 
 local function Guard(fn)
   return function(...)
+    if not NS.Enabled() then return end
     local ok, err = pcall(fn, ...)
     if not ok and NS.debug then NS.Print(err) end
   end

@@ -13,7 +13,7 @@ local NS = addonNS.WildInfoGearScore or {}
 addonNS.WildInfoGearScore = NS
 
 NS.ADDON_NAME = "WildSpark"
-NS.VERSION = "1.6.1"
+NS.VERSION = "1.6.2"
 
 -- =========================================================
 -- 1. SETTINGS (inside WildDropsDB.gearScore)
@@ -61,7 +61,7 @@ end
 function NS.SetOption(key, value)
   local db = NS.DB()
   db[key] = value
-  if NS.RefreshDisplays then NS.RefreshDisplays() end
+  if NS.Enabled() and NS.RefreshDisplays then NS.RefreshDisplays() end
   return value
 end
 
@@ -74,6 +74,14 @@ local issecret = issecretvalue or function() return false end
 function NS.Safe(v)
   if v == nil or issecret(v) then return nil end
   return v
+end
+
+-- GearScore stops all runtime work while its WildInfo module is disabled.
+function NS.Enabled()
+  local core = addonNS.WildDropsCore
+  if core and core.IsActive then return core.IsActive() end
+  if core and core.db then return core.db.enabled ~= false end
+  return true
 end
 
 -- Safe UnitGUID: nil when the unit does not exist or the GUID is secret.
@@ -103,6 +111,7 @@ local eventFrame = CreateFrame("Frame")
 local handlers = {}
 
 eventFrame:SetScript("OnEvent", function(_, event, ...)
+  if not NS.Enabled() then return end
   local fn = handlers[event]
   if fn then fn(...) end
 end)

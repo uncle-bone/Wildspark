@@ -7,7 +7,7 @@ local MIN_SAMPLES, MAX_AGE = 10, 3600
 local observedCorpses = {}
 
 local function enabled()
-    return ns.db and ns.db.enabled ~= false and ns.db.estimateDropRates ~= false
+    return ns.IsActive() and ns.db.estimateDropRates ~= false
 end
 
 local function EnsureNPC(npcID)
@@ -74,6 +74,7 @@ end
 ns.RegisterEvent("LOOT_OPENED", OnLootOpened)
 
 function ns.GetLocalDropRateEstimate(npcID, itemID)
+    if not ns.IsActive() then return nil end
     local db = _G.WildInfoDropRatesDB
     local row = type(db) == "table" and db[npcID]
     local stats = type(row) == "table" and type(row.items) == "table" and row.items[itemID]

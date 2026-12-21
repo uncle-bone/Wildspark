@@ -362,9 +362,17 @@ local function PausedHere()
   return false
 end
 
+local function BuffsEnabled()
+  return not ForeverBuffs_DB or ForeverBuffs_DB.enabled ~= false
+end
+
 local function UpdateVisibility()
   if InCombatLockdown() then return end
   UnregisterStateDriver(holder, "visibility")
+  if not BuffsEnabled() then
+    holder:Hide()
+    return
+  end
   if ForeverBuffs_DB and (ForeverBuffs_DB.hidden or PausedHere()) then
     holder:Hide()
   elseif ForeverBuffs_DB and ForeverBuffs_DB.hideInCombat then
@@ -389,6 +397,10 @@ end)
 
 local function UpdateRotatingButtonVisibility()
   if InCombatLockdown() then return end
+  if not BuffsEnabled() then
+    btn:Hide()
+    return
+  end
   if ForeverBuffs_DB and ForeverBuffs_DB.showRotating == false then
     btn:Hide()
   else
@@ -629,6 +641,7 @@ end)
 ---------------------------------------------------------------------------
 local t = 0
 holder:SetScript("OnUpdate", function(_, dt)
+  if not BuffsEnabled() then return end
   t = t + dt
   if t < 0.25 then return end
   t = 0
@@ -717,6 +730,11 @@ end
 
 ApplyBinding = function()
   if InCombatLockdown() then return end
+  if not BuffsEnabled() then
+    ClearOverrideBindings(btn)
+    lastBoundKey, lastBoundName = nil, nil
+    return
+  end
   local bindingButton = btn
   if ForeverBuffs_DB.showRotating == false then
     for _, state in ipairs(spellButtons) do
@@ -1084,6 +1102,29 @@ mm:SetScript("OnEnter", function(self)
 end)
 mm:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
+-- WildSpark module switch. Disabled WildBuffs stops its scan loop, keybind and icon.
+_G.WildBuffs.IsEnabled = function() return BuffsEnabled() end
+_G.WildBuffs.SetEnabled = function(value)
+  ForeverBuffs_DB = ForeverBuffs_DB or {}
+  local on = value and true or false
+  if (ForeverBuffs_DB.enabled ~= false) == on then return end
+  ForeverBuffs_DB.enabled = on
+  SetGlow(false)
+  if not on then
+    pcall(holder.Hide, holder)
+    pcall(btn.Hide, btn)
+    pcall(ClearOverrideBindings, btn)
+    lastBoundKey, lastBoundName = nil, nil
+    pcall(mm.Hide, mm)
+  else
+    UpdateRotatingButtonVisibility()
+    UpdateVisibility()
+    ApplyBinding()
+    if not ForeverBuffs_DB.mmHidden then mm:Show() end
+  end
+  if opt and opt:IsShown() then RefreshOptions() end
+end
+
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("PLAYER_LOGIN")
 ev:RegisterEvent("UI_ERROR_MESSAGE")
@@ -1106,10 +1147,11 @@ ev:SetScript("OnEvent", function(_, event, a1, a2, a3)
     if st0.thorns == nil then st0.thorns = false end
     if st0.shadowProt == nil then st0.shadowProt = false end
     if st0.aiEveryone == nil then st0.aiEveryone = false end
+    if ForeverBuffs_DB.enabled == nil then ForeverBuffs_DB.enabled = true end
     if ForeverBuffs_DB.mmHidden == nil then ForeverBuffs_DB.mmHidden = true end
     if ForeverBuffs_DB.cityOff == nil then ForeverBuffs_DB.cityOff = true end
     PlaceMinimapButton()
-    if ForeverBuffs_DB.mmHidden then mm:Hide() else mm:Show() end
+    if ForeverBuffs_DB.mmHidden or not BuffsEnabled() then mm:Hide() else mm:Show() end
     -- recompute time from cast count, so duration changes apply to old casts too
     for _, b in ipairs(CFG.buffs) do
       local st = ForeverBuffs_CharDB.buffs[b.spell]
@@ -1124,6 +1166,15 @@ ev:SetScript("OnEvent", function(_, event, a1, a2, a3)
     UpdateRotatingButtonVisibility()
     UpdateVisibility()
     ApplyBinding()
+
+  elseif not BuffsEnabled() then
+    if event == "PLAYER_REGEN_ENABLED" then
+      UpdateVisibility()
+      UpdateRotatingButtonVisibility()
+      ApplyBinding()
+      pcall(mm.Hide, mm)
+    end
+    return
 
   elseif event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA"
       or event == "ZONE_CHANGED" or event == "ZONE_CHANGED_INDOORS" or event == "PLAYER_UPDATE_RESTING" then

@@ -67,7 +67,7 @@ end
 local ours, elsewhere = false, -60
 if NotifyInspect then
   hooksecurefunc("NotifyInspect", function()
-    if not ours then elsewhere = GetTime() end
+    if NS.Enabled() and not ours then elsewhere = GetTime() end
   end)
 end
 function NS.InspectedElsewhere(seconds)
@@ -76,7 +76,7 @@ end
 
 -- Lance une inspection. force = ignore l'option d'inspection automatique.
 function NS.RequestInspect(unit, force, printResult)
-  if not unit or InCombatLockdown() then return false end
+  if not NS.Enabled() or not unit or InCombatLockdown() then return false end
   if not force and not NS.DB().autoInspect then return false end
   if InspectFrameOpen() then return false end
   if GetTime() - lastRequest < THROTTLE then return false end
@@ -101,6 +101,10 @@ function NS.RequestInspect(unit, force, printResult)
 end
 
 local function Finish(guid, unit, attempt)
+  if not NS.Enabled() then
+    if pending and pending.guid == guid then pending = nil end
+    return
+  end
   local isPending = pending and pending.guid == guid
   unit = NS.FindUnit(guid, unit)
   if not unit then
@@ -130,7 +134,7 @@ local function Finish(guid, unit, attempt)
     -- ne pas couper une inspection ouverte par le joueur ; on attend aussi
     -- que Talents.lua ait fini de relire les talents (jusqu'à 1 s)
     C_Timer.After(1.2, function()
-      if not pending and not InspectFrameOpen() and not NS.InspectedElsewhere(3) then ClearInspectPlayer() end
+      if NS.Enabled() and not pending and not InspectFrameOpen() and not NS.InspectedElsewhere(3) then ClearInspectPlayer() end
     end)
   end
   Notify(guid, entry)

@@ -16,7 +16,10 @@ function groups.SetEnabled(enabled)
     local isEnabled = enabled and true or false
     local s = settings()
     if s then s.enabled = isEnabled end
-    if not isEnabled and groups.CloseWindow then groups.CloseWindow() end
+    if not isEnabled then
+        if groups.CloseOwnMenu then pcall(groups.CloseOwnMenu) end
+        if groups.CloseWindow then groups.CloseWindow() end
+    end
     if groups.UpdateBlizzardTab then groups.UpdateBlizzardTab() end
     if groups.UpdateMinimapButton then groups.UpdateMinimapButton() end
 end

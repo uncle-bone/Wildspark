@@ -542,7 +542,7 @@ function UI.Sync()
 end
 
 function UI.Show()
-  if not DT.state.active then return end
+  if not DT.IsEnabled() or not DT.state.active then return end
   if not frame then build() end
   if not frame:IsShown() then frame:Show() end
   UI.Refresh()

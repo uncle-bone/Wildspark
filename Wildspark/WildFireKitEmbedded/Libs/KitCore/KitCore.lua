@@ -4127,6 +4127,7 @@ end
 
 function Kit:Refresh(animate)
     if not self.built or self.trial then return end
+    if self.db and self.db.enabled == false then return end
     self.snap = self.snap or {} -- (a kit made by an older copy's NewKit, before this one loaded)
     if InCombatLockdown() then
         self.pending = true
@@ -4778,7 +4779,7 @@ function Kit:ApplyMinimap()
     if not (dbi and self.minimap) then return end
     local shared = self.Dock and self.Dock.SharedMinimap and self.Dock.SharedMinimap()
     -- (v45: without its kit button the kit has its own icon, shared or not)
-    local show = self.db.minimapButton and (not shared or self:NoButton()) and true or false
+    local show = self.db.enabled ~= false and self.db.minimapButton and (not shared or self:NoButton()) and true or false
     self.db.minimapIcon.hide = not show -- (button bags read this too)
     if show then dbi:Show(self.prefix) else dbi:Hide(self.prefix) end
 end
@@ -6857,7 +6858,7 @@ end
 
 -- Whether the kit button itself is on screen.
 function Kit:ButtonShown()
-    return self.db.shown ~= false and not self:NoButton()
+    return self.db.enabled ~= false and self.db.shown ~= false and not self:NoButton()
 end
 
 -- A bar's saved place and shape.
@@ -9458,6 +9459,7 @@ local BASE_EVENTS = {
 
 function Kit:OnEvent(event, ...)
     local cfg = self.cfg
+    if self.db and self.db.enabled == false and event ~= "ADDON_LOADED" and event ~= "PLAYER_LOGIN" then return end
     if event == "ADDON_LOADED" then
         if ... ~= cfg.addon then return end
         local db = _G[cfg.db] or {}

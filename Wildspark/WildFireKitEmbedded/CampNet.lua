@@ -1419,7 +1419,12 @@ end
 local ev = CreateFrame("Frame")
 local heartbeat, cookTick = 0, 0
 
+local function moduleEnabled()
+    return not ns.kit or ns.kit.IsEnabled == nil or ns.kit:IsEnabled()
+end
+
 ev:SetScript("OnEvent", function(_, event, ...)
+    if event ~= "PLAYER_LOGIN" and not moduleEnabled() then return end
     if event == "PLAYER_LOGIN" then
         AddChatFilter()
         if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then C_ChatInfo.RegisterAddonMessagePrefix(PREFIX) end
@@ -1460,6 +1465,7 @@ ev:RegisterEvent("PLAYER_LOGIN")
 -- While you're at a camp, say so now and then (so others joining the layer
 -- see it, and know it's still burning).
 ev:SetScript("OnUpdate", function(_, elapsed)
+    if not moduleEnabled() then return end
     cookTick = cookTick + elapsed
     if cookTick >= 1 then
         cookTick = 0

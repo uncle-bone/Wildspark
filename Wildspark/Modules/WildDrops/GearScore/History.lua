@@ -31,6 +31,7 @@ local Schedule
 local retries = 0
 
 local function Record()
+  if not NS.Enabled() then return end
   local guid = NS.GUID("player")
   local score, ilvl, complete = NS.GetUnitScore("player")
   if not guid or not complete or score <= 0 then
@@ -65,6 +66,7 @@ end
 
 local timer = 0
 function Schedule(delay)
+  if not NS.Enabled() then return end
   timer = timer + 1
   local mine = timer
   C_Timer.After(delay, function() if mine == timer then Record() end end)
