@@ -1,14 +1,21 @@
 # WildSpark
 
-> **[Download WildSpark 2.8.0 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.8.0/WildSpark-2.8.0.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.8.0))
+> **[Download WildSpark 2.9.0 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.9.0/WildSpark-2.9.0.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.9.0))
 
-**Latest stable release: 2.8.0 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever data, WildInfo's quest-drop and respawn datasets, WildInfo's embedded GearScoreForever 1.6.0 module, WildInfo's aotc.gg ranking packages for US, EU, KR and TW and WildInfo's Warcraft Logs US PvE Forever rankings are embedded and load automatically with WildSpark.
+**Latest stable release: 2.9.0 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever data, WildInfo's quest-drop and respawn datasets, WildInfo's embedded GearScoreForever 1.6.0 module, WildInfo's aotc.gg ranking packages for US, EU, KR and TW and WildInfo's Warcraft Logs US PvE Forever rankings are embedded and load automatically with WildSpark.
 
-WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, player ranking tooltips, buffs, WildFire camping, group finding, WildInfo respawn estimates and the WildTarget boss box with minimap target and focus tracking. Version 2.8.0 moves minimap Target and Focus tracking into WildTarget and removes the WildMaps module, fixes WildTarget boss-kill saves, and refreshes WildInfo drop rates from ForeverDB build 1.60.1.71542 (QuestDropRates v1.4.30) and the Warcraft Logs snapshot. It keeps the embedded GearScoreForever 1.6.0 module, Warcraft Logs and aotc.gg rankings for Honorable Kills, BG K/D, First to 60, raid clears and parses, and all earlier features.
+WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, player ranking tooltips, buffs, WildFire camping, group finding, WildInfo respawn estimates and the WildTarget boss box with minimap target and focus tracking. Version 2.9.0 updates WildGroups to upstream LFG Forever 4.0.0 (ratings and notes export/import, whisper popup, window scale and Gamepad UI support) and WildFire Kit to Camping Kit 1.12.2 (combat drag fix, remembered open state and tuck box support in combat). It keeps the embedded GearScoreForever 1.6.0 module, Warcraft Logs and aotc.gg rankings, WildInfo drop rates and respawn data, and all earlier features.
 
 Install the `WildSpark` folder from the ZIP into `Interface/AddOns`. The ZIP is built for WoW Forever 1.60.1. WildTarget is a module inside WildSpark, so there is still one addon folder and one line in the addon list. It includes minimap target and focus tracking adapted from Forever Minimap Target. The WildMaps module is no longer in the active addon; its source and the minimap lens stay in the `archive` folder. The WildAuctions addon, the old dungeon atlas, WildGear and the old WildLayer tools are also kept in the `archive` folder of this repository for possible future work.
 
 
+
+## What's new in 2.9.0
+
+- Update WildGroups to upstream LFG Forever 4.0.0: Gamepad UI support for the window, popups, dropdowns and controller navigation; "Export ratings and notes" and "Import ratings and notes"; the "Whisper in a popup" option and whisper popup (on by default); and the "Window scale" setting (50% to 150%). WildSpark keeps its name, menu, no automatic open or close of Blizzard's Group Finder, and its taint-safe clickable whisper link when "Whisper in a popup" is off.
+- Update WildFire Kit to Camping Kit 1.12.2: the kit and its dock pin no longer get stuck to the mouse when combat starts; the kit remembers whether it was left open per character; and a kit in a tuck box opens and closes in combat.
+- No newer upstream versions were found for the other embedded modules: QuestDropRates v1.4.30, ForeverLootRollMover 1.3.11, Questionable Drops 1.5.0, QuestDB/LibQuestDB 0.2.3, QuestieDB 1.1.15, GearScoreForever 1.6.0, aotc.gg 1.1.0-20261218, Forever Minimap Target 1.1.0 and NewBuffWhoDis 1.0.0.
+- Package checks passed; live in-game behavior was not tested.
 
 ## What's new in 2.8.0
 

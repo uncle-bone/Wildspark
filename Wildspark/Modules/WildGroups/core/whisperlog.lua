@@ -121,8 +121,11 @@ LFGF.WHISPER_TOOLTIP_MAX_CHARS = TOOLTIP_MAX_CHARS
 ---     needs a playerLocation that IsChatLineID (:1479-1490), so this is what
 ---     puts REPORT PLAYER in the menu, against this very whisper.
 ---   * guid -- the 12th, which is what a playerLocation is built from.
----   * chatType "WHISPER", which UnitPopupPopoutChatButtonMixin:CanShow tests
----     for (:412-424), earning Pop Out Chat a place.
+--- And NOT chatType "WHISPER": UnitPopupPopoutChatButtonMixin:CanShow tests for
+--- it (:412-424), and without it the menu has no Move to Whisper Window, a
+--- chat action WildGroups does not offer (.claude/rules/whisper-popup.md).
+--- Blizzard's Whisper opens WildGroups's whisper popup while Whisper in a
+--- popup is on (the shared modifier, core/playerrow.lua).
 ---
 --- In chat-messaging lockdown the sender's name cannot be read, and the menu
 --- does not open at all (Row.OpenMenu says why).
@@ -140,7 +143,6 @@ local function ShowRowMenu(row)
 
 	local guid = LFGF.Readable(entry.guid, nil)
 	Row.OpenMenu(row, entry.name, {
-		chatType = "WHISPER",
 		lineID = LFGF.Readable(entry.lineID, nil),
 		guid = guid,
 	}, function(rootDescription)

@@ -141,10 +141,11 @@ Shared.DefineSavedNamesPopup(MY_TEMPLATES)
 
 -- Reset raid's question: Okay puts every part back to its default, Cancel
 -- and Escape change nothing, and the saved templates are kept. No chat line,
--- as Reset filters prints none. The data, StaticPopup_Show's fourth argument,
--- is the Raid manager to reset (StaticPopup.lua:309). A popup of this kind
--- already showing is reused, Blizzard's StaticPopup_Show, so a second click
--- shows one.
+-- as Reset filters prints none. The data, LFGF.ShowPopup's fourth argument
+-- (StaticPopup_Show's, StaticPopup.lua:309), is the Raid manager to reset. A
+-- popup of this kind already showing is reused by Blizzard's StaticPopup_Show,
+-- and WildGroups's own popup in Gamepad UI shows one at a time, so a second
+-- click shows one.
 StaticPopupDialogs[LFGF.RESET_RAID_POPUP] = {
 	text = L.RESET_RAID_CONFIRM,
 	button1 = L.OKAY,
@@ -204,7 +205,7 @@ local function BuildTemplateControls(manager, section)
 	end
 
 	manager.ResetRaidLink = Shared.AddHeaderLink(section, L.RESET_RAID, function()
-		StaticPopup_Show(LFGF.RESET_RAID_POPUP, nil, nil, manager)
+		LFGF.ShowPopup(LFGF.RESET_RAID_POPUP, nil, nil, manager)
 	end)
 
 	local controls = Shared.BuildSavedNames(section, manager.ResetRaidLink, MY_TEMPLATES,

@@ -595,10 +595,11 @@ StaticPopupDialogs[LFGF.CLEAR_PLAYER_RATING_POPUP] = {
 }
 
 --- Open the Clear player rating popup. Opened again while it shows, Blizzard
---- reuses that dialog (StaticPopup_Show -> StaticPopup_FindVisible). Works in
---- combat: StaticPopup_Show has no combat check.
+--- reuses that dialog (StaticPopup_Show -> StaticPopup_FindVisible), and LFG
+--- Forever's own popup in Gamepad UI shows one at a time. Works in combat:
+--- neither popup has a combat check.
 function LFGF.ShowClearPlayerRating()
-	StaticPopup_Show(LFGF.CLEAR_PLAYER_RATING_POPUP)
+	LFGF.ShowPopup(LFGF.CLEAR_PLAYER_RATING_POPUP)
 end
 
 -------------------------------------------------------
@@ -635,10 +636,11 @@ StaticPopupDialogs[LFGF.RESET_PLAYER_RATINGS_POPUP] = {
 
 --- Open the Reset player ratings and notes popup, counting afresh what Okay
 --- would delete, whatever the Player ratings setting says (a hidden rating or
---- note is still kept, and still deleted). Works in combat: StaticPopup_Show
---- has no combat check, and Okay only writes the saved table.
+--- note is still kept, and still deleted). Works in combat: no popup
+--- LFGF.ShowPopup opens has a combat check, and Okay only writes the saved
+--- table.
 function LFGF.ShowResetPlayerRatings()
-	StaticPopup_Show(LFGF.RESET_PLAYER_RATINGS_POPUP,
+	LFGF.ShowPopup(LFGF.RESET_PLAYER_RATINGS_POPUP,
 		L.RESET_PLAYER_RATINGS_CONFIRM_FORMAT:format(LFGF.PlayerRatingCount(), LFGF.PlayerNoteCount()))
 end
 

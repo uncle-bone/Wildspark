@@ -284,14 +284,13 @@ end
 ---     is nil, which main.lua fills in as "";
 ---   * it returns nil (checkbox off, or an empty message), or LFGF.Whisper
 ---     refuses the text (over 255 bytes, which the client would answer with a
----     Lua error) -> print a chat line with the leader's name as a clickable
----     link, LFGF.PrintWhisperLink (core/main.lua). Clicking it opens the
----     whisper box in BLIZZARD's code. Opening the box from ours would taint
----     LAST_ACTIVE_CHAT_EDIT_BOX for the rest of the session, and the reply key
----     then errors on the secret whisper target
----     (ChatFrameUtil.GetLastTellTarget; .claude/rules/chat-box-taint.md).
---- Only the auto-whisper starts the shared cooldown: the link sends nothing,
---- so that path returns false and RunAction leaves the buttons live.
+---     Lua error) -> LFGF.OpenWhisper(leaderName): WildGroups's whisper popup
+---     for the player to type in, or, while "Whisper in a popup" is off, a
+---     clickable name link in chat (LFGF.PrintWhisperLink, core/main.lua), so
+---     no chat box opens from our code (core/whisperpopup.lua).
+--- Only the auto-whisper starts the shared cooldown: opening a popup or a
+--- whisper box sends nothing, so that path returns false and RunAction leaves
+--- the buttons live.
 ---
 --- RE-CHECKED INSIDE THE CLICK, and that guard is the one thing here the test
 --- harness cannot falsify -- removing it fails no example. It is kept because
@@ -335,7 +334,7 @@ local function UpdateAskToJoinButton(row, info, isDelisted, isSolo)
 		end
 		local message = LFGF.AskToJoinMessage(activityIDs)
 		if message == nil or not LFGF.Whisper(leaderName, message) then
-			LFGF.PrintWhisperLink(leaderName)
+			LFGF.OpenWhisper(leaderName)
 			-- Nothing was sent, so no cooldown (see RunAction, core/main.lua).
 			return false
 		end
@@ -1348,10 +1347,10 @@ end
 ---     (MenuUtil.lua:151-154), and the menu closes itself when its owner stops
 ---     being visible (Menu.lua:2547-2554). It opens at the cursor whatever the
 ---     owner (Menu.lua:2645);
----   * Send Message keeps Blizzard's rule (enabled for any name not nil), but
----     prints the name as a clickable link, LFGF.PrintWhisperLink: the box
----     opens in Blizzard's code, so LAST_ACTIVE_CHAT_EDIT_BOX stays clean and
----     the reply key keeps working (.claude/rules/chat-box-taint.md).
+---   * Send Message keeps Blizzard's rule: enabled for any name not nil. Its
+---     click is LFGF.OpenWhisper: WildGroups's whisper popup, or a clickable
+---     name link in chat (LFGF.PrintWhisperLink) while "Whisper in a popup" is
+---     off, so no chat box opens from our code (core/whisperpopup.lua).
 ---
 --- A HIDDEN NAME GETS NO TITLE AND ONLY REPORT ADVERTISEMENT. A menu titled
 --- with a secret cannot be measured from addon code: in a boss fight it
@@ -1392,7 +1391,7 @@ local function ShowRowMenu(row, panel)
 		rootDescription:CreateTitle(leaderName)
 
 		rootDescription:CreateButton(L.SEND_MESSAGE, function()
-			LFGF.PrintWhisperLink(leaderName)
+			LFGF.OpenWhisper(leaderName)
 		end):SetEnabled(leaderName ~= nil)
 
 		AddInviteRow(rootDescription, resultID, info)

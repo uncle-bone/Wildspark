@@ -65,11 +65,23 @@ function LFGF.PlayerNote(key)
 	return record.note
 end
 
+--- `text` as a note is saved: every control character (a line break, a tab)
+--- made a space, so a note stays one line, then its ends trimmed, cut to
+--- LFGF.PLAYER_NOTE_MAX_LETTERS on a character, and trimmed again. "" for a
+--- blank text. The one rule the Rate a player popup and Import ratings and
+--- notes share. `text` must be a string.
+function LFGF.CleanPlayerNote(text)
+	text = string.gsub(text, "%c", " ")
+	text = string.gsub(text, "^%s+", "")
+	text = string.gsub(text, "%s+$", "")
+	return (string.gsub(CutToLetters(text, LFGF.PLAYER_NOTE_MAX_LETTERS), "%s+$", ""))
+end
+
 --- Save `text` as the note on the player `key` (LFGF.PlayerKey's), with their
---- GUID beside it when it can be read, and the server time: its ends trimmed,
---- cut to LFGF.PLAYER_NOTE_MAX_LETTERS on a character. An empty or blank text
---- DELETES the note. Answers whether it was taken: false, saving nothing, for
---- no key, or no text, or a text that cannot be read. `text` is an edit box's
+--- GUID beside it when it can be read, and the server time, as
+--- LFGF.CleanPlayerNote makes it. An empty or blank text DELETES the note.
+--- Answers whether it was taken: false, saving nothing, for no key, or no
+--- text, or a text that cannot be read. `text` is an edit box's
 --- GetText; no type test follows the Readable, which would hide a missing
 --- guard (.claude/context/patterns-taint.md).
 ---
@@ -83,9 +95,7 @@ function LFGF.SetPlayerNote(key, text, guid)
 	if text == nil then
 		return false
 	end
-	text = string.gsub(text, "^%s+", "")
-	text = string.gsub(text, "%s+$", "")
-	text = string.gsub(CutToLetters(text, LFGF.PLAYER_NOTE_MAX_LETTERS), "%s+$", "")
+	text = LFGF.CleanPlayerNote(text)
 
 	local notes = LFGF.SavedValue("playerNotes")
 	if text == "" then
@@ -101,6 +111,37 @@ function LFGF.SetPlayerNote(key, text, guid)
 	notes[key] = { note = text, guid = LFGF.Readable(guid, nil), time = GetServerTime() }
 	LFGF.SaveValue("playerNotes", notes)
 	return true
+end
+
+--- Add the notes in `notes`, { [key] = text }, for every player with no note
+--- yet: "keep yours, add the rest", Import ratings and notes
+--- (ratings-export-import.md), decided apart from the ratings. A key must be a
+--- string (LFGF.PlayerKey's) and the text a string, saved as
+--- LFGF.CleanPlayerNote makes it; a text that comes out blank is skipped, and
+--- so is a player who already has a note. Each new record holds the note and
+--- the server time, no GUID. One write for the whole import, none when
+--- nothing was added; no event, as for every note. Answers how many were
+--- added.
+function LFGF.AddPlayerNotes(notes)
+	local saved = LFGF.SavedValue("playerNotes")
+	if type(saved) ~= "table" then
+		saved = {}
+	end
+	local now = GetServerTime()
+	local added = 0
+	for key, text in pairs(notes) do
+		if type(key) == "string" and type(text) == "string" and LFGF.PlayerNote(key) == nil then
+			local note = LFGF.CleanPlayerNote(text)
+			if note ~= "" then
+				saved[key] = { note = note, time = now }
+				added = added + 1
+			end
+		end
+	end
+	if added > 0 then
+		LFGF.SaveValue("playerNotes", saved)
+	end
+	return added
 end
 
 --- How many players have a note, counted by LFGF.PlayerNote's rule: a record
@@ -189,11 +230,11 @@ LFGF.PLAYER_NOTE_POPUP = "LFGFOREVER_PLAYER_NOTE"
 local PLAYER_NOTE_EDITBOX_WIDTH = 350
 
 -- The rating frame Blizzard puts between the popup's text and its edit box
--- (StaticPopup_Show's fifth argument; GameDialog.lua, SetupInsertedFrame and
--- SetupElementAnchoring: "insertedFrame" right under the text, the edit box 8
--- under it). The stars 8 under the text, the label 8 under the stars, at the
--- frame's bottom. Built on first use; shown, parented and released by
--- Blizzard with the popup.
+-- (LFGF.ShowPopup's fifth argument, as StaticPopup_Show's; GameDialog.lua,
+-- SetupInsertedFrame and SetupElementAnchoring: "insertedFrame" right under
+-- the text, the edit box 8 under it). The stars 8 under the text, the label
+-- 8 under the stars, at the frame's bottom. Built on first use; shown,
+-- parented and released by Blizzard with the popup.
 local RATING_FRAME_HEIGHT = 44
 local RATING_STARS_TOP = -8
 local ratingFrame
@@ -283,13 +324,14 @@ StaticPopupDialogs[LFGF.PLAYER_NOTE_POPUP] = {
 --- setters read it through Readable). Nothing for no key, or while the Player
 --- ratings setting is off (ratings and notes are hidden then). Opened again
 --- while it shows, Blizzard reuses that dialog (StaticPopup_Show ->
---- StaticPopup_FindVisible), so what was typed and picked for the first
---- player is dropped. Works in combat: StaticPopup_Show has no combat check.
+--- StaticPopup_FindVisible), and WildGroups's own popup in Gamepad UI shows
+--- one at a time, so what was typed and picked for the first player is
+--- dropped. Works in combat: neither popup has a combat check.
 function LFGF.ShowPlayerNote(key, guid)
 	if key == nil or not LFGF.ShowPlayerRatings() then
 		return
 	end
-	StaticPopup_Show(LFGF.PLAYER_NOTE_POPUP, L.RATE_PLAYER_PROMPT_FORMAT:format(LFGF.ShownName(key)), nil,
+	LFGF.ShowPopup(LFGF.PLAYER_NOTE_POPUP, L.RATE_PLAYER_PROMPT_FORMAT:format(LFGF.ShownName(key)), nil,
 		{ key = key, guid = guid }, RatingFrame())
 end
 

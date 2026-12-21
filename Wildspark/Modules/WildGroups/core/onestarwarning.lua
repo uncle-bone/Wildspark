@@ -27,12 +27,12 @@ LFGF.ONE_STAR_WARNING_POPUP = "LFGFOREVER_ONE_STAR_WARNING"
 ---------- The page frame
 -------------------------------------------------------
 -- The frame Blizzard puts right under the popup's first line, the buttons 9
--- under it (StaticPopup_Show's fifth argument; GameDialog.lua,
--- SetupInsertedFrame and SetupElementAnchoring), as wide as Blizzard's popup
--- text (GameDialog.lua, GetDesiredTextWidth). From the top: 8, the page (the
--- sentence, 6, the note); 6; the arrows' row when there are two pages or
--- more; the checkbox row at the bottom. It is as tall as its tallest page, so
--- turning a page never moves the buttons.
+-- under it (LFGF.ShowPopup's fifth argument, as StaticPopup_Show's;
+-- GameDialog.lua, SetupInsertedFrame and SetupElementAnchoring), as wide as
+-- Blizzard's popup text (GameDialog.lua, GetDesiredTextWidth). From the
+-- top: 8, the page (the sentence, 6, the note); 6; the arrows' row when there
+-- are two pages or more; the checkbox row at the bottom. It is as tall as its
+-- tallest page, so turning a page never moves the buttons.
 local PAGE_WIDTH = 290
 local TOP_GAP = 8
 local NOTE_GAP = 6
@@ -279,7 +279,7 @@ function LFGF.ShowOneStarWarning(name)
 		-- it, as it does after showing one (StaticPopup_Show).
 		openDialog:Resize()
 	else
-		StaticPopup_Show(LFGF.ONE_STAR_WARNING_POPUP, NORMAL_FONT_COLOR:WrapTextInColorCode(LFGF.TITLE),
+		LFGF.ShowPopup(LFGF.ONE_STAR_WARNING_POPUP, NORMAL_FONT_COLOR:WrapTextInColorCode(LFGF.TITLE),
 			nil, nil, page)
 	end
 end

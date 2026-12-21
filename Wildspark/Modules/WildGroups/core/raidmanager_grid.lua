@@ -667,8 +667,10 @@ function Grid:OnBoxClick(box, button)
 	local size, cellMenu = self.size, CellMenu(self.size, box.slot)
 	-- Kept until it closes, and forgotten then: Blizzard hands a closed
 	-- menu's frame to the next menu opened (Menu.lua, RemoveMenu's
-	-- frameFactory:Release), so a kept one's Close would close that one.
-	local menu = MenuUtil.CreateContextMenu(box, function(owner, root)
+	-- frameFactory:Release), so a kept one's Close would close that one. In
+	-- Gamepad UI the menu is our list (LFGF.OpenContextMenu), whose handle is
+	-- never released and does nothing once its list has closed.
+	local menu = LFGF.OpenContextMenu(box, function(owner, root)
 		cellMenu(owner, root)
 		root:AddMenuReleasedCallback(function(released)
 			if self.menu == released then
@@ -692,9 +694,29 @@ function Grid:TargetUnderCursor()
 	return nil
 end
 
+--- The dragged box hangs off UIParent, above everything, so it does not
+--- inherit the window's Window scale: give it the grid's, the ratio of the two
+--- effective scales, as Blizzard sizes a frame drawn for another
+--- (Blizzard_Transmog.lua, RefreshHelpPlate). Unreadable (GetEffectiveScale
+--- is SecretReturnsForAspect Scale), the UI's own size.
+--- .claude/rules/window-scale.md
+local function ScaleProxy(grid, proxy)
+	local gridScale = LFGF.ReadableNumbers(grid:GetEffectiveScale())
+	local uiScale = LFGF.ReadableNumbers(UIParent:GetEffectiveScale())
+	if gridScale == nil or uiScale == nil then
+		proxy:SetScale(1)
+		return
+	end
+	proxy:SetScale(gridScale / uiScale)
+end
+
+--- The cursor is in screen pixels; a point on the box is in its own units, so
+--- the cursor is divided by the box's own effective scale
+--- (MapCanvas_ScrollContainerMixin.lua:818-819). Unreadable, the UI's.
 local function FollowCursor(proxy)
 	local x, y = GetCursorPosition()
-	local scale = LFGF.ReadableNumbers(UIParent:GetEffectiveScale()) or 1
+	local scale = LFGF.ReadableNumbers(proxy:GetEffectiveScale())
+		or LFGF.ReadableNumbers(UIParent:GetEffectiveScale()) or 1
 	proxy:ClearAllPoints()
 	proxy:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x / scale, y / scale)
 end
@@ -730,6 +752,7 @@ function Grid:StartDrag(box)
 	self.dragging = { key = box.member.key }
 	local proxy = self.Proxy
 	DressMember(proxy, box.member)
+	ScaleProxy(self, proxy)
 	FollowCursor(proxy)
 	proxy:Show()
 	proxy:SetScript("OnUpdate", function()

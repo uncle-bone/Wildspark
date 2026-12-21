@@ -265,7 +265,7 @@ local function BuildSizeRow(config)
 	local row, label = BuildRow(config, nil, L.RAID_SIZE)
 	config.SizeRow, config.SizeLabel = row, label
 
-	local dropdown = CreateFrame("DropdownButton", nil, row, "WowStyle1DropdownTemplate")
+	local dropdown = LFGF.CreateDropdown(row, "WowStyle1DropdownTemplate")
 	dropdown:SetWidth(SIZE_DROPDOWN_WIDTH)
 	local function IsSize(size)
 		return (LFGF.RaidLootRules().raidSize or SIZE_AUTO) == size
@@ -291,7 +291,7 @@ local function BuildSoftReserveRows(config)
 	local countRow, countLabel = BuildRow(config, "softReserve", L.RAID_SOFT_RESERVES)
 	config.CountRow, config.CountLabel = countRow, countLabel
 
-	local dropdown = CreateFrame("DropdownButton", nil, countRow, "WowStyle1DropdownTemplate")
+	local dropdown = LFGF.CreateDropdown(countRow, "WowStyle1DropdownTemplate")
 	dropdown:SetWidth(COUNT_DROPDOWN_WIDTH)
 	local function IsCount(count)
 		return LFGF.RaidLootRules().softReserveCount == count
@@ -408,9 +408,10 @@ StaticPopupDialogs[COPY_POPUP] = LFGF.CopyBoxDialog(L.RAID_AUTO_MESSAGE_COPY_POP
 --- with a white "Copy" title and a gold line on hover. A click opens the
 --- popup with the message filled in as it will be sent, for the plan and the
 --- rules at the click: %wanted% as roles once too long (N11). Open to anyone;
---- it works in combat (StaticPopup_Show has no combat check). No click sound: the popup
---- plays its own as it opens (GameDialog.lua:758). Opened again while it
---- shows, Blizzard reuses the dialog, so the newer message replaces the older.
+--- it works in combat (no popup LFGF.ShowPopup opens has a combat check). No
+--- click sound: the popup plays its own as it opens (GameDialog.lua:758).
+--- Opened again while it shows, Blizzard reuses the dialog, so the newer
+--- message replaces the older.
 local function BuildCopyButton(row)
 	local copy = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
 	copy:SetHeight(COPY_HEIGHT)
@@ -426,7 +427,7 @@ local function BuildCopyButton(row)
 	copy:SetScript("OnClick", function()
 		local rules = LFGF.RaidLootRules()
 		local text = LFGF.RaidFillNote(rules.note, rules)
-		StaticPopup_Show(COPY_POPUP, nil, nil, text)
+		LFGF.ShowPopup(COPY_POPUP, nil, nil, text)
 	end)
 	return copy
 end

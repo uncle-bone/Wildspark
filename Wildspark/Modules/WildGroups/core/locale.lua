@@ -67,6 +67,12 @@ local L = {
 	SETTINGS_WHISPER_LOG_SIZE_LABEL = "Whisper log size",
 	SETTINGS_WHISPER_LOG_SIZE_TOOLTIP =
 		"How many received whispers the Whispers tab keeps. When there are more, the oldest are removed.",
+	-- The row right after Whisper log size; the tooltip is the author's, word
+	-- for word (.claude/rules/whisper-popup.md).
+	SETTINGS_WHISPER_IN_POPUP_LABEL = "Whisper in a popup",
+	SETTINGS_WHISPER_IN_POPUP_TOOLTIP = "When on, Ask to Join, Send Message and Whisper open a small "
+		.. "popup to type your whisper in. When off, they print a clickable name in chat instead, so "
+		.. "you can whisper without opening Blizzard's chat box.",
 	SETTINGS_ASK_TO_JOIN_AUTO_WHISPER_LABEL = "Auto-whisper on Ask to Join",
 	SETTINGS_ASK_TO_JOIN_AUTO_WHISPER_TOOLTIP = "When on, Ask to Join whispers the group leader your message. "
 		.. "When off, it prints the leader's name as a link in chat, so you can whisper your own message.",
@@ -398,6 +404,13 @@ local L = {
 	-- popup with the player's armory link to copy; the popup says
 	-- REPORT_BUG_POPUP_TEXT.
 	VIEW_ARMORY = "View character armory",
+	-- core/whisperpopup.lua: the whisper popup, in the chat box's own words.
+	-- Its prompt is the chat box's "Tell <name>: " (its trailing space is
+	-- dropped on the popup), its button Blizzard's Send. The chat line, after
+	-- "WildGroups: ", when the whisper cannot be sent now.
+	WHISPER_POPUP_PROMPT_FORMAT = Blizzard("CHAT_WHISPER_SEND", "Tell %s: "),
+	WHISPER_POPUP_SEND = Blizzard("SEND_LABEL", "Send"),
+	WHISPER_POPUP_SEND_LOCKED = "Your whisper can't be sent during a boss fight or while the game hides chat.",
 	-- core/window.lua: Compact mode's toggle, left of the Filters tab, and the
 	-- warning beside it while a hidden filter is set (its title is
 	-- COLLAPSED_FILTERS_TITLE). The toggle's titles are Blizzard's own words.
@@ -406,10 +419,28 @@ local L = {
 	COMPACT_EXPAND = Blizzard("CONTEXT_ACTION_LABEL_EXPAND", "Expand"),
 	COMPACT_EXPAND_TOOLTIP = "Show the filters, whispers and player ratings again.",
 	COMPACT_FILTERS_TOOLTIP = "The filters are hidden, but they are still used in your search.",
+	-- The settings page's Export and Import ratings and notes rows, right
+	-- before the Reset row (core/settings.lua,
+	-- .claude/rules/ratings-export-import.md). Import's button is Blizzard's
+	-- own word, from Edit Mode's Import.
+	SETTINGS_EXPORT_RATINGS_LABEL = "Export ratings and notes",
+	SETTINGS_EXPORT_RATINGS_TOOLTIP = "Puts all your ratings and notes into one string to copy and share. "
+		.. "Other players can add it with the Import button below.",
+	EXPORT = "Export",
+	SETTINGS_IMPORT_RATINGS_LABEL = "Import ratings and notes",
+	SETTINGS_IMPORT_RATINGS_TOOLTIP = "Paste a string from another player to add their ratings and notes. "
+		.. "Your own ratings and notes will not change.",
+	IMPORT = Blizzard("HUD_EDIT_MODE_IMPORT_LAYOUT", "Import"),
 	-- The settings page's Reset player ratings and notes row, the last of the
 	-- Player ratings section (core/settings.lua); its button is RESET.
 	SETTINGS_RESET_PLAYER_RATINGS_LABEL = "Player ratings and notes",
 	SETTINGS_RESET_PLAYER_RATINGS_TOOLTIP = "Delete every rating and note you gave to other players, on all your characters.",
+	-- The settings page's Window scale slider, in Miscellaneous right before
+	-- Window position and size (core/settings.lua); its value is Blizzard's
+	-- percent (FormatPercentageRounded).
+	SETTINGS_WINDOW_SCALE_LABEL = "Window scale",
+	SETTINGS_WINDOW_SCALE_TOOLTIP = "Makes the WildGroups window and its text bigger or smaller. "
+		.. "Tooltips, menus and popups keep the game's size.",
 	SETTINGS_RESET_WINDOW_LABEL = "Window position and size",
 	SETTINGS_RESET_WINDOW_TOOLTIP = "Move the WildGroups window back to where it first opened, at its original size.",
 	MISCELLANEOUS = Blizzard("MISCELLANEOUS", "Miscellaneous"),
@@ -526,6 +557,28 @@ local L = {
 	-- they are deleted.
 	RESET_PLAYER_RATINGS_CONFIRM_FORMAT = "Delete all player ratings and notes?\nRatings: %d. Notes: %d. This can't be undone.",
 	PLAYER_RATINGS_DELETED = "all player ratings and notes deleted.",
+	-- Export and Import ratings and notes (core/ratingsexport.lua,
+	-- .claude/rules/ratings-export-import.md). The Export popup's text, above
+	-- the box holding the string: how to copy it, then how many ratings (the
+	-- first %d) and notes (the second) it holds; and what it says instead,
+	-- with an empty box, when they do not fit in one string.
+	EXPORT_RATINGS_POPUP_FORMAT = "Copy the string with Ctrl+C.\nRatings: %d. Notes: %d. "
+		.. "Anyone who imports it sees your notes too.",
+	EXPORT_RATINGS_TOO_MANY = "Your ratings and notes are too many to fit in one string.",
+	-- The Import popup (its first line is SETTINGS_IMPORT_RATINGS_LABEL): the
+	-- grey hint in its empty box; the line above the box while a string is
+	-- pasted, saying how many ratings (the first %d) and notes (the second)
+	-- are new, then on a second line, only when some are, how many are kept
+	-- as yours; or, in red, why nothing can be added. |4singular:plural; is
+	-- the client's plural escape, after the number before it.
+	IMPORT_RATINGS_HINT = "Paste the string with Ctrl+V",
+	IMPORT_RATINGS_NEW_FORMAT = "New: %d |4rating:ratings;, %d |4note:notes;.",
+	IMPORT_RATINGS_KEPT_FORMAT = "Kept as yours: %d |4rating:ratings;, %d |4note:notes;.",
+	IMPORT_RATINGS_NOT_OURS = "This is not a ratings string from WildGroups.",
+	IMPORT_RATINGS_NEWER = "This string is from a newer WildGroups. Update the addon to import it.",
+	IMPORT_RATINGS_NOTHING_NEW = "Nothing new: you already have all of it.",
+	-- The chat line printed after "WildGroups: " once an import is added.
+	RATINGS_IMPORTED_FORMAT = "imported %d |4rating:ratings; and %d |4note:notes;.",
 	-- Player notes (.claude/rules/player-notes.md): the tooltips' label,
 	-- Blizzard's own words in every client language; and "Ask for a note when
 	-- rating", the row after Enable player ratings on the settings page.

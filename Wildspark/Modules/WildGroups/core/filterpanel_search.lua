@@ -352,6 +352,13 @@ local function MenuActivities(categoryID, activityGroupID)
 	return activities
 end
 
+--- A star's tooltip, in Blizzard's menu and in our own list: Blizzard's words
+--- as the white title, then a gold line saying what a favorite does.
+local function StarTooltip(tooltip, favorite)
+	GameTooltip_SetTitle(tooltip, favorite and L.REMOVE_FAVORITE or L.SET_FAVORITE)
+	GameTooltip_AddNormalLine(tooltip, L.FAVORITES_LISTED_AT_TOP)
+end
+
 --- The star on one activity row, drawn each time the menu draws the row: an
 --- initializer, Blizzard's recipe for a button on a menu row
 --- (CooldownViewerUtil.lua:90-108). Both stars are Blizzard's hover button
@@ -362,6 +369,9 @@ end
 --- from addon code, its pass-through is refused in combat
 --- (.claude/rules/favorite-activities.md, decision S5).
 ---
+--- In our own list (Gamepad UI, core/dropdown.lua) the star is a button of
+--- that list, always shown, empty or gold: the pad has no hover.
+---
 --- A click stars or unstars, then redraws the open menu where it is
 --- (ReinitializeAll, which a menu offers, Menu.lua:1781-1787): no row moves
 --- until the menu opens again, and an open sub-list stays open. The star's
@@ -371,6 +381,19 @@ end
 --- OnEnter / OnLeave pile up; the newest runs last and decides, and the row
 --- gets its own star frame back (FrameFactory pools are per parent).
 local function AddFavoriteStar(row, activityID)
+	LFGF.AddMenuRowButton(row, {
+		atlas = function()
+			return IsFavoriteActivity(activityID) and FAVORITE_ATLAS or NOT_FAVORITE_ATLAS
+		end,
+		width = STAR_WIDTH,
+		height = STAR_HEIGHT,
+		tooltip = function(tooltip)
+			StarTooltip(tooltip, IsFavoriteActivity(activityID))
+		end,
+		onClick = function()
+			SetFavoriteActivity(activityID, not IsFavoriteActivity(activityID))
+		end,
+	})
 	row:AddInitializer(function(button, _, menu)
 		local favorite = IsFavoriteActivity(activityID)
 		-- Both stars are Blizzard's hover button, as My filters' x is. Its
@@ -407,8 +430,7 @@ local function AddFavoriteStar(row, activityID)
 		-- (LFGF.ShowTooltip), by the hook SetUtilityButtonTooltipText uses
 		-- (MenuUtil.HookTooltipScripts).
 		MenuUtil.HookTooltipScripts(star, function(tooltip)
-			GameTooltip_SetTitle(tooltip, favorite and L.REMOVE_FAVORITE or L.SET_FAVORITE)
-			GameTooltip_AddNormalLine(tooltip, L.FAVORITES_LISTED_AT_TOP)
+			StarTooltip(tooltip, favorite)
 		end)
 		MenuTemplates.SetUtilityButtonClickHandler(star, function()
 			MenuUtil.HideTooltipEx(star, GetAppropriateTooltip())
@@ -501,6 +523,9 @@ end
 --- never scrolls, so the spacer stays under the box: scrolling is opt-in
 --- (BaseMenuDescriptionMixin:SetScrollMode, Menu.lua) and this menu never
 --- asks for it.
+---
+--- Our own list in Gamepad UI (core/dropdown.lua) never shows the box: it
+--- acquires no menu frame, and leaves out the spacer, which has no text.
 local function OfferDungeonSearch(panel, rootDescription)
 	if panel.selectedCategoryID ~= DUNGEON_SEARCH_CATEGORY or not LFGF.ShowAllLevelRanges() then
 		ReleaseDungeonSearch(panel)
@@ -1415,13 +1440,13 @@ function LFGF.BuildSearchRow(panel)
 	--- ticks (or found none). Until then its ticks are not the player's.
 	function panel:SearchSelectionRestored() return self.selectionRestored == true end
 
-	local category = CreateFrame("DropdownButton", nil, row, "WowStyle1DropdownTemplate")
+	local category = LFGF.CreateDropdown(row, "WowStyle1DropdownTemplate")
 	category:SetWidth(CATEGORY_DROPDOWN_WIDTH)
 	category:SetDefaultText(L.CATEGORY)
 	category:SetPoint("TOPLEFT", row, "TOPLEFT", 0, 0)
 	panel.CategoryDropdown = category
 
-	local activity = CreateFrame("DropdownButton", nil, row, "WowStyle1DropdownTemplate")
+	local activity = LFGF.CreateDropdown(row, "WowStyle1DropdownTemplate")
 	activity:SetWidth(ACTIVITY_DROPDOWN_WIDTH)
 	activity:SetDefaultText(L.ACTIVITY_HEADER_DEFAULT)
 	activity:SetPoint("LEFT", category, "RIGHT", CATEGORY_TO_ACTIVITY_GAP, 0)

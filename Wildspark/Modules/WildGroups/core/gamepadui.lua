@@ -1,6 +1,6 @@
 -- LFGForever -- core/gamepadui.lua
 --
--- Puts the LFG Forever window on Blizzard's Gamepad UI (Beta) list of open
+-- Puts the WildGroups window on Blizzard's Gamepad UI (Beta) list of open
 -- windows, so Blizzard's own controller navigation moves over its controls:
 -- the D-pad moves Blizzard's highlight, A presses, B closes.
 --
@@ -18,19 +18,29 @@
 -- allows it, which gives the D-pad and face buttons back to the game, and it
 -- comes back after combat if it is still open.
 --
--- With Gamepad UI on, any Blizzard menu an addon opens (our dropdowns, the
--- player rows' right-click menus) taints the manager, and Blizzard's own code
--- then raises ADDON_ACTION_FORBIDDEN 'SetPreferredGamepadInteractTarget()'
--- when its last window closes. That is Blizzard's, not fixed here; the
--- author's decisions and the chain are in .claude/rules/gamepad-ui.md.
+-- With Gamepad UI on, any Blizzard menu an addon opens taints the manager,
+-- and Blizzard's own code then raises ADDON_ACTION_FORBIDDEN
+-- 'SetPreferredGamepadInteractTarget()' when its last window closes (the
+-- chain: .claude/rules/gamepad-ui.md). So when the window opens with Gamepad
+-- UI on, WildGroups's dropdowns and the Raid groups grid's cell menu open a
+-- list of our own instead (core/dropdown.lua), which this file puts on the
+-- manager's list as it does the window. The player rows' right-click menus
+-- stay Blizzard's, and still taint (.claude/rules/gamepad-dropdown.md).
+--
+-- Blizzard's popups taint the same way, through their own gamepad handler,
+-- so WildGroups's popups open as a popup of our own then too
+-- (core/popup.lua), put on the list the same way. It stays open when the
+-- window closes, as Blizzard's popups do (.claude/rules/gamepad-popup.md).
 
-local addonName, root = ...
+local _, root = ...
 local LFGF = root.WildGroups
 
 local COMBAT = Enum.AddOnRestrictionType.Combat
 
--- The window, from its first show. Nothing is told before it exists.
-local window
+-- The window, from its first show, our list (core/dropdown.lua) and our
+-- popup (core/popup.lua), from their first. Nothing is told before the
+-- window exists.
+local window, list, popup
 
 local function Manager()
 	local mode = _G.GamepadMode
@@ -52,35 +62,85 @@ local function CanTell()
 	return not C_RestrictedActions.IsAddOnRestrictionActive(COMBAT)
 end
 
---- Tell Blizzard's manager whether the window is open. Both calls are safe to
---- repeat: FrameShown adds a window once, and FrameHidden does nothing for a
---- window it does not hold.
-local function Tell(shown)
+--- Tell Blizzard's manager whether `frame` (the window, our list or our
+--- popup) is open, and answer whether it was told. Both calls are safe to
+--- repeat: FrameShown adds a frame once, and FrameHidden does nothing for a
+--- frame it does not hold.
+local function Tell(frame, shown)
 	if not window or not CanTell() then
-		return
+		return false
 	end
 	local manager = Manager()
 	if not manager then
-		return
+		return false
 	end
 	if shown then
-		manager:FrameShown(window)
+		manager:FrameShown(frame)
 	else
-		manager:FrameHidden(window)
+		manager:FrameHidden(frame)
+	end
+	return true
+end
+
+--- Our popup on the manager's list, and the highlight on its box (or first
+--- button): only once told, since the manager's focus is what gives the
+--- popup its navigation state (core/gamepadnav.lua, FocusPopup).
+local function TellPopupShown()
+	if Tell(popup, true) then
+		LFGF.GamepadNav.FocusPopup(popup)
 	end
 end
 
 --- Called by the window's OnShow, once it is placed: Blizzard sorts its
 --- windows by where they are on screen (FrameControlsManager.lua, FrameShown).
+--- Whether Gamepad UI is on is read here, once per open, and decides whether
+--- menus and popups open as ours until the next open (LFGF.UseOwnMenus,
+--- LFGF.UseOwnPopups), and whether the D-pad's links are written
+--- (LFGF.GamepadNav.Use).
 function LFGF.GamepadUIWindowShown(frame)
 	window = frame
-	Tell(true)
+	local gamepadUI = InputUtil.IsGamepadUIEnabled() == true
+	LFGF.UseOwnMenus(gamepadUI)
+	LFGF.UseOwnPopups(gamepadUI)
+	LFGF.GamepadNav.Use(gamepadUI, frame)
+	Tell(window, true)
 end
 
---- Called by the window's OnHide.
+--- Called by the window's OnHide. Our list closes first, so the manager
+--- counts the window out last.
 function LFGF.GamepadUIWindowHidden(frame)
 	window = frame
-	Tell(false)
+	LFGF.CloseOwnMenu()
+	Tell(window, false)
+end
+
+--- Called by core/dropdown.lua when our list opens: the pad moves into it,
+--- as into any window the manager is told of (FrameShown focuses it).
+function LFGF.GamepadUIListShown(frame)
+	list = frame
+	Tell(list, true)
+end
+
+--- Called by core/dropdown.lua when our list closes: the pad goes back to
+--- the window (FrameHidden of the focused frame focuses the first left).
+function LFGF.GamepadUIListHidden(frame)
+	list = frame
+	Tell(list, false)
+end
+
+--- Called by core/popup.lua when our popup opens: the pad moves into it,
+--- starting on its box, and its D-pad links follow.
+function LFGF.GamepadUIPopupShown(frame)
+	popup = frame
+	TellPopupShown()
+	LFGF.GamepadNav.PopupShown(popup)
+end
+
+--- Called by core/popup.lua when our popup closes: the pad goes back to the
+--- window, when it is open.
+function LFGF.GamepadUIPopupHidden(frame)
+	popup = frame
+	Tell(popup, false)
 end
 
 local events = CreateFrame("Frame")
@@ -91,10 +151,26 @@ events:SetScript("OnEvent", function(_, _, restrictionType, state)
 	end
 	if state == Enum.AddOnRestrictionState.Activating then
 		-- Fired before the restriction is enforced: the last moment to leave.
-		Tell(false)
+		-- Our list closes first, as when the window closes.
+		LFGF.CloseOwnMenu()
+		Tell(window, false)
+		-- Our popup stays open through combat, as Blizzard's do, off the list.
+		if popup and popup:IsShown() then
+			Tell(popup, false)
+		end
 	elseif state == Enum.AddOnRestrictionState.Inactive then
 		-- Fired after it is lifted: back on the list if still open. A window
-		-- closed in combat is told again too, which changes nothing.
-		Tell(window:IsShown())
+		-- closed in combat is told again too, which changes nothing. A list
+		-- opened in combat joins after the window, so the pad goes to it.
+		Tell(window, window:IsShown())
+		if list and list:IsShown() then
+			Tell(list, true)
+		end
+		-- Last, so the pad goes to it, as when it opens over the window.
+		if popup and popup:IsShown() then
+			TellPopupShown()
+		end
+		-- The D-pad's links missed during combat, which refuses every write.
+		LFGF.GamepadNav.Schedule()
 	end
 end)

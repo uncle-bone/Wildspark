@@ -467,7 +467,7 @@ local function BuildDungeonDistanceRow(panel, section)
 	label:SetText(L.DUNGEON_DISTANCE)
 	label:SetPoint("LEFT", section.Content, "TOPLEFT", x + LEVEL_LABEL_INSET_X, rowCentre)
 
-	local dropdown = CreateFrame("DropdownButton", nil, section.Content, "WowStyle1DropdownTemplate")
+	local dropdown = LFGF.CreateDropdown(section.Content, "WowStyle1DropdownTemplate")
 	dropdown:SetWidth(panel.Layout.dungeonDistanceDropdownWidth)
 	dropdown:SetPoint("LEFT", section.Content, "TOPLEFT",
 		controlX + LFGF.GROUP_CLASS_DROPDOWN_INSET, rowCentre)

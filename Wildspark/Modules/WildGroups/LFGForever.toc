@@ -4,7 +4,7 @@
 ## Category: Group Finder
 ## IconAtlas: friends-icon-tab-quickJoin
 ## Author: Artefius
-## Version: 3.10.0
+## Version: 4.0.0
 ## X-License: GPLv3
 ## X-Category: Chat/Communication
 ## X-Curse-Project-ID: 1707849
@@ -83,6 +83,11 @@
 # is read only at call time. .claude/rules/one-star-warning-popup.md
 # core/recentparty.lua (the last forty party and raid members) sits just before
 # core/playerratings.lua, whose tab lists them; it is read only at call time.
+# core/ratingsexport.lua (Export and Import ratings and notes) comes right
+# after core/playerratings.lua; it reads LFGF.CopyBoxDialog and
+# LFGF.COPY_BOX_EDITBOX_WIDTH (core/main.lua) at file scope, and the settings
+# page's two rows look its popups up when clicked.
+# .claude/rules/ratings-export-import.md
 # core/raidroster.lua (who is in your group, for the Raid manager's grid) sits
 # right after it; it is read only at call time. core/raidmanager_cells.lua
 # (what each grid cell wants, no UI) and core/raidmanager_placement.lua (who
@@ -132,6 +137,9 @@
 # core/gamepadui.lua (the window on Blizzard's Gamepad UI list of open windows)
 # comes just before core/window.lua, whose OnShow and OnHide call it.
 # .claude/rules/gamepad-ui.md
+# core/gamepadnav.lua (the D-pad going element by element in Gamepad UI) comes
+# just before core/gamepadui.lua, which hands it the mode at every open of the
+# window, at event time. .claude/rules/gamepad-navigation.md
 # core/ratingstars.lua (the three rating stars, shared by the Player ratings
 # tab and the Rate a player popup) comes right after core/main.lua, before
 # core/playernotes.lua and core/playerratings.lua, which build with it, at call
@@ -139,13 +147,27 @@
 # core/playernotes.lua (player notes: saved, shown, and the Rate a player popup
 # every menu opens) comes right after core/ratingstars.lua, before every list
 # whose menus and tooltips call it, at call time. .claude/rules/player-notes.md
+# core/dropdown.lua (LFGF.CreateDropdown, LFGF.OpenContextMenu and our own
+# list for Blizzard's Gamepad UI) comes just before core/filterpanel_shared.lua,
+# the first file that builds a dropdown; core/gamepadui.lua calls it at event
+# time. .claude/rules/gamepad-dropdown.md
+# core/popup.lua (LFGF.ShowPopup: every popup of the addon, Blizzard's or,
+# while the window opened with Gamepad UI on, our own) comes right before
+# core/main.lua, the first file that shows a popup, at call time;
+# core/gamepadui.lua sets its mode. .claude/rules/gamepad-popup.md
+# core/whisperpopup.lua (the whisper popup, LFGF.OpenWhisper) comes right
+# after core/playernotes.lua: it reads core/main.lua's whisper helpers at call
+# time, and every list whose Ask to Join, Send Message or Whisper opens it
+# loads later. .claude/rules/whisper-popup.md
 core\locale.lua
 core\db.lua
 core\activitynames.lua
 core\dungeondistance.lua
+core\popup.lua
 core\main.lua
 core\ratingstars.lua
 core\playernotes.lua
+core\whisperpopup.lua
 core\relations.lua
 core\talents.lua
 core\settings.lua
@@ -164,6 +186,8 @@ core\raidlootrules.lua
 core\raidautorespond.lua
 core\raidapplygroups.lua
 core\playerratings.lua
+core\ratingsexport.lua
+core\dropdown.lua
 core\filterpanel_shared.lua
 core\filterpanel_miscellaneous.lua
 core\filterpanel_groupclasses.lua
@@ -173,6 +197,8 @@ core\raidmanager.lua
 core\raidmanager_config.lua
 core\raidmanager_grid.lua
 core\filterpanel.lua
+core\gamepadnav.lua
+core\gamepadui.lua
 core\window.lua
 core\blizzardtab.lua
 core\blizzardlisting.lua

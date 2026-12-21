@@ -235,7 +235,7 @@ end
 --- section. Nothing selected at first: the start for a filter nobody has
 --- touched.
 local function BuildClassDropdown(panel, section, kind, left, rowCentre)
-	local dropdown = CreateFrame("DropdownButton", nil, section.Content, "WowStyle1DropdownTemplate")
+	local dropdown = LFGF.CreateDropdown(section.Content, "WowStyle1DropdownTemplate")
 	dropdown:SetPoint("LEFT", section.Content, "TOPLEFT", left, rowCentre)
 	dropdown:SetWidth(section.Content:GetWidth() - left)
 	dropdown:SetTooltip(Tooltip(section, kind))

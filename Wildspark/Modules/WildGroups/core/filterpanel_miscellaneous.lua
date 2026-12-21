@@ -154,7 +154,7 @@ local function BuildPlaystyleRow(panel, section)
 	label:SetPoint("LEFT", section.Content, "TOPLEFT", x + Shared.ROW_LABEL_INSET_X,
 		rowTop - Shared.ROLE_ROW_HEIGHT / 2)
 
-	local dropdown = CreateFrame("DropdownButton", nil, section.Content, "WowStyle1DropdownTemplate")
+	local dropdown = LFGF.CreateDropdown(section.Content, "WowStyle1DropdownTemplate")
 	dropdown:SetWidth(LFGF.PLAYSTYLE_DROPDOWN_WIDTH)
 	dropdown:SetPoint("LEFT", label, "RIGHT", Shared.ROW_LABEL_TO_CONTROL_GAP, 0)
 
@@ -404,7 +404,7 @@ end
 local function BuildLanguagesRow(panel, section)
 	local _, rowTop = Shared.GridCell(1, 1, 0)
 
-	local dropdown = CreateFrame("DropdownButton", nil, section.Content, "WowStyle1DropdownTemplate")
+	local dropdown = LFGF.CreateDropdown(section.Content, "WowStyle1DropdownTemplate")
 	dropdown:SetWidth(LFGF.LANGUAGES_DROPDOWN_WIDTH)
 	dropdown:SetPoint("RIGHT", section.Content, "TOPRIGHT", 0, rowTop - Shared.ROLE_ROW_HEIGHT / 2)
 	-- The offered list may arrive after the panel is built: check again

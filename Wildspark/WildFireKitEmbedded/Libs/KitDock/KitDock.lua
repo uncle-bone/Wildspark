@@ -45,9 +45,14 @@ local addonName, ns = ...
 -- and goes back in when it closes. Like everything else here, boxes only
 -- move out of combat: in combat they stay as they were, and a kit in a box
 -- stays there.
+--
+-- From v29 (with Kit Core v40) a kit in a box opens and closes in combat
+-- too, where it sits in the box. The dock keeps where each kit's buttons
+-- go in the box's row (D.BoxSpots) for the kit's secure code, and catches
+-- the box up when one opens or closes in a fight (D.CombatBox).
 ---------------------------------------------------------------------------
 
-local VERSION = 28
+local VERSION = 30
 local D = _G.KitDock
 if D and (D.version or 0) >= VERSION then
     ns.Dock = D
@@ -81,6 +86,19 @@ do
         Loc["Drag: move around the minimap"] = "拖动：沿小地图移动"
         Loc["can't park %s (in combat, or it's an edges-only kit)"] = "无法停放 %s（战斗中，或它是只能停在边缘的套件）"
         Loc["/kitdock park <kit> or /kitdock unpark <kit>. Kits here: %s"] = "/kitdock park <套件> 或 /kitdock unpark <套件>。这里的套件：%s"
+    elseif locale == "zhTW" then
+        -- Traditional Chinese: made from the zhCN lines above by Warlock Kit's
+        -- tools/make_zhtw.py. Change those (or its word list), not these.
+        Loc["Move kits"] = "移動套件"
+        Loc["Drag to move your kits together. Drag to a screen edge to tuck them all into the kit box there. Drag a kit away from the pin to float it on its own; drop it near the pin to dock it again."] = "拖曳可一起移動你的套件。拖到螢幕邊緣可把它們全部收進那裡的套件框。把某個套件拖離停靠點可讓它單獨浮動；放到停靠點附近可重新停靠。"
+        Loc["Move the kit box"] = "移動套件框"
+        Loc["Drag along any edge of the screen. Drop it on another box to merge them; drag it away from the edge to put its kits back on the pin."] = "沿螢幕任意邊緣拖曳。放到另一個框上可合併；拖離邊緣可把其中的套件放回停靠點。"
+        Loc["Kits"] = "套件"
+        Loc["Settings"] = "設定"
+        Loc["Click: show or hide each kit, and open its settings"] = "點擊：顯示或隱藏各個套件，並開啟其設定"
+        Loc["Drag: move around the minimap"] = "拖曳：沿小地圖移動"
+        Loc["can't park %s (in combat, or it's an edges-only kit)"] = "無法停放 %s（戰鬥中，或它是只能停在邊緣的套件）"
+        Loc["/kitdock park <kit> or /kitdock unpark <kit>. Kits here: %s"] = "/kitdock park <套件> 或 /kitdock unpark <套件>。這裡的套件：%s"
     end
 end
 D.kits = D.kits or {}
@@ -331,7 +349,10 @@ local function Pin()
         self:StartMoving()
         D.PinDragStart()
     end)
+    -- (not in combat: the pin is secure, and a fight starting has already let
+    -- go of it, see D.FinishDrags)
     p:SetScript("OnDragStop", function(self)
+        if InCombatLockdown() or not D.pinDrag then return end
         self:StopMovingOrSizing()
         if not D.PinDragStop() then
             SavePin()
@@ -1496,9 +1517,10 @@ local function LayoutBoxKits(f, keys, before)
     end
     if anyOpen then f.off, f.out, f.linger = PARK_SHOW, true, 0 end -- (out while a kit is open from it)
     -- The open kit has a still gold glow round it in the box (the glow art,
-    -- not animated).
+    -- not animated). Made with the box's first layout, so it's there for a
+    -- kit opened from the box in combat too (D.CombatBox).
     local hl = f.openHL
-    if anyOpen and not hl then
+    if not hl then
         hl = f:CreateTexture(nil, "ARTWORK")
         hl:SetTexture(D.media .. "glow_ring")
         hl:SetBlendMode("ADD")
@@ -1643,6 +1665,14 @@ local function RelayNotices(fr)
         fr.quiet = true
         return
     end
+    -- What goes where in this row, kept for each kit (see D.BoxSpots): every
+    -- kit in the box starts with none, and Put fills them in.
+    if not InCombatLockdown() then
+        for _, k in ipairs(BoxKeys(b)) do
+            local api = D.kits[k]
+            if api then api.boxSpots = {} end
+        end
+    end
     local decor = DecorFrame(fr)
     if decor.boxFade == "out" then
         decor.boxFade = nil
@@ -1703,6 +1733,7 @@ local function RelayNotices(fr)
         f:ClearAllPoints()
         f:SetPoint("CENTER", g.api.kit, "CENTER", px, py)
         f.placedX, f.placedY = px, py
+        if g.api.boxSpots then g.api.boxSpots[f] = { px, py } end
     end
     local a = -total / 2
     for gi, g in ipairs(groups) do
@@ -1744,6 +1775,28 @@ local function RelayNotices(fr)
     HideDecor(fr, "glyphs", #groups + 1)
 end
 
+-- For the kits (Kit Core v40, opening a boxed kit in combat): where each of
+-- a boxed kit's frames goes in its box's row ({ [frame] = { x, y } },
+-- offsets from the kit button's middle, in the frame's own scale), as the
+-- row was last laid out with none of the box's kits open. nil when the kit
+-- isn't in a box or no row has been laid out for it yet.
+function D.BoxSpots(key)
+    local api = D.kits[key]
+    if not (api and IsParked(key) and Parkable(key)) then return nil end
+    return api.boxSpots
+end
+
+-- The other kits in the same box (loaded and showing), in its order.
+function D.BoxMates(key)
+    local b = BoxOf(key)
+    local list = {}
+    if not b then return list end
+    for _, k in ipairs(BoxKeys(b)) do
+        if k ~= key then list[#list + 1] = k end
+    end
+    return list
+end
+
 -- For the kits: what a boxed kit shows now, in order.
 function D.BoxNotices(key, list)
     D.notices[key] = list
@@ -1751,6 +1804,65 @@ function D.BoxNotices(key, list)
     if not b then return end
     for _, fr in ipairs(D.boxFrames) do
         if fr.box == b and fr:IsShown() then return RelayNotices(fr) end
+    end
+end
+
+-- A kit in a box opened or closed in combat (Kit Core's secure code has
+-- already put the other kits' buttons away, or back): the rest of the box
+-- catches up as far as it can in a fight. The other kits go quiet while it's
+-- open; the box's kit icons and rules, and the other kits' own frames in the
+-- row (timers and such, not secure), hide while it's open and come back as
+-- it closes; the open kit gets its glow in the box. Nothing moves: the box
+-- stays as it was, and the first layout after combat tidies up.
+function D.CombatBox(key)
+    local api = D.kits[key]
+    local b = BoxOf(key)
+    if not (api and b) then return end
+    local open = api.IsOpen() and true or false
+    SetQuiet(api, false)
+    for _, k in ipairs(BoxKeys(b)) do
+        local o = D.kits[k]
+        if k ~= key and o then
+            SetQuiet(o, open)
+            for f in pairs(o.boxSpots or {}) do
+                if not (f.IsProtected and f:IsProtected()) then
+                    if open and f:IsShown() then
+                        f.kdCombatHid = true
+                        f:Hide()
+                    elseif not open and f.kdCombatHid then
+                        f.kdCombatHid = nil
+                        f:Show()
+                    end
+                end
+            end
+        end
+    end
+    for _, fr in ipairs(D.boxFrames) do
+        if fr.box == b and not fr.ghost then
+            fr.quiet = open or nil
+            local decor = fr.decor
+            if decor then
+                decor.boxFade = nil
+                if decor.fadeAG then -- (a fade under way: it would hide or show it after)
+                    decor.fadeDone = nil
+                    decor.fadeAG:Stop()
+                end
+                decor:SetAlpha(1)
+                decor:SetShown(not open)
+            end
+            local hl = fr.openHL -- (made by the box's first layout, see LayoutBoxKits)
+            if hl then
+                local at = api.boxAt
+                if open and at then
+                    hl:SetSize(PARK_SIZE * 1.6, PARK_SIZE * 1.6)
+                    hl:ClearAllPoints()
+                    hl:SetPoint("CENTER", fr, "CENTER", at[1], at[2])
+                    hl:Show()
+                else
+                    hl:Hide()
+                end
+            end
+        end
     end
 end
 
@@ -3275,10 +3387,30 @@ local function PinHidesInCombat()
     return true
 end
 
+-- (v30) Let go of whatever is being dragged: a kit, the pin or a box. Kit
+-- buttons and the pin are secure, so in combat an addon can't stop them
+-- moving: one still held as a fight starts would stay stuck to the mouse,
+-- under every click, until a reload.
+function D.FinishDrags()
+    if InCombatLockdown() then return end
+    local function Safe(f, ...)
+        local ok, err = pcall(f, ...)
+        local h = not ok and geterrorhandler and geterrorhandler()
+        if h then h(err) end
+    end
+    if D.dragging then Safe(D.DragStop, D.dragging.key) end
+    local pinStop = D.pinDrag and D.pin and D.pin:GetScript("OnDragStop")
+    if pinStop then Safe(pinStop, D.pin) end
+    for _, f in ipairs(D.boxFrames) do
+        if f.dragging then Safe(BoxDrop, f) end
+    end
+end
+
 local watcher = CreateFrame("Frame")
 watcher:RegisterEvent("PLAYER_REGEN_DISABLED")
 watcher:RegisterEvent("PLAYER_REGEN_ENABLED")
 watcher:SetScript("OnEvent", function(_, event)
+    D.FinishDrags() -- (as a fight starts, the last moment it's allowed; and as it ends)
     if event == "PLAYER_REGEN_DISABLED" then
         for kit in pairs(tweens) do StopTween(kit) end
         if D.pin and PinHidesInCombat() then

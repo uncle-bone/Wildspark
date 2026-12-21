@@ -118,12 +118,33 @@ local addonName, ns = ...
 -- the rest.)
 ---------------------------------------------------------------------------
 
-local VERSION = 41
+-- From v42 a row of a settings table (S.Table) can have a dropdown in the
+-- part that opens under it (more = { { kind = "dropdown", ... } }), as on a
+-- page, not only tick boxes and chips.
+
+-- From v44, when a kit's own settings window fails to build, the kit says so
+-- in chat with the error itself ("Settings window failed to load (...)"),
+-- from wherever the window was opened. Before, the error only went to the
+-- game's error frame (unseen with script errors off) and the chat line
+-- wrongly said the kit had no settings panel on this build.
+
+-- From v45 a kit can put a page of its own in its settings window, with a list
+-- of its own over the sections (cfg.optionsOwn): Consumables Manager's sets.
+-- See "A kit's own page" by Kit:BuildOptions.
+--
+-- Also from v45 a kit can do without its kit button (cfg.noButton): just the
+-- minimap icon, with the buttons it names on bars of their own
+-- (cfg.ownBars). See "Without the kit button".
+--
+-- Also from v45 buttons on a bar stay out while another kit is open from the same
+-- tuck box or pin. (Before, they went away with the kit's pinned slots.)
+
+local VERSION = 45
 -- Builds of the same VERSION (test builds while a version is in a pull
 -- request): the higher one wins too, so two kits carrying different builds
 -- of one version don't leave the older running for every kit. Raise it with
 -- each change while VERSION stays put; back to 0 with a new VERSION.
-local BUILD = 0
+local BUILD = 4
 local C = _G.KitCore
 if C and ((C.version or 0) > VERSION or ((C.version or 0) == VERSION and (C.build or 0) >= BUILD)) then
     ns.Core = C
@@ -349,6 +370,7 @@ do
         Loc["The kit's settings are in its own window. Also from the minimap button, the kit's right-click menu or %s."] = "套件的设置在它自己的窗口中。也可从小地图按钮、套件的右键菜单或 %s 打开。"
         Loc["its slash command"] = "它的斜杠命令"
         Loc["Settings panel failed to load (%s). %s help lists the slash commands."] = "设置面板加载失败（%s）。%s help 可列出斜杠命令。"
+        Loc["Settings window failed to load (%s). %s help lists the slash commands."] = "设置窗口加载失败（%s）。%s help 可列出斜杠命令。"
         Loc["%s - settings"] = "%s - 设置"
         Loc["%s minimap - show or hide the minimap button"] = "%s minimap - 显示或隐藏小地图按钮"
         Loc["%s face up | down | left | right - which way the layout points"] = "%s face up | down | left | right - 布局朝向"
@@ -572,6 +594,7 @@ do
         Loc["The kit's settings are in its own window. Also from the minimap button, the kit's right-click menu or %s."] = "套件的設定在它自己的視窗中。也可從小地圖按鈕、套件的右鍵選單或 %s 開啟。"
         Loc["its slash command"] = "它的斜線指令"
         Loc["Settings panel failed to load (%s). %s help lists the slash commands."] = "設定面板載入失敗（%s）。%s help 可列出斜線指令。"
+        Loc["Settings window failed to load (%s). %s help lists the slash commands."] = "設定視窗載入失敗（%s）。%s help 可列出斜線指令。"
         Loc["%s - settings"] = "%s - 設定"
         Loc["%s minimap - show or hide the minimap button"] = "%s minimap - 顯示或隱藏小地圖按鈕"
         Loc["%s face up | down | left | right - which way the layout points"] = "%s face up | down | left | right - 佈局朝向"
@@ -839,6 +862,9 @@ C.BASE_CHAR = {
     -- Bars (v23): { { x, y, dir = "row" | "col", keys = { slotKey, ... } }, ... }
     -- x, y: the bar's middle from the screen's centre, in UIParent units.
     bars = {},
+    -- (v43) The kit was open when you logged out or reloaded: it opens again
+    -- once you're in the world (after the fight, if you come in fighting).
+    open = false,
 }
 
 ---------------------------------------------------------------------------
@@ -934,6 +960,22 @@ C.BASE_CHAR = {
 --                 the left, in the kits' panel look) instead of the game's
 --                 options page; from v17 the game's page only has a button
 --                 that opens the window
+--   optionsOwn    (v45) a page of the kit's own in that window: see "A kit's
+--                 own page" by Kit:BuildOptions
+--   noButton      (v45) fn(kit) -> true while the kit has no kit button, just
+--                 its minimap icon: it never opens, isn't in the dock, and
+--                 only the slots on ownBars show (and reminders in the panel)
+--   ownBars       (v45) { { key, label, sub, x, y, pop, on }, ... } the bars it
+--                 shows then, each moved as one piece: sub, the slot keys
+--                 on it; x, y its starting place (UIParent units from the
+--                 screen's middle); pop true: a slot shows only while its Pop
+--                 says so, and one ticked for the reminder panel goes there
+--                 instead; on(kit) false: the bar's off
+--   MinimapCount(kit) -> n: a number on the minimap icon while
+--                 there's no kit button (nil or 0: none)
+--   minimapPlain  (v45) round art with no rim of its own for the minimap icon,
+--                 drawn inside the usual gold ring (instead of minimapArt)
+--   MinimapTooltip(kit, tooltip)   lines for its tooltip then, under the name
 --   slash         { "/wk", "/warlockkit" }
 --   bindingHeader "WARLOCKKIT" (as in Bindings.xml)
 --   KitArt(kit), KitTooltip(kit), BeforeRefresh(kit), Tick(kit)
@@ -1687,6 +1729,60 @@ local GRIP_CLICK = [[
     end
 ]]
 
+-- The kit button let go (or combat starting with it still held, see
+-- C.FinishDrags): it stays where it is, and that's saved. Out of combat only.
+function Kit:EndKitDrag()
+    if InCombatLockdown() then return end
+    local b, D = self.kit, self.Dock
+    if D and D.dragging and D.dragging.key == self.key then
+        D.DragStop(self.key)
+        return
+    end
+    -- The game reports the end of a drag even when it never started one
+    -- here (locked, or in combat): nothing moved, so nothing to save.
+    if not b.moving then return end
+    b.moving = nil
+    b:StopMovingOrSizing()
+    self:SavePosition()
+    self:KeepOnScreen()
+end
+
+-- A drawer's choice let go (see DropChoice). Out of combat only.
+function Kit:EndChoiceDrag(fly, btn)
+    if InCombatLockdown() or not btn.dragging then return end
+    btn.dragging = nil
+    btn:SetScript("OnUpdate", nil)
+    btn:StopMovingOrSizing()
+    Try(btn.SetUserPlaced, btn, false) -- (the game mustn't remember where it was dropped)
+    btn:SetFrameLevel(fly.panel:GetFrameLevel() + 2)
+    self:DropChoice(fly, btn)
+end
+
+-- (v44) Let go of everything being dragged, for every kit. The buttons are
+-- secure: in combat an addon can't call StopMovingOrSizing on them, so one
+-- still held as a fight starts would stay stuck to the mouse, under every
+-- click, until a reload. Called as combat starts (the last moment it's
+-- allowed), before anything else a kit does then, and again as it ends.
+function C.FinishDrags()
+    if InCombatLockdown() then return end
+    local function Safe(f, ...)
+        local ok, err = pcall(f, ...)
+        local h = not ok and geterrorhandler and geterrorhandler()
+        if h then h(err) end
+    end
+    for _, kit in ipairs(C.kits or {}) do
+        if kit.built and kit.kit then
+            -- (a kit built by an older copy has neither)
+            if kit.EndKitDrag then Safe(kit.EndKitDrag, kit) end
+            for _, fly in pairs(kit.EndChoiceDrag and kit.flyouts or {}) do
+                for _, b in pairs(fly.buttons or {}) do
+                    if b.dragging then Safe(kit.EndChoiceDrag, kit, fly, b) end
+                end
+            end
+        end
+    end
+end
+
 function Kit:BuildKit()
     local cfg, P = self.cfg, self.prefix
     local holder = CreateFrame("Frame", P .. "Holder", UIParent, "SecureHandlerStateTemplate")
@@ -1787,20 +1883,7 @@ function Kit:BuildKit()
             b:StartMoving()
         end
     end)
-    kit:SetScript("OnDragStop", function(b)
-        if InCombatLockdown() then return end
-        if self.Dock and self.Dock.dragging then
-            self.Dock.DragStop(self.key)
-            return
-        end
-        -- The game reports the end of a drag even when it never started one
-        -- here (locked, or in combat): nothing moved, so nothing to save.
-        if not b.moving then return end
-        b.moving = nil
-        b:StopMovingOrSizing()
-        self:SavePosition()
-        self:KeepOnScreen()
-    end)
+    kit:SetScript("OnDragStop", function() self:EndKitDrag() end)
     kit:SetScript("OnClick", function(_, button)
         if button == "RightButton" and IsShiftKeyDown() then
             self:OpenSettings()
@@ -1912,22 +1995,27 @@ function Kit:PlacementMenu(root)
     sub:CreateRadio(Loc["Free"], function() return where() == "free" end, function() Go("free") end)
 end
 
-function Kit:OpenMenu()
+-- (owner: what it opens from, the kit button if not given)
+function Kit:OpenMenu(owner)
     GameTooltip:Hide()
     if not (MenuUtil and MenuUtil.CreateContextMenu) then
-        self:SetLocked(not self.db.locked)
+        if self:NoButton() then self:OpenSettings() else self:SetLocked(not self.db.locked) end
         return
     end
-    MenuUtil.CreateContextMenu(self.kit, function(_, root)
+    MenuUtil.CreateContextMenu(owner or self.kit, function(_, root)
         root:CreateTitle(self.name)
-        self:PlacementMenu(root)
-        root:CreateCheckbox(Loc["Pin in place"],
-            function() return self.db.locked and true or false end,
-            function() self:SetLocked(not self.db.locked) end)
+        local bare = self:NoButton() -- (v45: no kit button to place or pin)
+        if not bare then
+            self:PlacementMenu(root)
+            root:CreateCheckbox(Loc["Pin in place"],
+                function() return self.db.locked and true or false end,
+                function() self:SetLocked(not self.db.locked) end)
+        end
         if self.cfg.bars then
             root:CreateButton(self.editing and Loc["Done editing layout"] or Loc["Edit layout"], function() self:ToggleEdit() end)
         end
         if self.cfg.Menu then self.cfg.Menu(self, root) end
+        if bare and #self:OwnBars() > 0 then root:CreateButton(Loc["Move the bars"], function() self:MoveOwnBars() end) end
         root:CreateDivider()
         root:CreateButton(Loc["Settings"], function() self:OpenSettings() end)
         if self.cfg.MenuAfterSettings then self.cfg.MenuAfterSettings(self, root) end
@@ -2116,7 +2204,9 @@ function Kit:SlotTooltip(btn)
     if slot.flyout == "right" then hints[#hints + 1] = slot.flyoutHint or Loc["Right-click: choose"] end
     if #hints > 0 or not slot.noPin then GameTooltip:AddLine(" ") end
     for _, h in ipairs(hints) do GameTooltip:AddLine(h, 0.3, 1, 0.4) end
-    if btn.kcBar then
+    if btn.kcOwn then
+        -- (v45: the kit's own bar, nothing to pin)
+    elseif btn.kcBar then
         GameTooltip:AddLine(Loc["On a bar: always shown"], 1, 0.82, 0)
     elseif not slot.noPin then
         GameTooltip:AddLine(self.cdb.pinned[slot.key] and Loc["Shift-right-click: stop always showing"]
@@ -2467,15 +2557,7 @@ function Kit:FlyButton(fly, i)
             btn:StartMoving()
             btn:SetScript("OnUpdate", function(f, dt) self:DragTick(fly, f, dt) end)
         end)
-        b:SetScript("OnDragStop", function(btn)
-            if not btn.dragging then return end
-            btn.dragging = nil
-            btn:SetScript("OnUpdate", nil)
-            btn:StopMovingOrSizing()
-            Try(btn.SetUserPlaced, btn, false) -- (the game mustn't remember where it was dropped)
-            btn:SetFrameLevel(fly.panel:GetFrameLevel() + 2)
-            self:DropChoice(fly, btn)
-        end)
+        b:SetScript("OnDragStop", function(btn) self:EndChoiceDrag(fly, btn) end)
     end
     fly.buttons[i] = b
     return b
@@ -3027,6 +3109,7 @@ function Kit:PaintAll()
     end
     self:SetKitArt()
     self:PaintLine()
+    self:PaintMinimapCount()
     self:ApplyFade()
 end
 
@@ -3616,11 +3699,19 @@ function Kit:SlotVisible(slot, btn)
     local pop = slot.Pop and (not btn.hidden or still) and (slot.noMute or not self:Muted()) and slot.Pop(self, btn) or false
     local available = self.db.shown ~= false and (not btn.hidden or still)
     local pinned = self.cdb.pinned[slot.key] and true or false
-    local bar = btn.kcBar and true or false -- (on a bar: always out, there)
+    -- (on a bar: always out, there, even while another kit is open from the
+    -- same box or pin: it's away from the kit, so it's in nobody's way)
+    local bar = btn.kcBar and true or false
+    if self:NoButton() then
+        -- (v45) No kit button: only what's on the kit's own bars, and reminders in the panel.
+        local own = btn.kcOwn
+        local panel = available and pop and not bar and self:PanelAssigned(slot) and true or false
+        return available and not btn.hidden and own and (pop or not own.pop) and true or false, available, pop, panel
+    end
     local out = (pinned or pop or bar) and true or false
     -- (pinned: it stays by the kit, reminder or not; on a bar: it stays on the bar)
     local panel = available and pop and (self.cfg.panelPinned or not pinned) and not bar and self:PanelAssigned(slot) or false
-    local visible = available and not btn.hidden and (self.open or (out and (pinned or not panel) and not self.tucked and not self.quiet)) and true or false
+    local visible = available and not btn.hidden and (self.open or bar or (out and (pinned or not panel) and not self.tucked and not self.quiet)) and true or false
     return visible, available, pop, panel and true or false
 end
 
@@ -3632,7 +3723,7 @@ end
 -- open (see "In a tuck box, in combat"). Open on the pin (taking it, the
 -- others tucked): no, closing would leave the others tucked.
 function Kit:CanSecureToggle()
-    if self.noSecureToggle then return false end
+    if self.noSecureToggle or self:NoButton() then return false end
     local D = self.Dock
     -- In a Kit Dock box: it opens where it sits (from v36), with a Kit Dock
     -- that keeps each kit's spots in the box's row (v29, D.BoxSpots).
@@ -4092,7 +4183,8 @@ function Kit:Refresh(animate)
             end
         elseif btn:IsShown() and not btn.closing then
             if btn.fly and btn.fly:IsShown() then btn.fly:Hide() end
-            if btn.hidden or btn.kcBar or Fighting() then btn:Hide() else PlayClose(self, btn, i, total) end -- (see Fighting)
+            -- (v45: without the kit button there's nothing to slide into)
+            if btn.hidden or btn.kcBar or Fighting() or self:NoButton() then btn:Hide() else PlayClose(self, btn, i, total) end -- (see Fighting)
         end
         btn.wouldShow = available and not btn.hidden and not btn.kcBar and (cdb.pinned[slot.key] or (pop and not panel)) and true or false
     end
@@ -4138,6 +4230,7 @@ end
 
 function Kit:SetOpen(want)
     if InCombatLockdown() then return end
+    if self:NoButton() then want = false end -- (v45: nothing to open)
     self.open = want and true or false
     self:CloseFlyouts()
     self:ArmOpenFade()
@@ -4157,6 +4250,7 @@ function Kit:SetOpen(want)
 end
 
 function Kit:Toggle()
+    if self:NoButton() then self:OpenSettings() return end -- (v45: nothing to open)
     -- (a key binding or the minimap button: only a click on the kit button
     -- itself can run the secure snippet that opens it in combat)
     if InCombatLockdown() then
@@ -4165,6 +4259,34 @@ function Kit:Toggle()
         return
     end
     self:SetOpen(not self.open)
+end
+
+-- (v43) Whether the kit is open as far as you're concerned, for saving at
+-- logout: what editing the layout or Quick Keybind Mode opened doesn't count,
+-- only how the kit was before (and goes back to after).
+function Kit:OpenForGood()
+    if self.qkbOpen then return self.qkbWasOpen and true or false end
+    if self.qkbReopen then return true end -- (out of the mode, about to open again)
+    if (self.editing or self.editLeavePending) and self.editWasOpen ~= nil then
+        return self.editWasOpen and true or false
+    end
+    return self.open and true or false
+end
+
+-- (v43) The kit was open at logout: open it again, a moment after coming into
+-- the world so the dock and the slots have settled. Out of combat only (the
+-- kit can't be opened by code in a fight): in one, it waits for the fight to
+-- end, unless you open or close the kit yourself first.
+function Kit:ReopenSoon()
+    if not self.reopenDue or self.reopenQueued or not (C_Timer and C_Timer.After) then return end
+    self.reopenQueued = true
+    C_Timer.After(0.5, function()
+        self.reopenQueued = nil
+        if not self.reopenDue or InCombatLockdown() then return end
+        self.reopenDue = nil
+        if self.open or self.editing or self.qkbOpen or not self:ButtonShown() then return end
+        self:SetOpen(true)
+    end)
 end
 
 -- The kit button was clicked in combat. Its secure snippet (KIT_PRE) has
@@ -4184,6 +4306,7 @@ function Kit:CombatToggled(mate)
         return
     end
     self.open = now
+    self.reopenDue = nil -- (you opened or closed it yourself: that stands)
     self:ArmOpenFade()
     self.combatToggled = true
     for btn, p in pairs(s.pos) do btn.placedX, btn.placedY = p[1], p[2] end
@@ -4358,7 +4481,7 @@ function Kit:Tuck(on)
     self.tucked = on
     if InCombatLockdown() then return end
     local kit = self.kit
-    local want = not on and self.db.shown ~= false
+    local want = not on and self:ButtonShown()
     if self.Dock and self.Dock.Fade and kit:IsShown() ~= want and not Fighting() then
         if want then
             kit:Show()
@@ -4390,7 +4513,7 @@ function Kit:SetShownKit(show)
     if InCombatLockdown() then self:Print(Loc["That can only change out of combat."]) return end
     self.db.shown = show and true or false
     if not show and self.open then self:SetOpen(false) end
-    self.kit:SetShown(show and not self.tucked)
+    self.kit:SetShown(self:ButtonShown() and not self.tucked)
     self:Refresh(false)
     if self.Dock then self.Dock.Layout() end
     self:SettingsChanged()
@@ -4549,7 +4672,7 @@ function Kit:RegisterDock()
         SaveFree = function() self:SavePosition() end,
         BaseScale = function() return self.db.scale * (self.db.kitSize or 1) end,
         Reach = function() return self:Reach() end,
-        IsHidden = function() return self.db.shown == false end,
+        IsHidden = function() return not self:ButtonShown() end,
         SetHidden = function(hide) self:SetShownKit(not hide) end,
         OpenSettings = function() self:OpenSettings() end,
         ApplyMinimap = function() self:ApplyMinimap() end,
@@ -4626,6 +4749,24 @@ function U.StyleMinimapArt(name, art, glow)
     end
 end
 
+-- (v45) The other look, for a kit with cfg.minimapPlain: art with no rim of
+-- its own, inside the gold ring every minimap icon has. LibDBIcon's border and
+-- backing stay; the art, round already, fills the ring.
+function U.PlainMinimapArt(name)
+    local _, dbi = MinimapLibs()
+    local b = dbi and dbi:GetMinimapButton(name)
+    if not (b and b.icon) then return end
+    local size = 20
+    b.icon:SetSize(size, size)
+    b.icon:ClearAllPoints()
+    -- (the ring's middle, where LibDBIcon centres its own icon on each client)
+    if WOW_PROJECT_ID and WOW_PROJECT_ID == WOW_PROJECT_MAINLINE then
+        b.icon:SetPoint("CENTER")
+    else
+        b.icon:SetPoint("CENTER", b, "TOPLEFT", 15.5, -14.5)
+    end
+end
+
 -- (Kept for kits that call it: LibDBIcon does the placing now.)
 function Kit:PlaceMinimap()
     local _, dbi = MinimapLibs()
@@ -4636,7 +4777,8 @@ function Kit:ApplyMinimap()
     local _, dbi = MinimapLibs()
     if not (dbi and self.minimap) then return end
     local shared = self.Dock and self.Dock.SharedMinimap and self.Dock.SharedMinimap()
-    local show = self.db.minimapButton and not shared and true or false
+    -- (v45: without its kit button the kit has its own icon, shared or not)
+    local show = self.db.minimapButton and (not shared or self:NoButton()) and true or false
     self.db.minimapIcon.hide = not show -- (button bags read this too)
     if show then dbi:Show(self.prefix) else dbi:Hide(self.prefix) end
 end
@@ -4650,23 +4792,34 @@ function Kit:SetupMinimap()
         db.minimapIcon = { minimapPos = (db.minimapAngle or 200) % 360 } -- the spot from before v19
     end
     local art = self.cfg.minimapArt and Val(self.cfg.minimapArt, self)
+    local plain = self.cfg.minimapPlain and Val(self.cfg.minimapPlain, self)
     local obj = ldb:GetDataObjectByName(name) or ldb:NewDataObject(name, {
         type = "launcher",
         label = self.name,
-        icon = art or Val(self.cfg.minimapIcon, self) or 134400,
+        icon = plain or art or Val(self.cfg.minimapIcon, self) or 134400,
     })
-    obj.OnClick = function(_, mouse)
-        if mouse == "RightButton" then self:Toggle() else self:OpenSettings() end
+    obj.OnClick = function(b, mouse)
+        if mouse == "RightButton" then
+            if self:NoButton() then self:OpenMenu(b) else self:Toggle() end
+        else self:OpenSettings() end
     end
     obj.OnTooltipShow = function(tt)
         tt:AddLine(self.name)
+        if self:NoButton() then
+            if self.cfg.MinimapTooltip then self.cfg.MinimapTooltip(self, tt) end
+            tt:AddLine(Loc["Left-click: settings"], 1, 1, 1)
+            tt:AddLine(Loc["Right-click: menu"], 1, 1, 1)
+            tt:AddLine(Loc["Drag: move around the minimap"], 1, 1, 1)
+            return
+        end
         tt:AddLine(Loc["Left-click: settings"], 1, 1, 1)
         tt:AddLine(Loc["Right-click: open / close the kit"], 1, 1, 1)
         tt:AddLine(Loc["Drag: move around the minimap"], 1, 1, 1)
     end
     if not dbi:IsRegistered(name) then dbi:Register(name, obj, db.minimapIcon) end
     self.minimap = dbi:GetMinimapButton(name)
-    if art then U.StyleMinimapArt(name, art, self.media .. "glow_ring") end
+    if plain then U.PlainMinimapArt(name)
+    elseif art then U.StyleMinimapArt(name, art, self.media .. "glow_ring") end
     self:ApplyMinimap()
 end
 
@@ -4678,7 +4831,12 @@ end
 function Kit:OpenSettings()
     -- The kit's own window, for kits that have it; the game's options page
     -- otherwise (or if the window can't be made).
-    if self.cfg.optionsWindow and self:OpenOptions() then return end
+    if self.cfg.optionsWindow then
+        -- (v44) A kit with its own window has no other panel: if the window
+        -- can't be made, OpenOptions has already said why in chat.
+        if not self:OpenOptions() and self.openSettings then self.openSettings() end
+        return
+    end
     if self.openSettings then
         self.openSettings()
     else
@@ -4710,20 +4868,28 @@ function Kit:SettingsList(S)
         for _, key in ipairs(cfg.menuOrder) do listed[#listed + 1] = self.slotByKey[key] end
     end
 
+    -- (v45) Settings about the kit button, for a kit that can do without one:
+    -- only while it has it. orb: nil for every other kit.
+    local orb = cfg.noButton and function() return not self:NoButton() end or nil
+    local function Orb() if orb and S.Only then S.Only(orb) end end
+
     S.Group(Loc["Kit"])
     S.Header(Loc["General"])
     if S.Grid then S.Grid(2) end
     S.Checkbox(db, "shown", (Loc["Show %s"]):format(self.name),
         Loc["Turn off to hide the whole kit (its button and every slot) without uninstalling it."],
         true, function() self:SetShownKit(db.shown) end)
+    Orb()
     S.Checkbox(db, "locked", Loc["Lock it in place"], Loc["Stop the kit from being dragged. Also in the kit's right-click menu."], false)
     if self.Dock then
+        Orb()
         S.Checkbox(db, "edgeTuck", Loc["Tuck at screen edge"],
             Loc["On a screen edge on its own, the kit slides half off the screen until you mouse over it. Turn off to keep it fully on the screen. In a tuck box it still tucks with the box."],
             true, refresh)
     end
     S.Checkbox(db, "minimapButton", Loc["Minimap button"],
-        Loc["Left-click for these settings, right-click to open the kit, drag to move it."], true,
+        cfg.noButton and Loc["Left-click for these settings, drag to move it. Right-click opens the kit, or its menu while it's only the minimap icon."]
+            or Loc["Left-click for these settings, right-click to open the kit, drag to move it."], true,
         function() self:ApplyMinimap() end)
     S.Checkbox(db, "chatNotices", Loc["Chat messages"],
         Loc["Notices in chat when something changes (pinned in place, always shown, snoozed and the like). Slash commands still answer in chat."], true)
@@ -4733,7 +4899,7 @@ function Kit:SettingsList(S)
         S.Subheader(Loc["Reminders"])
         self:MuteSetting(S)
     end
-    S.Subheader(Loc["Closing"])
+    S.Subheader(Loc["Closing"], orb)
     S.Checkbox(db, "autoClose", Loc["Close the kit by itself"],
         Loc["The kit closes on its own a while after you open it. The time starts again whenever the mouse is on the kit or a drawer is open, so it won't close while you're using it. In combat it closes as the fight ends."],
         false, function() self:ArmOpenFade() end)
@@ -4745,12 +4911,13 @@ function Kit:SettingsList(S)
         S.Checkbox(db, "hideInCombat", Loc["Hide the kit in combat"], Loc["Hide the kit while you're in combat."], false,
             function() self:ApplyCombatHide() end)
     end
+    Orb()
     S.Slider(db, "flyoutHide", Loc["Drawers close after"],
         Loc["In combat a drawer can't close when you click elsewhere, so it closes by itself this long after the mouse leaves it and its slot."],
         0.5, 0.2, 2, 0.1, function(v) return ("%.1fs"):format(v) end)
     if cfg.CombatSettings then cfg.CombatSettings(self, S) end
 
-    S.Subheader(Loc["Fading"])
+    S.Subheader(Loc["Fading"], orb)
     local rearm = function() self:ArmOpenFade() self:ApplyFade() end
     local function Fading() return (db.fadeIdle or db.fadeOpen) and true or false end
     if window then
@@ -4795,13 +4962,16 @@ function Kit:SettingsList(S)
     S.Subheader(Loc["Size"])
     S.Slider(db, "scale", Loc["Whole kit"], Loc["The whole kit: the center icon, the buttons round it and the space between them."], 1, 0.6, 1.6, 0.05, pct,
         function() self:ApplyPosition() end)
+    Orb()
     S.Slider(db, "kitSize", Loc["Center icon"], Loc["Just the icon in the middle: the buttons round it stay where they are."],
         1, 0.5, 1, 0.05, pct, function() self:ApplyPosition() end)
     S.Slider(db, "buttonSize", Loc["Buttons"], Loc["Just the buttons round the center icon: each gets smaller in its place, so they spread out a little."],
         1, 0.6, 1, 0.05, pct, function() self:ApplyPosition() end)
+    Orb()
     S.Slider(db, "spread", Loc["Spread"], Loc["How far the buttons sit from the center icon: lower brings them in close, higher spreads them out."],
         1, 0.8, 1.5, 0.05, pct, function() self:Refresh(false) self:ApplyPosition() end)
     S.Subheader(Loc["Layout"])
+    Orb()
     S.Dropdown(db, "facing", Loc["Buttons open toward"],
         Loc["Which way the slots lay out round the kit while it's floating. On a screen edge they always face the middle of the screen."],
         "up", {
@@ -4831,6 +5001,7 @@ function Kit:SettingsList(S)
         if S.Grid then S.Grid(2) end
         for _, slot in ipairs(listed) do
             if not slot.noPin then
+                Orb()
                 S.Checkbox(cdb.pinned, slot.key, slot.label,
                     Loc["Keep it out when the kit is closed (this character only). You can also shift-right-click the slot."],
                     false, refresh, "pin_" .. slot.key)
@@ -4838,6 +5009,11 @@ function Kit:SettingsList(S)
         end
         if S.Grid then S.Grid(1) end
         if cfg.PinSettings then cfg.PinSettings(self, S) end
+        if orb and S.Only and S.Note then
+            S.Only(function() return not orb() end)
+            S.Note(Loc["These are for the kit button. With only the minimap icon there's nothing to pin."])
+        end
+        Orb()
         S.Button(Loc["Slot choices"], Loc["Reset"], Loc["Put every slot back to its starting choice, and every list back in its starting order."], function()
             self:ResetSlotChoices()
         end)
@@ -5064,7 +5240,9 @@ end
 -- that opens it (v17).
 ---------------------------------------------------------------------------
 
-local OPT = { w = 680, h = 620, nav = 172, head = 40, pad = 14, gap = 14 }
+-- (h: at least this tall; the window grows to maxH so its list fits, and the
+-- list scrolls past that. foot: the room under the list for its last rows.)
+local OPT = { w = 680, h = 620, maxH = 720, foot = 68, nav = 172, head = 40, pad = 14, gap = 14 }
 local GOLD = { 0.78, 0.64, 0.3 }
 local WHITE8 = "Interface\\Buttons\\WHITE8X8"
 
@@ -5716,6 +5894,12 @@ function C.Place.Begin(key, frame, move)
     local d = { key = key, frame = frame, move = move, offX = x0 - mx, offY = y0 - my, downAt = { mx, my } }
     placeDrag = d
     frame:SetScript("OnUpdate", function()
+        -- (v44) A fight starting, or a release that never reached the piece
+        -- (it was hidden under the mouse): stop following the mouse.
+        if InCombatLockdown() or (IsMouseButtonDown and not IsMouseButtonDown("LeftButton")) then
+            if placeDrag == d then C.Place.Stop() else frame:SetScript("OnUpdate", nil) end
+            return
+        end
         local x, y = Cursor()
         if not d.moved and math.abs(x - d.downAt[1]) + math.abs(y - d.downAt[2]) < 3 then return end
         d.moved = true
@@ -6116,13 +6300,20 @@ end
 -- (out of combat, at the start of every refresh). One that has just left a
 -- bar forgets where it was put, so the kit's layout anchors it again.
 function Kit:MarkBars()
-    if not self.cfg.bars then return end
+    if not (self.cfg.bars or self.cfg.ownBars) then return end
     local on = {}
+    local own = {}
+    for _, bar in ipairs(self:OwnBars()) do
+        for _, key in ipairs(bar.sub) do
+            if not (bar.pop and self:PanelAssigned(self.slotByKey[key])) then on[key], own[key] = true, bar end
+        end
+    end
     for _, bar in ipairs(self:Bars()) do
         for _, key in ipairs(bar.keys) do on[key] = true end
     end
     for key, btn in pairs(self.slots) do
         local want = on[key] and true or nil
+        btn.kcOwn = own[key]
         if btn.kcBar ~= want then
             if sliding[btn] then self:FinishSlide(btn) end
             btn.kcBar = want
@@ -6199,6 +6390,7 @@ end
 -- Put every button that's on a bar in its place there. Out of combat only.
 -- glide: ones that move slide over (Kit Dock's glide) instead of jumping.
 function Kit:PlaceBars(glide)
+    self:PlaceOwnBars()
     if not self.cfg.bars or not self.built or InCombatLockdown() then return end
     local s = self.db.scale or 1
     local cell = self:BarCell()
@@ -6638,6 +6830,231 @@ function Kit:PaintZones()
             f:Show()
         end
     end
+end
+
+---------------------------------------------------------------------------
+-- Without the kit button (v45), for a kit with cfg.noButton
+--
+-- While cfg.noButton(kit) says true the kit is its minimap icon (left-click
+-- settings, right-click the kit's menu, with a count on it from
+-- cfg.MinimapCount) and its own bars: each of cfg.ownBars is a row (or
+-- column) of the slots it names, the slots themselves, marked as on a bar
+-- (kcBar) so everything a button on a bar does holds here too. A row is
+-- centred on its place, closes up round slots that aren't there, and wraps
+-- into more rows toward the middle of the screen. Their places and shapes
+-- are in db.ownBars[key] = { x, y, dir, per }. Each is a piece of "Move
+-- everything" too.
+--
+-- The kit button stays made but hidden, and Kit Dock sees the kit as hidden,
+-- so it takes no room on the pin or in a box. Switching (ApplyButtonMode) is
+-- out of combat only.
+---------------------------------------------------------------------------
+
+function Kit:NoButton()
+    local fn = self.cfg.noButton
+    return fn and self.db and fn(self) and true or false
+end
+
+-- Whether the kit button itself is on screen.
+function Kit:ButtonShown()
+    return self.db.shown ~= false and not self:NoButton()
+end
+
+-- A bar's saved place and shape.
+function Kit:OwnBarAt(bar)
+    local db = self.db
+    db.ownBars = db.ownBars or {}
+    local at = db.ownBars[bar.key]
+    if not at then
+        at = { x = bar.x or 0, y = bar.y or 0, dir = "row", per = 6 }
+        db.ownBars[bar.key] = at
+    end
+    return at
+end
+
+-- The bars in use now.
+function Kit:OwnBars()
+    if not (self.cfg.ownBars and self:NoButton()) then return {} end
+    local out = {}
+    for _, bar in ipairs(self.cfg.ownBars) do
+        if not bar.on or bar.on(self) then out[#out + 1] = bar end
+    end
+    return out
+end
+
+-- Where the i-th of n buttons goes, from the bar's place (its first row's middle).
+local function OwnSpot(at, i, n, cell)
+    local per = math.max(1, math.floor(tonumber(at.per) or 6))
+    local line = math.floor((i - 1) / per)
+    local inLine = math.min(per, n - line * per)
+    local along = ((i - 1) % per) - (inLine - 1) / 2
+    if at.dir == "col" then return line * cell * (at.x > 0 and -1 or 1), -along * cell end
+    return along * cell, line * cell * (at.y > 0 and -1 or 1)
+end
+
+-- Its buttons as a box: the middle's offset from the bar's place, and the
+-- half-size. n: how many to allow for.
+function Kit:OwnBox(at, n)
+    local cell, size = self:BarCell(), self:BarButtonSize()
+    local x1, x2, y1, y2 = 0, 0, 0, 0
+    for i = 1, n do
+        local x, y = OwnSpot(at, i, n, cell)
+        x1, x2, y1, y2 = math.min(x1, x), math.max(x2, x), math.min(y1, y), math.max(y2, y)
+    end
+    return (x1 + x2) / 2, (y1 + y2) / 2, (x2 - x1 + size) / 2, (y2 - y1 + size) / 2
+end
+
+function Kit:OwnShown(bar)
+    local out = {}
+    for _, key in ipairs(bar.sub) do
+        local btn = self.slots[key]
+        if btn and btn.kcOwn == bar and btn:IsShown() then out[#out + 1] = btn end
+    end
+    return out
+end
+
+-- Put the bars' buttons in their places. Out of combat only.
+function Kit:PlaceOwnBars()
+    if not self.cfg.ownBars or not self.built or InCombatLockdown() then return end
+    local s = self.db.scale or 1
+    local cell = self:BarCell()
+    for _, bar in ipairs(self:OwnBars()) do
+        local at, shown = self:OwnBarAt(bar), self:OwnShown(bar)
+        for i, btn in ipairs(shown) do
+            local ox, oy = OwnSpot(at, i, #shown, cell)
+            local x, y = (at.x + ox) / s, (at.y + oy) / s
+            if btn.barX ~= x or btn.barY ~= y then
+                if self.Dock and self.Dock.StopTween then self.Dock.StopTween(btn) end
+                btn:ClearAllPoints()
+                btn:SetPoint("CENTER", self.holder, "CENTER", x, y)
+                btn.barX, btn.barY = x, y
+            end
+        end
+        local f = self.ownFrames and self.ownFrames[bar.key]
+        if f and f:IsShown() then self:PlaceOwnFrame(bar) end
+    end
+end
+
+-- While it's being placed: a gold box over the bar's buttons with its name
+-- (room for three when there's nothing on it right now).
+function Kit:PlaceOwnFrame(bar)
+    local f, at = self.ownFrames[bar.key], self:OwnBarAt(bar)
+    local n = #self:OwnShown(bar)
+    local cx, cy, hw, hh = self:OwnBox(at, n > 0 and n or 3)
+    f.cx, f.cy = cx, cy
+    f:SetSize(hw * 2 + BAR_PAD * 2, hh * 2 + BAR_PAD * 2)
+    f:ClearAllPoints()
+    f:SetPoint("CENTER", UIParent, "CENTER", at.x + cx, at.y + cy)
+end
+
+function Kit:MakeOwnFrame(bar)
+    self.ownFrames = self.ownFrames or {}
+    local f = self.ownFrames[bar.key]
+    if f then return f end
+    local moverKey = self.prefix .. ":" .. bar.key
+    f = OptPanel("Frame", nil, UIParent)
+    if f.SetBackdropColor then f:SetBackdropColor(0.78, 0.64, 0.3, 0.12) end
+    f:SetFrameStrata("DIALOG")
+    f:EnableMouse(true)
+    f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    f.title:SetPoint("BOTTOM", f, "TOP", 0, 3)
+    f.title:SetText(bar.label)
+    f:SetScript("OnMouseDown", function(_, mouse)
+        if mouse ~= "LeftButton" or InCombatLockdown() then return end
+        C.Place.Begin(moverKey, f, function(x, y)
+            local at = self:OwnBarAt(bar)
+            at.x, at.y = math.floor(x - f.cx + 0.5), math.floor(y - f.cy + 0.5)
+            self:PlaceOwnBars()
+            self:PlaceOwnFrame(bar)
+        end)
+    end)
+    f:SetScript("OnMouseUp", function(_, mouse)
+        if not C.Place.Stop() and mouse == "RightButton" then self:PlaceOwn(bar, false) end
+    end)
+    f:Hide()
+    self.ownFrames[bar.key] = f
+    return f
+end
+
+function Kit:PlaceOwn(bar, on)
+    if on and InCombatLockdown() then return end
+    local f = self:MakeOwnFrame(bar)
+    if on then self:PlaceOwnFrame(bar) end
+    f:SetShown(on and true or false)
+    if not on then f:SetScript("OnUpdate", nil) end
+    C.Place.Update(self.prefix .. ":" .. bar.key, on)
+end
+
+function Kit:RegisterOwnBars()
+    for _, bar in ipairs(self.cfg.ownBars or {}) do
+        C.RegisterMover(self.prefix .. ":" .. bar.key, {
+            label = bar.label,
+            frame = function() return self.ownFrames and self.ownFrames[bar.key] end,
+            can = function()
+                if self.db.shown == false then return false end
+                for _, b in ipairs(self:OwnBars()) do if b == bar then return true end end
+                return false
+            end,
+            test = function(on) self:PlaceOwn(bar, on) end,
+            strata = "DIALOG",
+        })
+    end
+end
+
+-- Just this kit's bars on the placing grid (again: done).
+function Kit:MoveOwnBars()
+    if InCombatLockdown() then self:Print(Loc["Things can only be moved out of combat."], true) return end
+    local bars = self:OwnBars()
+    for _, bar in ipairs(bars) do
+        if movers[self.prefix .. ":" .. bar.key].placing then C.EndPlacing() return end
+    end
+    for _, bar in ipairs(bars) do self:PlaceOwn(bar, true) end
+end
+
+-- After cfg.noButton's answer changes: out of combat (the kit's own setting
+-- has to see to that).
+function Kit:ApplyButtonMode()
+    if not self.built or InCombatLockdown() then return end
+    C.EndPlacing()
+    if self.open then
+        self.open = false
+        self:CloseFlyouts()
+        if self.Dock then self.Dock.Closed(self.key) end
+    end
+    if self:NoButton() then
+        self.tucked, self.quiet = false, nil
+        self.db.minimapButton = true -- (it's all there is of the kit)
+    end
+    self.kit:SetShown(self:ButtonShown() and not self.tucked)
+    self:Refresh(false)
+    if self.Dock then self.Dock.Layout() end
+    self:Refresh(false) -- (where the dock put it)
+    self:ApplyMinimap()
+    self:SettingsChanged()
+end
+
+-- The number on the minimap icon.
+function Kit:PaintMinimapCount()
+    if not self.cfg.MinimapCount then return end
+    local _, dbi = MinimapLibs()
+    local b = dbi and self.minimap and dbi:GetMinimapButton(self.prefix)
+    if not b then return end
+    local n = self:NoButton() and self.cfg.MinimapCount(self)
+    local t = b.kcCount
+    if not t then
+        if not n or n == 0 then return end
+        local over = CreateFrame("Frame", nil, b) -- (over the art and the highlight)
+        over:SetAllPoints()
+        over:SetFrameLevel(b:GetFrameLevel() + 3)
+        -- White with a thick dark edge, in the middle of the icon: readable over any art.
+        t = over:CreateFontString(nil, "OVERLAY", "NumberFontNormalLarge")
+        local font = t:GetFont()
+        if font then t:SetFont(font, 16, "THICKOUTLINE") end
+        t:SetTextColor(1, 1, 1)
+        t:SetPoint("CENTER", b.icon or b, "CENTER", 0, 0)
+        b.kcCount = t
+    end
+    t:SetText(n and n > 0 and n or "")
 end
 
 ---------------------------------------------------------------------------
@@ -7322,8 +7739,12 @@ function Kit:CollectOptions()
     --       dim = "show" (the column whose tick, off, greys the row),
     --       cells = { [colKey] = { tbl, key, default, fn, off = function } },
     --       more = { { kind = "check", tbl, key, name, tip, default, fn, when },
-    --                { kind = "chips", name, items = { { tbl, key, name, default, fn }, ... } } } },
+    --                { kind = "chips", name, items = { { tbl, key, name, default, fn }, ... } },
+    --                { kind = "dropdown", tbl, key, name, tip, default, list = { { value, label }, ... }, fn, when } } },
     --   } }
+    -- (Any item can use get/set functions in place of tbl and key. A dropdown
+    -- with more than four choices is a menu; up to four, a row of buttons if
+    -- they fit, as on a page.)
     -- A cell's off() saying true greys it out and it can't be clicked.
     function S.Table(spec)
         Add({ kind = "table", spec = spec, name = spec.name or "", tip = "" })
@@ -8105,6 +8526,8 @@ function ROW.table(kit, parent, item, w)
                 local p
                 if m.kind == "chips" then
                     p = Chips(kit, det, m, dw)
+                elseif m.kind == "dropdown" then
+                    p = ROW.dropdown(kit, det, m, dw)
                 else
                     p = ROW.check(kit, det, m, dw)
                 end
@@ -8358,6 +8781,7 @@ end
 local function Present(kit, page)
     local ui = kit.optionsUI
     if ui.shown and ui.shown ~= page then ui.shown:Hide() end
+    if ui.own then ui.own.Leave() end
     ui.shown = page
     Painted(kit, page)
     page.Relayout()
@@ -8374,6 +8798,7 @@ local function LightNav(ui, index)
         nav.bar:SetShown(on)
         nav.sel:SetShown(on)
     end
+    if ui.nav[index] then ui.ShowInList(ui.nav[index]) end
 end
 
 local function ShowPage(kit, index)
@@ -8450,12 +8875,37 @@ function Kit:PaintOptions()
     self:RelayoutOptions()
 end
 
+-- A kit's own page (v45): cfg.optionsOwn = { w, h, nav, pos, Build }.
+--   w, h, nav   the window's width and height and its list's width, in place
+--               of the usual ones (the height stays put; the list scrolls)
+--   pos         where the window's place is kept in the kit's saved settings
+--               (kit.db[pos] = { point, relPoint, x, y }); nil: not kept
+--   Build(kit, own)   called once, as the window is made, to fill in:
+--     own.nav     a frame at the top of the list, over the sections (own.navW
+--                 wide). Call own.SetNavHeight(h) when what's in it changes.
+--     own.page    the page: shown in place of a section's settings. It covers
+--                 the window right of the list (12 in from the line, 14 in
+--                 from the right and bottom, from 52 down).
+--     own.frame   the window
+-- and to call after that:
+--     own.Show()  put the page up (the window too, if it's shut)
+--     own.IsOn()  whether the page is up (whether or not the window is open)
+--     own.InSight(y, h)   scroll the list so this much of own.nav shows
+-- If it sets own.OnChange, that's called each time the page comes or goes, so
+-- the kit can light its rows to match. Build must leave the page alone
+-- otherwise: the window opens on its first section until own.Show.
 function Kit:BuildOptions()
+    local mine = self.cfg.optionsOwn
+    local OPT = OPT
+    if mine then
+        OPT = setmetatable({ w = mine.w, h = mine.h, maxH = mine.h, nav = mine.nav }, { __index = OPT })
+    end
     local ui = { sections = self:CollectOptions(), pages = {}, nav = {}, unfolded = {} }
     local name = self.prefix .. "Options"
     local f = OptPanel("Frame", name, UIParent)
     f:SetSize(OPT.w, OPT.h)
-    f:SetPoint("CENTER", 0, 40)
+    local at = mine and mine.pos and self.db[mine.pos]
+    if at then f:SetPoint(at[1], UIParent, at[2], at[3], at[4]) else f:SetPoint("CENTER", 0, 40) end
     f:SetFrameStrata("DIALOG")
     f:SetToplevel(true)
     f:EnableMouse(true)
@@ -8463,7 +8913,13 @@ function Kit:BuildOptions()
     f:SetClampedToScreen(true)
     f:RegisterForDrag("LeftButton")
     f:SetScript("OnDragStart", f.StartMoving)
-    f:SetScript("OnDragStop", f.StopMovingOrSizing)
+    f:SetScript("OnDragStop", function(w)
+        w:StopMovingOrSizing()
+        if mine and mine.pos then
+            local p, _, rp, x, y = w:GetPoint()
+            self.db[mine.pos] = { p, rp, x, y }
+        end
+    end)
     f:Hide()
     if UISpecialFrames then table.insert(UISpecialFrames, name) end -- Esc closes it
     -- (descriptions show beside the window, level with their setting)
@@ -8540,27 +8996,38 @@ function Kit:BuildOptions()
         local q = (e:GetText() or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
         if #q >= 2 then
             ShowSearch(self, q)
-        elseif ui.shown == ui.results then
-            ShowPage(self, ui.current)
+        elseif ui.results and ui.shown == ui.results then
+            if ui.own and ui.current == 0 then ui.own.Show() else ShowPage(self, ui.current) end
         end
     end)
     ui.search = sb
 
     -- Sections down the left, with a faint gold line beside them.
     -- Grouped under small grey labels (Kit, the kit's name, and any groups
-    -- the kit names).
-    local navY, lastGroup = OPT.head + 8, nil
+    -- the kit names). The list scrolls with the mouse wheel when there are
+    -- more sections than fit above Move everything.
+    local list = CreateFrame("ScrollFrame", nil, f)
+    list:SetPoint("TOPLEFT", OPT.pad, -(OPT.head + 8))
+    list:SetPoint("BOTTOMRIGHT", f, "BOTTOMLEFT", OPT.nav - 6, OPT.foot)
+    local rows = CreateFrame("Frame", nil, list)
+    list:SetScrollChild(rows)
+    -- (secs: the sections, under the kit's own part of the list if it has one)
+    local secs = CreateFrame("Frame", nil, rows)
+    secs:SetPoint("TOPLEFT")
+    local ownH = 0 -- (the kit's own part)
+    local navY, lastGroup = 0, nil
     for i, sec in ipairs(ui.sections) do
         if sec.group and sec.group ~= lastGroup then
             lastGroup = sec.group
-            local g = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-            g:SetPoint("TOPLEFT", OPT.pad + 2, -(navY + (i > 1 and 6 or 2)))
+            local g = secs:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+            g:SetPoint("TOPLEFT", 2, -(navY + (i > 1 and 6 or 2)))
             g:SetText(sec.group:upper())
             navY = navY + (i > 1 and 22 or 18)
         end
-        local b = CreateFrame("Button", nil, f)
+        local b = CreateFrame("Button", nil, secs)
         b:SetSize(OPT.nav - OPT.pad - 6, 22)
-        b:SetPoint("TOPLEFT", OPT.pad, -navY)
+        b:SetPoint("TOPLEFT", 0, -navY)
+        b.listY = navY
         navY = navY + 23
         b.sel = b:CreateTexture(nil, "BACKGROUND")
         b.sel:SetAllPoints()
@@ -8582,6 +9049,47 @@ function Kit:BuildOptions()
         b:SetScript("OnClick", function() ShowPage(self, i) end)
         ui.nav[i] = b
     end
+    secs:SetSize(OPT.nav - OPT.pad - 6, navY)
+    rows:SetSize(OPT.nav - OPT.pad - 6, navY)
+    -- A thin gold mark beside the list shows where you are in it.
+    local mark = f:CreateTexture(nil, "ARTWORK")
+    mark:SetWidth(2)
+    mark:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.6)
+    local listH, listAt = navY, 0
+    local function ScrollList(v)
+        local past = math.max(0, ownH + navY - listH)
+        listAt = math.max(0, math.min(past, v))
+        list:SetVerticalScroll(listAt)
+        mark:SetShown(past > 0)
+        if past > 0 then
+            local h = math.max(20, listH * listH / (ownH + navY))
+            mark:SetHeight(h)
+            mark:ClearAllPoints()
+            mark:SetPoint("TOPLEFT", list, "TOPRIGHT", 2, -listAt / past * (listH - h))
+        end
+    end
+    list:EnableMouseWheel(true)
+    list:SetScript("OnMouseWheel", function(_, delta) ScrollList(listAt - delta * 46) end)
+    -- As tall as the list needs, within maxH and the screen.
+    local function FitList()
+        local around = OPT.head + 8 + OPT.foot
+        local most = math.max(OPT.h, math.min(OPT.maxH, (UIParent:GetHeight() or OPT.maxH) - 40))
+        local h = math.max(OPT.h, math.min(most, ownH + navY + around))
+        f:SetHeight(h)
+        listH = h - around
+        ScrollList(listAt)
+    end
+    FitList()
+    ui.FitList = FitList
+    -- The chosen section is kept in sight (opened by name, say).
+    local function InSight(y, h)
+        if y < listAt then
+            ScrollList(y)
+        elseif y + h > listAt + listH then
+            ScrollList(y + h - listH)
+        end
+    end
+    ui.ShowInList = function(b) InSight(ownH + b.listY, 23) end
     -- Move everything and Key bindings, at the foot of the list.
     local move = CreateFrame("Button", nil, f)
     move:SetSize(OPT.nav - OPT.pad - 6, 20)
@@ -8723,19 +9231,83 @@ function Kit:BuildOptions()
     ui.frame = f
     f:SetScript("OnShow", function()
         pcall(HeaderArt)
+        ui.FitList()
         self:PaintOptions()
     end)
+    if mine then
+        local own = { frame = f, navW = OPT.nav - OPT.pad - 6, InSight = InSight }
+        own.nav = CreateFrame("Frame", nil, rows)
+        own.nav:SetPoint("TOPLEFT")
+        own.nav:SetSize(own.navW, 1)
+        own.page = CreateFrame("Frame", nil, f)
+        own.page:SetPoint("TOPLEFT", OPT.nav + 12, -(OPT.head + 12))
+        own.page:SetPoint("BOTTOMRIGHT", -OPT.pad, OPT.pad)
+        own.page:Hide()
+        function own.SetNavHeight(h)
+            ownH = h
+            own.nav:SetHeight(math.max(1, h))
+            secs:ClearAllPoints()
+            secs:SetPoint("TOPLEFT", 0, -h)
+            rows:SetHeight(ownH + navY)
+            FitList()
+        end
+        function own.IsOn() return own.page:IsShown() and true or false end
+        function own.Changed()
+            if not own.OnChange then return end
+            local ok, err = pcall(own.OnChange)
+            if not ok then geterrorhandler()(err) end
+        end
+        function own.Leave()
+            if not own.IsOn() then return end
+            own.page:Hide()
+            scroll:Show()
+            own.Changed()
+        end
+        function own.Show()
+            if ui.search:GetText() ~= "" then
+                ui.quiet = true
+                ui.search:SetText("")
+                ui.quiet = nil
+            end
+            if ui.shown then ui.shown:Hide() end
+            ui.shown, ui.current = nil, 0
+            LightNav(ui, 0)
+            scroll:Hide()
+            track:Hide()
+            own.page:Show()
+            f:Show()
+            f:Raise()
+            own.Changed()
+        end
+        ui.own = own
+        mine.Build(self, own)
+    end
     self.optionsUI = ui
     ShowPage(self, 1)
 end
 
+-- Why the window couldn't be built, short enough for a chat line: the
+-- first line of the error, with the file's folders cut off the front
+-- (KitCore.lua:1234: ..., not the whole Interface\AddOns\... path).
+local function ShortError(err)
+    local s = tostring(err or "?"):match("^[^\n]*") or "?"
+    s = s:gsub("^.-([^/\\%s]+%.lua:%d+:)", "%1", 1)
+    if #s > 200 then s = s:sub(1, 197) .. "..." end
+    return s
+end
+Kit.ShortError = ShortError
+
 -- Open the window (built the first time), at a section if one's named.
+-- If it can't be built, the error goes to the game's error frame (BugSack
+-- and the like) and, from v44, to chat too, so it's seen with script errors
+-- off; returns false then.
 function Kit:OpenOptions(section)
     if not self.optionsUI then
         local ok, err = pcall(self.BuildOptions, self)
         if not ok then
             self.optionsUI = nil
-            geterrorhandler()(err)
+            self:Print((Loc["Settings window failed to load (%s). %s help lists the slash commands."]):format(ShortError(err), (self.cfg.slash and self.cfg.slash[1] or "")), true)
+            pcall(geterrorhandler(), err)
             return false
         end
     end
@@ -8751,25 +9323,40 @@ end
 
 -- The kit's entry in Esc > Options > AddOns for a kit with its own window:
 -- one button, which closes the game's options and opens the kit's window.
+-- (v44) A page of the kit's own (a canvas), not rows in the game's list: the
+-- game reuses its rows, and one that has shown an addon's button stays
+-- tainted. The Discord button on the Social page is the same kind of row, and
+-- drawing it in a tainted one is blocked with an ADDON_ACTION_FORBIDDEN on
+-- IsUserOAuthed, blamed on the kit. For the same reason, nothing here writes
+-- to the category or layout the game hands back.
 function Kit:BuildSettingsLink()
-    local category, layout = Settings.RegisterVerticalLayoutCategory(self.name)
-    local function Open()
+    local page = CreateFrame("Frame")
+    page:Hide()
+    local title = page:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    title:SetPoint("TOPLEFT", 16, -16)
+    title:SetText((Loc["%s settings"]):format(self.name))
+    local words = page:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    words:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -12)
+    words:SetWidth(560)
+    words:SetJustifyH("LEFT")
+    words:SetText((Loc["The kit's settings are in its own window. Also from the minimap button, the kit's right-click menu or %s."]):format(self.cfg.slash and self.cfg.slash[1] or Loc["its slash command"]))
+    local open = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
+    open:SetSize(160, 26)
+    open:SetPoint("TOPLEFT", words, "BOTTOMLEFT", 0, -14)
+    open:SetText(Loc["Open"])
+    open:SetScript("OnClick", function()
         if SettingsPanel and SettingsPanel:IsShown() and HideUIPanel then pcall(HideUIPanel, SettingsPanel) end
         local ui = self.optionsUI
         if not (ui and ui.frame and ui.frame:IsShown()) then self:OpenOptions() end
-    end
-    if CreateSettingsButtonInitializer then
-        layout:AddInitializer(CreateSettingsButtonInitializer((Loc["%s settings"]):format(self.name), Loc["Open"], Open,
-            (Loc["The kit's settings are in its own window. Also from the minimap button, the kit's right-click menu or %s."]):format(self.cfg.slash and self.cfg.slash[1] or Loc["its slash command"]), true))
-    end
-    Settings.RegisterAddOnCategory(category)
+    end)
+    Settings.RegisterAddOnCategory((Settings.RegisterCanvasLayoutCategory(page, self.name)))
 end
 
 function Kit:SetupSettings()
     -- A kit with its own window keeps its settings there only (v17): its
     -- entry in Esc > Options > AddOns is just a button that opens the window.
     if self.cfg.optionsWindow then
-        if Settings and Settings.RegisterVerticalLayoutCategory then
+        if Settings and Settings.RegisterCanvasLayoutCategory then
             pcall(self.BuildSettingsLink, self)
         end
         return
@@ -8866,7 +9453,7 @@ local BASE_EVENTS = {
     "PLAYER_ENTERING_WORLD", "BAG_UPDATE_DELAYED", "SPELLS_CHANGED", "BAG_UPDATE_COOLDOWN",
     "SPELL_UPDATE_COOLDOWN", "UPDATE_BINDINGS", "ITEM_DATA_LOAD_RESULT", "UI_SCALE_CHANGED",
     "DISPLAY_SIZE_CHANGED", "GLOBAL_MOUSE_DOWN", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED",
-    "SPELL_UPDATE_USABLE", "PLAYER_UPDATE_RESTING",
+    "SPELL_UPDATE_USABLE", "PLAYER_UPDATE_RESTING", "PLAYER_LOGOUT",
 }
 
 function Kit:OnEvent(event, ...)
@@ -8895,6 +9482,9 @@ function Kit:OnEvent(event, ...)
     end
     if not self.built then return end
 
+    -- (first: the rest works from where the buttons are)
+    if event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then C.FinishDrags() end
+
     local h = cfg.events and cfg.events[event]
     if h then h(self, ...) end
     local uh = cfg.unitEvents and cfg.unitEvents[event]
@@ -8902,6 +9492,10 @@ function Kit:OnEvent(event, ...)
 
     if event == "PLAYER_ENTERING_WORLD" or event == "BAG_UPDATE_DELAYED" or event == "SPELLS_CHANGED" then
         self:Refresh(false)
+        if event == "PLAYER_ENTERING_WORLD" then self:ReopenSoon() end
+    elseif event == "PLAYER_LOGOUT" then
+        -- (logging out or reloading: saved just after this)
+        self.cdb.open = self:OpenForGood()
     elseif event == "BAG_UPDATE_COOLDOWN" or event == "SPELL_UPDATE_COOLDOWN" then
         self:PaintAll()
     elseif event == "SPELL_UPDATE_USABLE" or (event == "UNIT_POWER_UPDATE" and ... == "player") then
@@ -8940,6 +9534,9 @@ function Kit:OnEvent(event, ...)
         -- Combat is about to start (still allowed now): flyouts opened from
         -- here on, and any open already, close themselves once the mouse
         -- leaves them, since a click elsewhere can't close them in combat.
+        for _, bar in ipairs(self.ownFrames and self.cfg.ownBars or {}) do -- (v45: bars being placed)
+            if self.ownFrames[bar.key] and self.ownFrames[bar.key]:IsShown() then self:PlaceOwn(bar, false) end
+        end
         if not InCombatLockdown() then
             -- A drawer opened from a reminder (v32) is out of combat only:
             -- it closes, back beside its slot.
@@ -8989,6 +9586,7 @@ function Kit:OnEvent(event, ...)
         if self.qkbLeavePending then self:QkbRestore() end -- (Quick Keybind Mode closed in combat)
         if self.editLeavePending then self:EditRestore() end -- (so did the layout's edit mode)
         self:Refresh(false)
+        self:ReopenSoon() -- (you came into the world fighting, with the kit left open)
         -- Its close-by-itself count ran out in the fight: close now, after
         -- the dock has caught up with anything done in combat (below).
         if self.autoCloseDue and C_Timer and C_Timer.After then
@@ -9165,7 +9763,7 @@ function Kit:QkbOpen()
     if not self.built or self.qkbOpen or InCombatLockdown() then return end
     self.qkbOpen = true
     self.qkbLeavePending = nil
-    if self.db.shown ~= false then
+    if self:ButtonShown() then
         self.open = true
         self:Refresh("open")
         self:ApplyFade()
@@ -9205,7 +9803,7 @@ end
 function Kit:QkbReopen()
     local was = self.qkbReopen
     self.qkbReopen = nil
-    if was and self.db.shown ~= false and not InCombatLockdown() then self:SetOpen(true) end
+    if was and self:ButtonShown() and not InCombatLockdown() then self:SetOpen(true) end
 end
 
 -- The mode opened or closed (the game's frame showing or hiding).
@@ -9275,10 +9873,11 @@ function Kit:Build()
     self:UpdateHotkeys()
     self:ApplyPosition()
     self:RegisterDock()
+    self:RegisterOwnBars()
     self:BuildArea()
     self:RegisterForeverUI()
     self:ApplyCombatHide()
-    self.kit:SetShown(self.db.shown ~= false)
+    self.kit:SetShown(self:ButtonShown())
     if cfg.AfterBuild then cfg.AfterBuild(self) end
     self:SetupSettings()
     self:SetupMinimap()
@@ -9295,6 +9894,8 @@ function Kit:Build()
         if u ~= "player" then units[#units + 1] = u end
     end
     pcall(self.events.RegisterUnitEvent, self.events, "UNIT_POWER_UPDATE", unpack(units))
+    -- (v43) Open at logout: open again once in the world (ReopenSoon).
+    self.reopenDue = self.cdb.open and true or nil
 
     -- Twice a second: anything the kit watches that raises no event.
     if cfg.Tick then

@@ -582,17 +582,44 @@ local function SaveSize(frame)
 	SavePosition(frame)
 end
 
---- Scale the window down if it would not fit the screen, then put it where it
---- was saved, or at the default. In that order: the saved offset is divided by
---- the scale, and the default's clamp measures the scaled height.
+--- The scale chosen on the settings page, Window scale: the saved value from
+--- 0.5 to 1.5 (LFGF.SavedSetting checks the type and the range), else 100%.
+--- A NaN passes the range checks, and must not reach SetScale
+--- (LFGF.IsFiniteNumber). .claude/rules/window-scale.md
+local function ChosenScale()
+	local scale = LFGF.SavedSetting("windowScale")
+	if LFGF.IsFiniteNumber(scale) then
+		return scale
+	end
+	return LFGF.SavedDefault("windowScale")
+end
+
+--- Give the window its scale, then put it where it was saved, or at the
+--- default. In that order: the saved offset is divided by the scale, and the
+--- default's clamp measures the scaled height.
 ---
---- FrameUtil.UpdateScaleForFit is what the panel manager's checkFit calls
---- (FrameUtil.lua:162-179, via UIParentPanelManager.lua:245-246, :983-985):
---- SetScale(1), then the smaller of the two fit ratios if the window is too
---- big. `element_check.py global FrameUtil` -> Blizzard_SharedXMLBase, loads
---- on camelot.
+--- The scale is the one chosen (ChosenScale), made smaller, never bigger,
+--- when the window would not fit the screen with FIT_EXTRA_WIDTH / _HEIGHT to
+--- spare. That is Blizzard's own fit, FrameUtil.UpdateScaleForFit, the one
+--- the panel manager's checkFit calls (FrameUtil.lua:162-179, via
+--- UIParentPanelManager.lua:245-246, :983-985), with the chosen scale where
+--- Blizzard's has 1: it starts again from SetScale(1) and only shrinks, so
+--- it would undo any scale above 100%. Measured against UIParent, the
+--- window's parent (Blizzard's measures GetAppropriateTopLevelParent(),
+--- UIParent unless an alternate top-level parent is shown,
+--- FrameUtil.lua:304-310). A size
+--- that cannot be read (GetSize is SecretWhenAnchoringSecret) leaves the
+--- chosen scale.
 local function FitAndPlace(frame)
-	FrameUtil.UpdateScaleForFit(frame, FIT_EXTRA_WIDTH, FIT_EXTRA_HEIGHT)
+	local scale = ChosenScale()
+	local width, height = LFGF.ReadableNumbers(frame:GetSize())
+	local screenWidth, screenHeight = LFGF.ReadableNumbers(UIParent:GetSize())
+	if width ~= nil and screenWidth ~= nil then
+		scale = math.min(scale,
+			screenWidth / (width + FIT_EXTRA_WIDTH),
+			screenHeight / (height + FIT_EXTRA_HEIGHT))
+	end
+	frame:SetScale(scale)
 	Restore(frame)
 end
 
@@ -1049,9 +1076,13 @@ local function BuildWindow()
 		-- The player's talent points per tree, for the active spec
 		-- (core/talents.lua). Read on every open; nothing listens for changes.
 		LFGF.LoadTalentPoints()
+		-- Last, once placed: onto Blizzard's Gamepad UI list of open windows
+		-- (core/gamepadui.lua), which Blizzard sorts by screen position.
+		LFGF.GamepadUIWindowShown(self)
 	end)
-	frame:SetScript("OnHide", function()
+	frame:SetScript("OnHide", function(self)
 		PlaySound(SOUNDKIT.IG_CHARACTER_INFO_CLOSE)
+		LFGF.GamepadUIWindowHidden(self)
 	end)
 
 	-- Report a bug before the columns: the filter panel measures its tab
@@ -1082,6 +1113,13 @@ local function BuildWindow()
 		FitAndPlace(frame)
 	end, frame)
 
+	-- Window scale (the settings page, or Blizzard's Defaults) applies at
+	-- once, open or closed: the scale and the place, as on every open, so the
+	-- window keeps its place on the screen. Allowed in combat, as above.
+	EventRegistry:RegisterCallback(LFGF.EVENT_WINDOW_SCALE_CHANGED, function()
+		FitAndPlace(frame)
+	end, frame)
+
 	-- Escape closes it: CloseAllWindows, Blizzard's Escape handler, ends in
 	-- CloseSpecialWindows, which hides every shown frame named here
 	-- (UIParentPanelManager.lua:1106-1116, :1168, :1190). Added once, because
@@ -1100,19 +1138,25 @@ local function Prepare()
 end
 
 --- Forget the saved position, both saved sizes, the full window's and
---- Compact mode's, and this character's Compact mode, and put the window back
---- in full at its default size, scale and place if it exists -- open or
---- closed, in combat or not (a plain frame's SetSize and SetPoint are not
---- refused). Ending Compact mode is the author's decision: the window goes
---- back to how it first opened. The fit runs again because a big saved size
---- may have scaled the window down. A window not built yet needs nothing
---- more: it opens that way. Called by the settings page's Reset button and on
---- Blizzard's Defaults (core/settings.lua).
+--- Compact mode's, and this character's Compact mode, put Window scale back
+--- to 100%, and put the window back in full at its default size, scale and
+--- place if it exists -- open or closed, in combat or not (a plain frame's
+--- SetSize, SetScale and SetPoint are not refused). Ending Compact mode and
+--- the scale are the author's decisions: the window goes back to how it first
+--- opened. The fit runs again because a big saved size may have scaled the
+--- window down. A window not built yet needs nothing more: it opens that way.
+--- Called by the settings page's Reset button and on Blizzard's Defaults
+--- (core/settings.lua).
 function LFGF.ResetWindowPosition()
 	for _, key in ipairs({ "windowX", "windowY", "windowWidth", "windowHeight",
 		"compactWindowWidth", "compactWindowHeight", "compactMode" }) do
 		LFGF.SaveValue(key, nil)
 	end
+	-- Written, not forgotten: Window scale is a setting Blizzard's page reads,
+	-- and nil would hand its slider no value. Written straight to the saved
+	-- table, so no Blizzard code runs from this click; the slider shows 100%
+	-- the next time the page is drawn (.claude/rules/window-scale.md, S3).
+	LFGF.SaveValue("windowScale", LFGF.SavedDefault("windowScale"))
 	if window then
 		SetCompact(window, false)
 		window:SetSize(ModeSize())

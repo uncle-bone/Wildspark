@@ -673,6 +673,22 @@ end
 -- empties them when it goes off), and the window takes its new minimum height.
 LFGF.EVENT_ADVANCED_MESSAGING_CHANGED = "LFGForever.AdvancedMessagingChanged"
 
+--- Is "Whisper in a popup" on? While it is, Ask to Join (when it does not
+--- whisper by itself), Send Message and the menus' Whisper open WildGroups's
+--- own popup (LFGF.OpenWhisper, core/whisperpopup.lua); off, a clickable name
+--- link in chat (LFGF.PrintWhisperLink). On for anything on disk that is not a
+--- boolean, and before the saved table exists. Read on every click, so it needs
+--- no change event.
+--- .claude/rules/whisper-popup.md
+function LFGF.WhisperInPopup()
+	return LFGF.SavedSetting("whisperInPopup")
+end
+
+-- Raised by core/settings.lua when "Window scale" changes (its slider, or
+-- Blizzard's Defaults), with the new value; the window takes the new scale
+-- at once, open or closed (core/window.lua). .claude/rules/window-scale.md
+LFGF.EVENT_WINDOW_SCALE_CHANGED = "LFGForever.WindowScaleChanged"
+
 -- Raised by core/raidroster.lua when who is in your group changes (a join, a
 -- leave, a role, a connection, a name that arrived), with { joined, left,
 -- roleChanged }, each a list of player keys, and whether the look was
@@ -824,14 +840,17 @@ end
 -- Report a bug (the Discord link) and Copy Character Name (a whisper's sender).
 -- .claude/rules/report-bug-header.md, .claude/rules/copy-character-name.md
 
--- Wide enough to show the whole link; GameDialogMixin:SetupEditBox reads it
--- (GameDialog.lua:253). The default is 130 (GameDialog.xml:212).
-local COPY_BOX_EDITBOX_WIDTH = 260
+--- Wide enough to show the whole link; GameDialogMixin:SetupEditBox reads it
+--- (GameDialog.lua:253). The default is 130 (GameDialog.xml:212). Import
+--- ratings and notes' box takes it too, to match Export's copy box
+--- (core/ratingsexport.lua).
+LFGF.COPY_BOX_EDITBOX_WIDTH = 260
 
 --- A copy box's dialog: `text` above the box, a Close button, and the box
---- holding the popup's data (the fourth argument to StaticPopup_Show, there
---- before OnShow runs, StaticPopup.lua:309), selected and read-only. Shared
---- with the Raid manager's Auto-response (core/raidmanager_config.lua).
+--- holding the popup's data (the fourth argument to LFGF.ShowPopup, there
+--- before OnShow runs, as StaticPopup_Show's is, StaticPopup.lua:309),
+--- selected and read-only. Shared with the Raid manager's Auto-response
+--- (core/raidmanager_config.lua).
 ---
 --- maxLetters is ALWAYS SET, because the text box is shared. Blizzard reuses
 --- four popup frames, one edit box each (GameDialog.xml:348-367,
@@ -848,9 +867,9 @@ function LFGF.CopyBoxDialog(text, maxLetters)
 		button1 = L.CLOSE,
 		hasEditBox = 1,
 		maxLetters = maxLetters,
-		editBoxWidth = COPY_BOX_EDITBOX_WIDTH,
+		editBoxWidth = LFGF.COPY_BOX_EDITBOX_WIDTH,
 
-		-- Runs synchronously inside StaticPopup_Show, with the text as `data`
+		-- Runs synchronously inside LFGF.ShowPopup, with the text as `data`
 		-- (StaticPopup.lua:591-596). The text box is reached through the
 		-- dialog's accessor (GameDialog.lua:242), not a field.
 		OnShow = function(dialog, copied)
@@ -899,11 +918,12 @@ StaticPopupDialogs[REPORT_BUG_POPUP] = LFGF.CopyBoxDialog(L.REPORT_BUG_POPUP_TEX
 
 --- Open the Report a bug popup, the link passed as `data`. Opened again while
 --- it shows, Blizzard reuses that dialog instead of opening a second one
---- (StaticPopup_Show -> StaticPopup_FindVisible). Works in combat:
---- StaticPopup_Show has no combat check, and its only issecure test is for
---- editBoxSecureText (StaticPopup.lua:323), which this popup does not set.
+--- (StaticPopup_Show -> StaticPopup_FindVisible); WildGroups's own popup in
+--- Gamepad UI shows one at a time too. Works in combat: neither has a combat
+--- check, and StaticPopup_Show's only issecure test is for editBoxSecureText
+--- (StaticPopup.lua:323), which this popup does not set.
 function LFGF.ShowReportBug()
-	StaticPopup_Show(REPORT_BUG_POPUP, nil, nil, DISCORD_URL)
+	LFGF.ShowPopup(REPORT_BUG_POPUP, nil, nil, DISCORD_URL)
 end
 
 -- Blizzard's own limit for typing a player's name, its Ignore popup's:
@@ -934,7 +954,7 @@ function LFGF.ShowCopyCharacterName(name)
 	if key == nil then
 		return false
 	end
-	StaticPopup_Show(CHARACTER_NAME_POPUP, nil, nil, key)
+	LFGF.ShowPopup(CHARACTER_NAME_POPUP, nil, nil, key)
 	return true
 end
 
@@ -1025,7 +1045,7 @@ function LFGF.ShowArmoryLink(name)
 	if url == nil then
 		return false
 	end
-	StaticPopup_Show(ARMORY_POPUP, nil, nil, url)
+	LFGF.ShowPopup(ARMORY_POPUP, nil, nil, url)
 	return true
 end
 
@@ -1914,10 +1934,40 @@ function LFGF.DeleteAllPlayerRatings()
 	EventRegistry:TriggerEvent(LFGF.EVENT_PLAYER_RATING_CHANGED)
 end
 
+--- Add the ratings in `ratings`, { [key] = stars }, for every player nobody
+--- rated yet: "keep yours, add the rest", Import ratings and notes
+--- (ratings-export-import.md). A key must be a string (LFGF.PlayerKey's) and
+--- the stars 1, 2 or 3; anything else is skipped, and so is a player who
+--- already has a rating. Each new record holds the stars and the server time,
+--- no GUID: a string carries none. One write and one
+--- LFGF.EVENT_PLAYER_RATING_CHANGED with no key for the whole import, and
+--- neither when nothing was added, so no saved table is made for nothing.
+--- Answers how many were added. `ratings` itself is left as it was.
+function LFGF.AddPlayerRatings(ratings)
+	local saved = LFGF.SavedValue("playerRatings")
+	if type(saved) ~= "table" then
+		saved = {}
+	end
+	local now = GetServerTime()
+	local added = 0
+	for key, rating in pairs(ratings) do
+		if type(key) == "string" and IsRating(rating) and LFGF.PlayerRating(key) == nil then
+			saved[key] = { rating = rating, time = now }
+			added = added + 1
+		end
+	end
+	if added > 0 then
+		LFGF.SaveValue("playerRatings", saved)
+		EventRegistry:TriggerEvent(LFGF.EVENT_PLAYER_RATING_CHANGED)
+	end
+	return added
+end
+
 --- Raised after a rating is saved (LFGF.SetPlayerRating) or cleared
 --- (LFGF.ClearPlayerRating), with (key, rating), the rating nil for a clear;
 --- and with no key at all after every rating is deleted
---- (LFGF.DeleteAllPlayerRatings).
+--- (LFGF.DeleteAllPlayerRatings) or after an import adds some
+--- (LFGF.AddPlayerRatings).
 --- The players list, the whisper log and the Player ratings tab listen, each
 --- with itself as the owner: the players list rebuilds in the new order
 --- (rate-a-player.md), the other two redraw their marks and stars in place.

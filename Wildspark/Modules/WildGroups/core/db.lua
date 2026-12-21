@@ -35,17 +35,26 @@ local GLOBAL_NAMES = {
 --- the state the addon keeps by itself. Fields:
 ---   key       the name in the saved table
 ---   scope     "account" (LFGForeverDB) or "character" (LFGForeverCharDB)
----   variable  the Blizzard Settings variable, for the eleven that are settings
+---   variable  the Blizzard Settings variable, for the keys that are settings
 ---             (prefixed with the addon's name: variables share one registry
 ---             across every addon, Blizzard_Setting.lua:390-395)
 ---   type      the Lua type a usable value has
 ---   default   what a reader answers when nothing usable is saved, and what
 ---             Settings.RegisterAddOnSetting writes for a missing setting
----   min       (whisperLogSize only) the smallest usable number
+---   min, max  (numbers) the smallest and the largest usable number; past
+---             either, a reader answers the default
 LFGF.SAVED_KEYS = {
 	-- How many received whispers the Whispers tab keeps.
 	{ key = "whisperLogSize", scope = ACCOUNT, variable = "LFGFOREVER_WHISPER_LOG_SIZE",
 		type = "number", default = 200, min = 1 },
+	-- WHISPER IN A POPUP: Ask to Join (when it does not whisper by itself),
+	-- the players list's Send Message and the Whisper entry of the Whispers
+	-- and Player ratings tabs' menus open WildGroups's own popup to type the
+	-- whisper in, not Blizzard's chat box, which a click of ours leaves
+	-- tainted (LFGF.WhisperInPopup, core/main.lua). On by default,
+	-- account-wide, by the author's decisions. .claude/rules/whisper-popup.md
+	{ key = "whisperInPopup", scope = ACCOUNT, variable = "LFGFOREVER_WHISPER_IN_POPUP",
+		type = "boolean", default = true },
 
 	-- Ask to Join: whisper the leader with the message, or print a chat link.
 	{ key = "askToJoinAutoWhisper", scope = ACCOUNT, variable = "LFGFOREVER_ASK_TO_JOIN_AUTO_WHISPER",
@@ -141,6 +150,13 @@ LFGF.SAVED_KEYS = {
 	-- .claude/rules/armory-link.md
 	{ key = "armoryRegion", scope = ACCOUNT, variable = "LFGFOREVER_ARMORY_REGION",
 		type = "string", default = "auto" },
+	-- WINDOW SCALE: how big the WildGroups window and its text are drawn,
+	-- 0.5 to 1.5 (50% to 150%), the settings page's slider range; 1 by
+	-- default, account-wide, by the author's decisions. The window's fit to
+	-- the screen can still make it smaller (core/window.lua). Reset window
+	-- position and size writes the default back. .claude/rules/window-scale.md
+	{ key = "windowScale", scope = ACCOUNT, variable = "LFGFOREVER_WINDOW_SCALE",
+		type = "number", default = 1, min = 0.5, max = 1.5 },
 	-- PLAYER RATINGS: the window's third tab, listing Blizzard's Recent Allies
 	-- with one to three stars each (core/playerratings.lua), the marks in the
 	-- lists, the rating order, the "Do you want to rate them?" chat line and
@@ -326,7 +342,9 @@ function LFGF.SaveValue(key, value)
 end
 
 --- The saved value when it has the key's type (and, for a number with a
---- `min`, is not below it); the default otherwise.
+--- `min` or a `max`, is not past it); the default otherwise. A NaN passes
+--- both range checks: a reader that must refuse it checks it itself
+--- (LFGF.IsFiniteNumber, core/main.lua).
 ---
 --- NOT `value or default`: that would read a saved false as missing and turn
 --- an option the player switched off back on.
@@ -339,7 +357,17 @@ function LFGF.SavedSetting(key)
 	if entry.min and value < entry.min then
 		return entry.default
 	end
+	if entry.max and value > entry.max then
+		return entry.default
+	end
 	return value
+end
+
+--- A key's default, as LFGF.SAVED_KEYS gives it: what LFGF.SavedSetting
+--- answers when nothing usable is saved, and what a reset writes back. Nil
+--- for a key with none; an unknown key is an error, as for every helper here.
+function LFGF.SavedDefault(key)
+	return EntryFor(key).default
 end
 
 -- THE OLD DEFAULT CONSTANTS, kept as names (settings.lua and the specs read
