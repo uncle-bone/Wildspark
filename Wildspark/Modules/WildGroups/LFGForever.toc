@@ -128,6 +128,10 @@
 # Blizzard's Create Listing tab) comes after core/blizzardtab.lua: it calls that
 # file's LFGF.CloseBlizzardGroupFinder and window.lua's LFGF.OpenForListing,
 # both at event time. .claude/rules/open-after-listing.md
+# core/whereyouat.lua (the leader's zone on Blizzard's LFG browse rows, adapted
+# from WhereYouAt 1.0.0) comes after core/blizzardlisting.lua; it hooks
+# LFGBrowseSearchEntry_Update at event time and reads LFGF.IsEnabled at redraw.
+# The WildGroups rows show the same zone in core/listpanel.lua.
 # core/rateleavers.lua (the "rate players who left" chat line) comes after them
 # too: its link opens that window, on the Player ratings tab.
 # .claude/rules/rate-leavers.md
@@ -202,6 +206,7 @@ core\gamepadui.lua
 core\window.lua
 core\blizzardtab.lua
 core\blizzardlisting.lua
+core\whereyouat.lua
 core\rateleavers.lua
 core\minimap.lua
 core\slash.lua

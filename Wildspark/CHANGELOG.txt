@@ -1,3 +1,10 @@
+WildSpark 2.11.9
+- Add leader zone display to WildGroups: each row shows the group leader's current zone beside the activity name (solo listings fall back to the player's own zone). Blizzard's own Looking For Group browse rows show the same zone while WildGroups is enabled, adapted from Where You At 1.0.0 by samfoxy.
+- Add Where To Gather item tooltip sources to WildInfo from WhereToGather Forever 1.0 by Spiolex (Jack Thallon), including crafting-window reagent links. New WildInfo tab option "Show gathering sources on item tooltips" (on by default).
+- Update WhereToGather data to 182 entries with QuestieDB Forever 1.1.16 and Everloot data: add Fel Crystal (248819), Torbernite (248820), Bauxite (249425) and Pitchblende (249426); refresh zone lists from QuestieDB spawn counts; fix Enchanted Thorium Bar (12655) to use 3 Dream Dust; keep the Elementium Ingot (18562) and Bronze Bar (2841) fixes.
+- Recheck WhereToGather Forever: 1.0 (CurseForge file 9757310, 2026-11-22) is the current Forever release.
+- Warcraft Logs US PvE snapshot 2026-12-22 (2026-12-22T16:48:22Z; 2,786 US PvE players, 8,510 boss rows, 55 Entitled guild characters) is included.
+- Package checks passed; live in-game behavior was not tested.
 WildSpark 2.11.8
 - Update WildInfo aotc.gg rankings to 1.1.0-20261222 with format 8 data for US, EU, KR and TW (snapshot 2026-12-22T13:05:14.745Z). The adapted reader and tooltip text now decode format 8. Level 60 battleground K/D shows an exact rank inside the stored rows and a "Top N%" figure past them; the same applies to under-60 level brackets. Gear Score still comes from GearScoreForever.
 - Update QuestieDB Forever to 1.1.16 (Dec 22, 2026): Forever dungeon coordinates for many NPCs and objects, updated Forever quests and items, and localization fixes.

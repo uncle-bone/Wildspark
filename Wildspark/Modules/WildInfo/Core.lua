@@ -21,6 +21,7 @@ ns.defaults = {
     showNormalDrops = true,
     showRare = true, -- include low-probability drops by default
     respawnEnabled = true, -- show reference NPC respawn timers when available
+    gatherSources = true, -- show WhereToGather lines on crafting material tooltips
     rankings = true, -- show player ranking lines on player tooltips
     rankingsAotc = true, -- include the embedded aotc.gg Forever rankings
     rankingsWcl = true, -- include the embedded Warcraft Logs US PvE Forever rankings
@@ -507,6 +508,7 @@ function ns.ReleaseData()
     ns.Items, ns.Quests, ns.Drops, ns.Npcs, ns.Spawns, ns.UiMaps = nil, nil, nil, nil, nil, nil
     ns.Objects, ns.ObjectSpawns, ns.ObjectDrops, ns.IgnoredItems = nil, nil, nil, nil
     ns.QuestDropRatesByName, ns.ForeverDropRatesByName = nil, nil
+    ns.GatherSources = nil
     ns.questItemDropsByNpc, ns.questItemLinks, ns.questItemRateSources = nil, nil, nil
     ns.questIndexState = "released"
     addonNS.WildInfoAotcData, addonNS.WildInfoWclData = nil, nil

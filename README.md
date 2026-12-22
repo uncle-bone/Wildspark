@@ -1,14 +1,23 @@
 # WildSpark
 
-> **[Download WildSpark 2.11.8 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.11.8/WildSpark-2.11.8.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.11.8))
+> **[Download WildSpark 2.11.9 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.11.9/WildSpark-2.11.9.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.11.9))
 
-**Latest stable release: 2.11.8 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever 1.1.16 data, WildInfo's quest-drop and respawn datasets, buff caster details adapted from NewBuffWhoDis, WildInfo's embedded WildGS 1.6.2 module (GearScoreForever core), WildInfo's aotc.gg ranking packages for US, EU, KR and TW (2026-12-22) and WildInfo's Warcraft Logs US PvE Forever rankings (snapshot 2026-12-22) are embedded and load automatically with WildSpark.
+**Latest stable release: 2.11.9 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever 1.1.16 data, WildInfo's quest-drop and respawn datasets, WhereToGather Forever 1.0 gathering data, buff caster details adapted from NewBuffWhoDis, WildInfo's embedded WildGS 1.6.2 module (GearScoreForever core), WildInfo's aotc.gg ranking packages for US, EU, KR and TW (2026-12-22) and WildInfo's Warcraft Logs US PvE Forever rankings (snapshot 2026-12-22) are embedded and load automatically with WildSpark.
 
-WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, player ranking tooltips, buffs, WildFire camping, group finding, WildInfo respawn timers and the WildTarget boss box with minimap target and focus tracking. Version 2.11.8 updates QuestieDB Forever to 1.1.16, updates aotc.gg rankings to 1.1.0-20261222 with format 8 support, and refreshes the WildInfo Warcraft Logs US PvE snapshot. Warcraft Logs US PvE snapshot 2026-12-22 is included.
+WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, player ranking tooltips, buffs, WildFire camping, group finding, WildInfo respawn timers and the WildTarget boss box with minimap target and focus tracking. Version 2.11.9 adds leader zones to WildGroups (adapted from Where You At 1.0.0), adds Where To Gather Forever item tooltip sources to WildInfo, and updates WhereToGather data from QuestieDB Forever 1.1.16 and Everloot. Warcraft Logs US PvE snapshot 2026-12-22 is included.
 
-Install the `WildSpark` folder from the ZIP into `Interface/AddOns`. The ZIP is built for WoW Forever 1.60.1. WildTarget is a module inside WildSpark, so there is still one addon folder and one line in the addon list. It includes minimap target and focus tracking adapted from Forever Minimap Target. The WildMaps module is no longer in the active addon; its source and the minimap lens stay in the `archive` folder. The WildAuctions addon, the old dungeon atlas, WildGear and the old WildLayer tools are also kept in the `archive` folder of this repository for possible future work.
+Install the `WildSpark` folder from the ZIP into `Interface/AddOns`. The ZIP is built for WoW Forever 1.60.1. WildTarget is a module inside WildSpark, so there is still one addon folder and one line in the addon list. It includes minimap target and focus tracking adapted from Forever Minimap Target. Disable standalone Where You At and Where To Gather Forever when using the integrated copies. The WildMaps module is no longer in the active addon; its source and the minimap lens stay in the `archive` folder. The WildAuctions addon, the old dungeon atlas, WildGear and the old WildLayer tools are also kept in the `archive` folder of this repository for possible future work.
 
 
+
+## What's new in 2.11.9
+
+- Add leader zone display to WildGroups. Every WildGroups listing row now shows the group leader's current zone beside the activity name; solo listings fall back to the player's own zone. Blizzard's own Looking For Group browse rows show the same zone while WildGroups is enabled. Adapted from Where You At 1.0.0 by samfoxy.
+- Add Where To Gather item tooltip sources to WildInfo. Hover crafting material tooltips to see where to gather the item or how it is made, using data from WhereToGather Forever 1.0 by Spiolex (Jack Thallon). The adapted hook also works on crafting-window reagent links. New WildInfo tab option "Show gathering sources on item tooltips" (on by default).
+- Update WhereToGather data to 182 entries with QuestieDB Forever 1.1.16 and Everloot information: add Fel Crystal (248819), Torbernite (248820), Bauxite (249425) and Pitchblende (249426); refresh zone lists from QuestieDB spawn counts; fix Enchanted Thorium Bar (12655) to use 3 Dream Dust; keep the Elementium Ingot (18562) and Bronze Bar (2841) fixes.
+- Recheck WhereToGather Forever: 1.0 (CurseForge file 9757310, 2026-11-22) is the current Forever release. No newer embedded modules or data were found: QuestieDB Forever 1.1.16, aotc.gg 1.1.0-20261222, QuestDropRates 1.4.30 with ForeverDB build 1.60.1.71542, Questionable Drops 1.5.0, LibQuestDB/QuestDB 0.2.3, GearScoreForever 1.6.2, LFG Forever 4.0.0, Camping Kit 1.12.2, ForeverLootRollMover 1.3.13, Forever Minimap Target 1.1.0, NewBuffWhoDis 1.0.0 and ForeverLevelingBiS API v9.
+- Warcraft Logs US PvE snapshot 2026-12-22 (2,786 players, 8,510 boss rows, 55 Entitled guild characters) is included.
+- Package checks passed; live in-game behavior was not tested.
 
 ## What's new in 2.11.8
 
@@ -426,8 +435,8 @@ Install the `WildSpark` folder from the ZIP into `Interface/AddOns`. The ZIP is 
 - Show the caster of your own active buffs and debuffs on hover when the client exposes or WildInfo has cached that identity. Buff caster options are in the WildInfo tab.
 - Use **WildFire** for camping objects, camp effects, food and Well Fed timers, camp tracking, sharing, and map pins.
 - Use **WildAuctions** for auction-house tools, including selecting bag items while the auction house is open. It does not post auctions automatically.
-- Use **WildGroups** from its own tab in Blizzard's Looking For Group pane.
-- Use **WildInfo** to see known quest-starter and quest-objective item drop chances, plus locally or peer-learned NPC respawn estimates, when mousing over creatures. Timer sharing uses the hidden Camping Kit addon channel, not visible world-chat messages.
+- Use **WildGroups** from its own tab in Blizzard's Looking For Group pane. Its listings show the group leader's current zone, and Blizzard's own browse rows show the same zone while WildGroups is enabled.
+- Use **WildInfo** to see known quest-starter and quest-objective item drop chances, plus locally or peer-learned NPC respawn estimates, when mousing over creatures. Crafting material tooltips show where-to-gather sources and recipes from WhereToGather Forever data. Timer sharing uses the hidden Camping Kit addon channel, not visible world-chat messages.
 - Adjust Blizzard group-loot position, scale, spacing, opacity, stacking and always-on-top behavior from WildSpark's WildRolls tab.
 - Open settings with `/wildspark` or `/ws`.
 
@@ -435,13 +444,17 @@ The main WildSpark minimap button is visible by default. Separate WildBuffs and 
 
 ## Install
 
-Download the ZIP, extract it, and place the included `WildSpark` folder in the Forever client's `Interface/AddOns` directory. Enable WildSpark; its embedded quest databases load with it. Disable standalone copies of integrated modules such as WildBuffs, Camping Kit, WildAuctions, or LFGForever to avoid running duplicate copies.
+Download the ZIP, extract it, and place the included `WildSpark` folder in the Forever client's `Interface/AddOns` directory. Enable WildSpark; its embedded quest databases load with it. Disable standalone copies of integrated modules such as WildBuffs, Camping Kit, WildAuctions, LFGForever, Where You At and Where To Gather Forever to avoid running duplicate copies.
 
 ## Third-party notices
 
 WildSpark retains license and attribution files for its embedded components in their respective folders. The original Camping Kit artwork is excluded; WildFire uses replacement artwork with its own license notice. WildInfo is included and modified with permission from the Questionable Drops author. Its data combines QuestieDB Forever, QuestDropRates, QuestDB, Wowhead, and existing WildSpark rows. WildGS 1.6.2 (based on GearScoreForever by Daeler) is embedded as a WildInfo submodule; its options are in the WildInfo tab and its settings are in `WildInfoCharDB.gearScore`. Respawn estimates use local and peer-shared observations first, then a clearly labeled Classic respawn reference table for ordinary NPCs and rares. Reference times are not verified for WoW Forever.
 
 WildInfo's buff caster details adapt NewBuffWhoDis v1.0.0 by DairyManilow with permission under the MIT License; its copyright and license notice are included in `Wildspark/Modules/WildInfo/CasterInfo-LICENSE.txt`. On WoW Forever, WildInfo turns on the game's `tooltipShowAuraCasterNames` setting while buff caster details are on so the game draws caster names on engine aura tooltips, including custom aura bars; it restores the previous value when turned off.
+
+WildInfo's gathering source lines adapt WhereToGather Forever 1.0 by Spiolex (Jack Thallon), file 9757310 on CurseForge (2026-11-22). The adapted hook is `Wildspark/Modules/WildInfo/WhereToGather.lua` and the embedded data is `WhereToGatherData.lua`. The dataset was updated on 2026-12-22 from QuestieDB Forever 1.1.16 object spawn and drop data and Everloot observations (CC BY-SA 4.0, https://everloot.app). See `Wildspark/Modules/WildInfo/NOTICE.md`.
+
+WildGroups's leader zone display on Blizzard's Looking For Group browse rows adapts Where You At 1.0.0 by samfoxy; the adapted file is `Wildspark/Modules/WildGroups/core/whereyouat.lua`. WildGroups's own listing rows show the zone in `core/listpanel.lua`.
 
 WildTarget's minimap target and focus tracking adapts Forever Minimap Target v1.0.1 by Ashtar Senior under GPL-3.0-or-later; its attribution and license are included in `Wildspark/Modules/WildTarget/ForeverMinimapTarget-ATTRIBUTION.md` and `Wildspark/Modules/WildTarget/ForeverMinimapTarget-LICENSE.txt`.
 

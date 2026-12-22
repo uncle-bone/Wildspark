@@ -1,3 +1,6 @@
+WildSpark 2.11.9
+2.11.9: Adds Where You At leader zones to WildGroups and Where To Gather Forever item tooltip sources to WildInfo, with updated gathering data for WoW Forever.
+
 WildSpark 2.0.0
 2.0.0: Updates Lueur-based ignore behavior, WildLayer to AutoLayer 1.9.14 behavior, and WildAuctions SavedVariables recovery. Reworks Wild Loot Rolls to reposition Blizzard's actual group-roll frames and adds a draggable preview with scale and spacing controls.
 
@@ -123,11 +126,23 @@ every aura tooltip, so it also works with custom aura bars and unit frames such
 as EllesmereUI; it restores the old setting when turned off. Use
 `/wildinfo caster status|debug|scan|last` for diagnostics.
 
+Gathering sources on crafting material tooltips come from WhereToGather Forever
+1.0 by Spiolex (Jack Thallon). The WildInfo tab option
+"Show gathering sources on item tooltips" turns them on or off. The data
+includes Forever mining materials and zone updates from QuestieDB Forever
+1.1.16 and Everloot. Disable the standalone Where To Gather Forever addon.
+
 Warcraft Logs US PvE rankings cover Onyxia's Lair, Hyjal Summit and Barrow
 Deeps for US PvE (Normal) players. The hourly GitHub updater refreshes
 overall per-boss pages and rotating class/spec slices; the bundled snapshot
 is dated 2026-12-22 (2,786 players, 8,510 boss rows). QuestieDB Forever 1.1.16
 and aotc.gg rankings from 2026-12-22 are also embedded.
+
+WildGroups
+WildGroups is the group finder built into the Looking For Group pane. Its rows
+show the group leader's current zone beside the activity name, adapted from
+Where You At 1.0.0 by samfoxy. The same zone appears on Blizzard's own browse
+rows while WildGroups is enabled. Disable the standalone Where You At addon.
 
 WildFire
 Open /wildspark and select the WildFire tab to show or hide the tent, manage
@@ -145,8 +160,8 @@ WildBuffs settings window.
 Install
 1. Extract the WildSpark folder into World of Warcraft\\_classic_beta_\\Interface\\AddOns.
 2. Disable Lueur before enabling WildSpark; both addons manage some game CVars.
-3. Disable the older separate buff-helper addon and standalone Camping Kit while
-   using the integrated copies.
+3. Disable the older separate buff-helper addon, standalone Camping Kit, Where
+   You At and Where To Gather Forever while using the integrated copies.
 4. Reload the UI and enable WildSpark in the AddOns list if needed.
 
 Commands

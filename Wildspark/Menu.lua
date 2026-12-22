@@ -985,6 +985,7 @@ local function CreateMenu()
 		column.y = column.y - note:GetStringHeight() - 12
 		AddCheckbox(column, "WILDINFO_ENABLED", info.IsEnabled, info.SetEnabled)
 		AddCheckbox(column, "WILDINFO_TOOLTIP", info.IsTooltipEnabled, info.SetTooltipEnabled)
+		AddCheckbox(column, "WILDINFO_GATHER_SOURCES", info.GetGatherSourcesEnabled, info.SetGatherSourcesEnabled)
 		AddCheckbox(column, "WILDINFO_QUEST_DROPS", info.GetQuestDropsEnabled, info.SetQuestDropsEnabled)
 		AddCheckbox(column, "WILDINFO_NORMAL_DROPS", info.GetNormalDropsEnabled, info.SetNormalDropsEnabled)
 		AddCheckbox(column, "WILDINFO_RARE", info.GetShowRare, info.SetShowRare)

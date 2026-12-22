@@ -554,24 +554,28 @@ end
 -- wide when its width cannot be read: the width of secret text is secret.
 local ZONE_MAX_WIDTH = 200
 
---- Show where a PLAYER listing's player is: "Deadmines | Westfall".
+--- Show where the listing's leader is: "Deadmines | Westfall".
 ---
---- LfgSearchResultPlayerInfo.areaName (LFGListInfoDocumentation.lua:1019).
---- Blizzard's row template has no slot for it and their camelot UI never reads
---- it, so this is the addon's own FontString, made once per row frame and hung
---- off ActivityName's right so the two can never overlap. Same font as the
---- activity (Browse.xml:181), so it reads as part of that line.
+--- Adapted from WhereYouAt 1.0.0 by samfoxy: the leader's zone on every
+--- listing, group or solo. LfgSearchResultLeaderInfo.areaName
+--- (LFGListInfoDocumentation.lua:1019); a solo listing falls back to its
+--- player's areaName (LfgSearchResultPlayerInfo) when the leader info is
+--- missing. Blizzard's row template has no slot for it and their camelot UI
+--- never reads it, so this is the addon's own FontString, made once per row
+--- frame and hung off ActivityName's right so the two can never overlap. Same
+--- font as the activity (Browse.xml:181), so it reads as part of that line.
 ---
 --- It is Nilable, and nothing on this client proves the server fills it in --
 --- so a missing zone simply hides the text.
 ---
 --- Set on EVERY update: rows are pooled, and a frame that was a player row
---- becomes a group row, which must not keep the player's zone.
+--- becomes a group row, or the other way round, which must not keep the old
+--- listing's zone.
 ---
 --- SIZED TO ITS WORDS, up to ZONE_MAX_WIDTH: the playstyle hangs off its
 --- right edge, so a fixed box would leave a gap after every short zone.
 --- Clamped like the name, with LFGF.SetClampedText.
-local function UpdateZone(row, isSolo, memberInfo)
+local function UpdateZone(row, isSolo, memberInfo, leaderInfo)
 	if not row.LFGFZone then
 		row.LFGFZone = row:CreateFontString(nil, "ARTWORK", "GameFontDisableLeft")
 		row.LFGFZone:SetPoint("BOTTOMLEFT", row.ActivityName, "BOTTOMRIGHT", 4, 0)
@@ -582,7 +586,10 @@ local function UpdateZone(row, isSolo, memberInfo)
 	-- A nil test, never a comparison with another value: `== nil` is safe on
 	-- a secret, but a comparison with anything else was never tried in the
 	-- client (lfgforever-code-style.md, *Secret values*).
-	local areaName = isSolo and memberInfo and memberInfo.areaName or nil
+	local areaName = leaderInfo and leaderInfo.areaName or nil
+	if not areaName and isSolo and memberInfo then
+		areaName = memberInfo.areaName
+	end
 	if not areaName then
 		row.LFGFZone:Hide()
 		return
@@ -609,7 +616,7 @@ local function UpdateZone(row, isSolo, memberInfo)
 end
 
 --- End the activity line with the listing's playstyle: "Deadmines | Westfall |
---- Relaxed" on a player row, "Deadmines | Relaxed" on a group row.
+--- Relaxed" when the leader's zone is shown, "Deadmines | Relaxed" when it is not.
 ---
 --- LfgSearchResultData.generalPlaystyle (LFGListInfoDocumentation.lua:1006),
 --- an Enum.LFGEntryGeneralPlaystyle. Build 70170 made one required to post on
@@ -873,6 +880,7 @@ local function UpdateRow(row, resultID, relation, note)
 	local isSolo = numMembers ~= nil and numMembers <= 1
 
 	local memberInfo = isSolo and C_LFGList.GetSearchResultPlayerInfo(resultID, 1) or nil
+	local leaderInfo = C_LFGList.GetSearchResultLeaderInfo(resultID)
 
 	-- activityIDs carries no NeverSecret either, but it is a TABLE of numbers
 	-- rather than a secret scalar; guard it the same way and fall back to an
@@ -890,12 +898,12 @@ local function UpdateRow(row, resultID, relation, note)
 	LayOutRow(row, isSolo, memberInfo, relation, bosses)
 	-- Before ColourRow, which colours the zone and playstyle text these create.
 	-- The zone first: the playstyle hangs off it when it is shown.
-	UpdateZone(row, isSolo, memberInfo)
+	UpdateZone(row, isSolo, memberInfo, leaderInfo)
 	UpdatePlaystyle(row, info)
 	UpdateNote(row, note)
 	-- Before ColourRow too, whose name clamp makes room for it.
 	row.NewPlayerFriendlyIcon:SetShown(Readable(info.newPlayerFriendly, false) == true)
-	ColourRow(row, info, C_LFGList.GetSearchResultLeaderInfo(resultID), isDelisted)
+	ColourRow(row, info, leaderInfo, isDelisted)
 	UpdateRatingStrip(row, resultID, info)
 
 	if #activityIDs == 1 then

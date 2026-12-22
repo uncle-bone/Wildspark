@@ -48,6 +48,17 @@ function module.SetTooltipEnabled(enabled)
     if core and core.Refresh then core.Refresh() end
 end
 
+function module.GetGatherSourcesEnabled()
+    local db = settings()
+    return db == nil or db.gatherSources ~= false
+end
+
+function module.SetGatherSourcesEnabled(enabled)
+    local db = settings()
+    if not db then return end
+    db.gatherSources = enabled and true or false
+end
+
 function module.GetQuestDropsEnabled()
     local db = settings()
     return db == nil or db.showQuestDrops ~= false
