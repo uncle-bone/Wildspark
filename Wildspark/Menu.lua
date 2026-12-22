@@ -1076,6 +1076,7 @@ local function CreateMenu()
 		AddCheckbox(column, "WILDLOOTROLLS_EDIT_PREVIEWS", rolls.GetEditPreviews, rolls.SetEditPreviews)
 		AddCheckbox(column, "WILDLOOTROLLS_RECEIVED_PREVIEW", rolls.GetReceivedPreview, rolls.SetReceivedPreview)
 		AddCheckbox(column, "WILDLOOTROLLS_STACK", rolls.GetStackUpwards, rolls.SetStackUpwards)
+		AddCheckbox(column, "WILDLOOTROLLS_ONTOP", rolls.GetAlwaysOnTop, rolls.SetAlwaysOnTop)
 
 		local place = AddButton(column.parent, "WILDLOOTROLLS_PLACE", rolls.TogglePlacement, 210)
 		place:SetPoint("TOPLEFT", column.x, column.y - 4)
@@ -1094,6 +1095,8 @@ local function CreateMenu()
 			"WILDLOOTROLLS_SPACING_MORE", function() rolls.AdjustSpacing(5) end)
 		AddButtonRow("WILDLOOTROLLS_PREVIEW_LESS", function() rolls.AdjustPreviewCount(-1) end,
 			"WILDLOOTROLLS_PREVIEW_MORE", function() rolls.AdjustPreviewCount(1) end)
+		AddButtonRow("WILDLOOTROLLS_OPACITY_LESS", function() rolls.AdjustOpacity(-5) end,
+			"WILDLOOTROLLS_OPACITY_MORE", function() rolls.AdjustOpacity(5) end)
 	end
 
 	page = pages.target

@@ -1,4 +1,4 @@
--- WildRolls 1.3.12 - WoW Forever 1.60.1 / Interface 16001
+-- WildRolls 1.3.13 - WoW Forever 1.60.1 / Interface 16001
 -- Native loot windows support Alt+drag through frame-independent cursor polling.
 -- Edit Mode, the controller loot UI and Blizzard native roll actions remain intact.
 -- Built from the working 1.2.6 positioning path; saved positions are preserved.
@@ -7,7 +7,7 @@ local ADDON_NAME, root = ...
 local MOD = root.WildLootRolls or {}
 root.WildLootRolls = MOD
 _G.WildLootRolls = MOD
-local ADDON_VERSION = "1.3.12"
+local ADDON_VERSION = "1.3.13"
 
 WildLootRollCharDB = WildLootRollCharDB or {}
 
@@ -17,6 +17,7 @@ local defaults = {
     showEditPreviews = true, showReceivedPreview = true, previewCount = 3, stackUpwards = false,
     popupCustom = false, popupPoint = "CENTER", popupRelativePoint = "CENTER",
     popupX = 0, popupY = 0,
+    opacity = 100, alwaysOnTop = false,
 }
 local MIN_SCALE, MAX_SCALE = 0.70, 1.40
 local MIN_SPACING, MAX_SPACING = 0, 24
@@ -107,6 +108,8 @@ local function InitDB()
     end
     db.scale = Clamp(db.scale, MIN_SCALE, MAX_SCALE, defaults.scale)
     db.spacing = Clamp(db.spacing, MIN_SPACING, MAX_SPACING, defaults.spacing)
+    db.opacity = math.floor(Clamp(db.opacity, 20, 100, defaults.opacity) / 5 + 0.5) * 5
+    if type(db.alwaysOnTop) ~= "boolean" then db.alwaysOnTop = defaults.alwaysOnTop end
     for _, key in ipairs({"point", "relativePoint", "popupPoint", "popupRelativePoint"}) do
         if not validPoints[db[key]] then db[key] = defaults[key] end
     end
@@ -330,6 +333,7 @@ RefreshPreviewLayout = function()
     local direction = db.stackUpwards and 1 or -1
     for index, preview in ipairs(rollPreviews) do
         preview:SetScale(scale)
+        preview:SetAlpha(db.opacity / 100)
         preview:ClearAllPoints()
         preview:SetPoint("TOPLEFT", anchor, "TOPLEFT", 0, (index - 1) * step * direction)
         if preview.itemName then preview.itemName:SetText("Test Loot " .. index) end
@@ -490,6 +494,97 @@ local function CanPositionLootFrame(frame)
         and frame.IsProtected and frame:IsProtected() then return false end
     return true
 end
+-- Only explicit appearance settings alter real native rolls. Remember each
+-- property separately, so a reset or ownership change restores just our changes.
+-- Do not touch the received-item toast, container, buffs, or other UI elements.
+local RollAppearance = {original = setmetatable({}, {__mode = "k"})}
+do
+    local raisedStrata = "FULLSCREEN_DIALOG" -- leaves TOOLTIP above loot
+    local strataOrder = {BACKGROUND=1, LOW=2, MEDIUM=3, HIGH=4, DIALOG=5,
+        FULLSCREEN=6, FULLSCREEN_DIALOG=7, TOOLTIP=8}
+    local function SameValue(a, b)
+        if type(a) == "number" and type(b) == "number" then return math.abs(a-b) < 0.0001 end
+        return a == b
+    end
+    local function SetProperty(frame, state, key, getter, setter, enabled, wanted)
+        if type(frame[getter]) ~= "function" or type(frame[setter]) ~= "function" then return end
+        local current = frame[getter](frame)
+        if current == nil then return end
+        local record = state[key]
+        if not enabled then
+            -- Do not overwrite a newer value supplied by Blizzard or another addon.
+            if record and SameValue(current, record.applied) and not SameValue(current, record.original) then
+                frame[setter](frame, record.original)
+            end
+            state[key] = nil
+            return
+        end
+        local original = record and SameValue(current, record.applied) and record.original or current
+        local target = wanted(original)
+        if not SameValue(current, target) then frame[setter](frame, target) end
+        if record then
+            record.original, record.applied = original, target
+        else
+            state[key] = {original = original, applied = target}
+        end
+    end
+    function RollAppearance.Apply(frame, enabled)
+        if not frame or (InCombat() and frame.IsProtected and frame:IsProtected()) then return end
+        local db = WildLootRollCharDB
+        if not db then return end
+        enabled = enabled and db.enabled ~= false
+        local opacityEnabled = enabled and db.opacity < 100
+        local topEnabled = enabled and db.alwaysOnTop
+        local state = RollAppearance.original[frame]
+        if not state then
+            if not opacityEnabled and not topEnabled then return end
+            state = {}
+            RollAppearance.original[frame] = state
+        end
+        SetProperty(frame, state, "alpha", "GetAlpha", "SetAlpha", opacityEnabled, function(original)
+            return Clamp(original, 0, 1, 1) * db.opacity / 100
+        end)
+        SetProperty(frame, state, "strata", "GetFrameStrata", "SetFrameStrata", topEnabled, function(original)
+            -- Never lower an already higher-priority frame.
+            if (strataOrder[original] or 0) >= strataOrder[raisedStrata] then return original end
+            return raisedStrata
+        end)
+        if not next(state) then RollAppearance.original[frame] = nil end
+    end
+    function RollAppearance.Refresh()
+        local db = WildLootRollCharDB
+        if not db then return end
+        local enabled = db.enabled ~= false
+        if enabled and db.opacity == 100 and not db.alwaysOnTop and not next(RollAppearance.original) then return end
+        local active = {}
+        local gamepad = InputUtil and type(InputUtil.IsGamepadUIEnabled) == "function"
+            and InputUtil.IsGamepadUIEnabled() == true
+        -- Shifter owns positioning only; its native frames may still use our
+        -- appearance settings. A replacement Loot Rolls module stays untouched.
+        if enabled then
+            if not gamepad and not EUIReplacesRolls() then
+                for i = 1, MAX_LOOT_FRAMES do
+                    local frame = GetLootFrame(i)
+                    if frame and frame.IsShown and frame:IsShown() then
+                        active[frame] = true
+                        SafeCall("roll display", RollAppearance.Apply, frame, true)
+                    end
+                end
+            elseif gamepad then
+                local frame = _G.GamepadGroupLootRollFrame
+                if frame and frame.IsShown and frame:IsShown() then
+                    active[frame] = true
+                    SafeCall("controller display", RollAppearance.Apply, frame, true)
+                end
+            end
+        end
+        -- Release hidden/recycled frames and restore any previous native owner.
+        for frame in pairs(RollAppearance.original) do
+            if not active[frame] then SafeCall("restore roll display", RollAppearance.Apply, frame, false) end
+        end
+    end
+end
+
 local function CurrentRollKey(frame)
     if frame.rollID ~= nil then return "roll:" .. tostring(frame.rollID) end
     return frame
@@ -589,6 +684,7 @@ PositionLootFrames = function()
     local ok, err = pcall(PositionLootFramesImpl)
     positioning = false
     if not ok then ReportFailure("roll positioning", err) end
+    SafeCall("roll appearance refresh", RollAppearance.Refresh)
 end
 
 -- Forever uses a separate native, scrollable loot roll window in Gamepad UI.
@@ -672,6 +768,8 @@ end
 local function UpdateGamepadTestPreview()
     if not gamepadTestPreview or not gamepadTestPreview:IsShown() then return end
     gamepadTestPreview:SetScale(WildLootRollCharDB.scale or 1)
+    gamepadTestPreview:SetAlpha(WildLootRollCharDB.opacity / 100)
+    gamepadTestPreview:SetFrameStrata(WildLootRollCharDB.alwaysOnTop and "FULLSCREEN_DIALOG" or "DIALOG")
     gamepadTestPreview.sampleVotes:SetText(WildLootRollCharDB.showVoteCounts and "Need 2     Greed 4     Pass" or "Need     Greed     Pass")
     -- Read the same saved Edit Mode anchor used by the real controller window.
     -- No repositioning of live Blizzard frames is performed by this preview.
@@ -712,7 +810,7 @@ local function HookGamepadLoot()
     gamepadFrameHooked = frame
     if frame.HookScript then
         frame:HookScript("OnShow", function() QueueRefresh(true, true, false); RefreshAltInput() end)
-        frame:HookScript("OnHide", function() QueueRefresh(false, true, false); RefreshAltInput() end)
+        frame:HookScript("OnHide", function() QueueRefresh(true, true, false); RefreshAltInput() end)
     end
     if type(hooksecurefunc) == "function" and frame.SetPoint then
         hooksecurefunc(frame, "SetPoint", function()
@@ -720,7 +818,7 @@ local function HookGamepadLoot()
         end)
     end
     if type(hooksecurefunc) == "function" and type(frame.DoFullRefresh) == "function" then
-        hooksecurefunc(frame, "DoFullRefresh", function() QueueRefresh(false, true, false) end)
+        hooksecurefunc(frame, "DoFullRefresh", function() QueueRefresh(true, true, false) end)
     end
     PositionGamepadLoot()
 end
@@ -1598,7 +1696,7 @@ local function EnsureEditSettings()
     -- Same frame structure and skin Blizzard uses for the native per-system
     -- Edit Mode settings dialog. Do not modify the actual Blizzard dialog.
     local panel = CreateFrame("Frame", "WildRollsEditSettings", UIParent)
-    panel:SetSize(355, 412)
+    panel:SetSize(355, 490)
     panel:SetFrameStrata("DIALOG")
     panel:SetFrameLevel(205)
     panel:EnableMouse(true)
@@ -1678,6 +1776,10 @@ local function EnsureEditSettings()
     end)
 
     Check(-142, "Show roll countdown", "showRollCountdown", WakeCountdown)
+    Check(-173, "Always on top", "alwaysOnTop", function()
+        SafeCall("roll appearance refresh", RollAppearance.Refresh)
+        UpdateGamepadTestPreview()
+    end)
 
     local function Slider(y, titleText, key, lo, hi, step, formatValue, callback)
         local row = CreateFrame("Frame", nil, rollView)
@@ -1735,17 +1837,25 @@ local function EnsureEditSettings()
         if RefreshPreviewLayout then RefreshPreviewLayout() end
         UpdateSelectionOutlines()
     end
-    Slider(-193, "Size", "scale", MIN_SCALE, MAX_SCALE, 0.05,
+    Slider(-224, "Size", "scale", MIN_SCALE, MAX_SCALE, 0.05,
         function(v) return tostring(math.floor(v * 100 + 0.5)) .. "%" end,
         UpdateRollLayout)
-    Slider(-239, "Spacing", "spacing", MIN_SPACING, MAX_SPACING, 1,
+    Slider(-270, "Spacing", "spacing", MIN_SPACING, MAX_SPACING, 1,
         function(v) return tostring(math.floor(v + 0.5)) .. " px" end,
         UpdateRollLayout)
-    Slider(-285, "Previews", "previewCount", 1, 5, 1,
+    Slider(-316, "Previews", "previewCount", 1, 5, 1,
         function(v) return tostring(math.floor(v + 0.5)) end,
         function()
             if WildLootRollCharDB.showEditPreviews then EnsureNativePreviews() end
             UpdateRollLayout()
+        end)
+
+    Slider(-362, "Opacity", "opacity", 20, 100, 5,
+        function(v) return tostring(math.floor(v + 0.5)) .. "%" end,
+        function()
+            SafeCall("roll appearance refresh", RollAppearance.Refresh)
+            UpdateGamepadTestPreview()
+            if RefreshPreviewLayout then RefreshPreviewLayout() end
         end)
 
     local function MakeBlizzardDialogButton(parent)
@@ -1756,7 +1866,7 @@ local function EnsureEditSettings()
     end
     local resetRoll = MakeBlizzardDialogButton(rollView)
     resetRoll:SetSize(235, 28)
-    resetRoll:SetPoint("TOP", rollView, "TOP", 0, -348)
+    resetRoll:SetPoint("TOP", rollView, "TOP", 0, -425)
     resetRoll:SetText("Reset Position")
     resetRoll:SetScript("OnClick", ResetRollLocation)
 
@@ -1803,12 +1913,12 @@ end
 local function RefreshEditSettings()
     if not settingsControls then return end
     local db = WildLootRollCharDB
-    for _, key in ipairs({"showEditPreviews", "showReceivedPreview", "showVoteCounts", "showRollCountdown", "stackUpwards"}) do
+    for _, key in ipairs({"showEditPreviews", "showReceivedPreview", "showVoteCounts", "showRollCountdown", "stackUpwards", "alwaysOnTop"}) do
         settingsControls[key]:SetChecked(db[key])
     end
     -- Setting values can trigger callbacks, but these only update the visual
     -- preview and the safe native positioning methods.
-    for _, key in ipairs({"scale", "spacing", "previewCount"}) do
+    for _, key in ipairs({"scale", "spacing", "previewCount", "opacity"}) do
         settingsControls[key].set(db[key])
     end
     settingsControls.receivedStatus:SetText(db.popupCustom and
@@ -1828,7 +1938,7 @@ SelectEditFrame = function(which)
         end
         nativeDialog:Hide()
     end
-    settingsPanel:SetHeight(which == "roll" and 412 or 265)
+    settingsPanel:SetHeight(which == "roll" and 490 or 265)
     settingsControls.title:SetText(which == "roll" and "Loot Roll" or "Loot Received")
     settingsControls.rollView:SetShown(which == "roll")
     settingsControls.receivedView:SetShown(which == "received")
@@ -1904,6 +2014,25 @@ SlashCmdList["WILDROLLS"] = function(message)
         PositionGamepadLoot()
         UpdateGamepadTestPreview()
         Print("roll scale: " .. string.format("%.2f", WildLootRollCharDB.scale))
+    elseif command == "opacity" then
+        local value = tonumber(argument)
+        if not value or value ~= value or value < 20 or value > 100 then
+            Print("usage: /wildrolls opacity 20-100"); return
+        end
+        WildLootRollCharDB.opacity = math.floor(value / 5 + 0.5) * 5
+        SafeCall("roll appearance refresh", RollAppearance.Refresh)
+        if RefreshPreviewLayout then RefreshPreviewLayout() end
+        UpdateGamepadTestPreview()
+        if settingsControls and settingsControls.opacity then settingsControls.opacity.set(WildLootRollCharDB.opacity) end
+        Print("roll opacity: " .. WildLootRollCharDB.opacity .. "%")
+    elseif command == "ontop" then
+        if argument == "on" then WildLootRollCharDB.alwaysOnTop = true
+        elseif argument == "off" then WildLootRollCharDB.alwaysOnTop = false
+        else Print("usage: /wildrolls ontop on|off"); return end
+        SafeCall("roll appearance refresh", RollAppearance.Refresh)
+        UpdateGamepadTestPreview()
+        if settingsControls and settingsControls.alwaysOnTop then settingsControls.alwaysOnTop:SetChecked(WildLootRollCharDB.alwaysOnTop) end
+        Print("Always on top " .. (WildLootRollCharDB.alwaysOnTop and "enabled" or "disabled"))
     elseif command == "spacing" or command == "space" then
         local value = tonumber(argument)
         if not value then Print("usage: /wildrolls spacing 0-24") return end
@@ -1952,11 +2081,13 @@ SlashCmdList["WILDROLLS"] = function(message)
         if EUIOwnsLootPosition("AlertFrame") then Print("EllesmereUI Shifter controls the received popup position.") end
         Print("v" .. ADDON_VERSION .. "; Edit Mode or Alt+drag native loot rolls; popup " ..
             (WildLootRollCharDB.popupCustom and "custom" or "native") .. "; roll scale " ..
-            string.format("%.2f", WildLootRollCharDB.scale) .. "; spacing " .. WildLootRollCharDB.spacing)
+            string.format("%.2f", WildLootRollCharDB.scale) .. "; spacing " .. WildLootRollCharDB.spacing ..
+            "; opacity " .. WildLootRollCharDB.opacity .. "%; always on top " ..
+            (WildLootRollCharDB.alwaysOnTop and "on" or "off"))
     else
         -- Legacy unlock/lock commands remain retired; no unlock toggle required.
         Print("Use Esc > Edit Mode, or hold Alt and drag a real loot-roll window to reposition it.")
-        Print("Options: /wildrolls reset [roll|received|all], /wildrolls preview on|off, /wildrolls stack up|down, /wildrolls testpad, /wildrolls scale 0.70-1.40, /wildrolls spacing 0-24, /wildrolls counts on|off, /wildrolls timer on|off, /wildrolls status")
+        Print("Options: /wildrolls reset [roll|received|all], /wildrolls preview on|off, /wildrolls stack up|down, /wildrolls testpad, /wildrolls scale 0.70-1.40, /wildrolls spacing 0-24, /wildrolls counts on|off, /wildrolls timer on|off, /wildrolls opacity 20-100, /wildrolls ontop on|off, /wildrolls status")
     end
 end
 
@@ -2100,6 +2231,7 @@ function MOD.SetEnabled(value)
         if anchor then anchor:Hide() end
         if popupAnchor then popupAnchor:Hide() end
         SafeCall("clear previews", ApplyEditPreviews)
+        SafeCall("roll appearance refresh", RollAppearance.Refresh)
         if type(_G.GroupLootContainer_Update) == "function" then
             pcall(_G.GroupLootContainer_Update, _G.GroupLootContainer)
         end
@@ -2140,6 +2272,27 @@ function MOD.AdjustSpacing(delta)
     WildLootRollCharDB.spacing = math.floor(Clamp((WildLootRollCharDB.spacing or defaults.spacing) + delta, MIN_SPACING, MAX_SPACING, defaults.spacing) + 0.5)
     PositionLootFrames()
     if RefreshPreviewLayout then RefreshPreviewLayout() end
+end
+
+function MOD.AdjustOpacity(delta)
+    if not WildLootRollCharDB then return end
+    WildLootRollCharDB.opacity = math.floor(Clamp((WildLootRollCharDB.opacity or defaults.opacity) + delta, 20, 100, defaults.opacity) / 5 + 0.5) * 5
+    SafeCall("roll appearance refresh", RollAppearance.Refresh)
+    UpdateGamepadTestPreview()
+    if RefreshPreviewLayout then RefreshPreviewLayout() end
+    if settingsControls and settingsControls.opacity then settingsControls.opacity.set(WildLootRollCharDB.opacity) end
+end
+
+function MOD.SetAlwaysOnTop(value)
+    if not WildLootRollCharDB then return end
+    WildLootRollCharDB.alwaysOnTop = value and true or false
+    SafeCall("roll appearance refresh", RollAppearance.Refresh)
+    UpdateGamepadTestPreview()
+    if settingsControls and settingsControls.alwaysOnTop then settingsControls.alwaysOnTop:SetChecked(WildLootRollCharDB.alwaysOnTop) end
+end
+
+function MOD.GetAlwaysOnTop()
+    return WildLootRollCharDB and WildLootRollCharDB.alwaysOnTop == true
 end
 
 function MOD.SetVoteCounts(value)

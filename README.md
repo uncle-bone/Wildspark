@@ -1,14 +1,24 @@
 # WildSpark
 
-> **[Download WildSpark 2.11.3 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.11.3/WildSpark-2.11.3.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.11.3))
+> **[Download WildSpark 2.11.4 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.11.4/WildSpark-2.11.4.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.11.4))
 
-**Latest stable release: 2.11.3 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever data, WildInfo's quest-drop and respawn datasets, WildInfo's embedded WildGS 1.6.2 module (GearScoreForever core), WildInfo's aotc.gg ranking packages for US, EU, KR and TW and WildInfo's Warcraft Logs US PvE Forever rankings (snapshot 2026-12-21) are embedded and load automatically with WildSpark.
+**Latest stable release: 2.11.4 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever data, WildInfo's quest-drop and respawn datasets, WildInfo's embedded WildGS 1.6.2 module (GearScoreForever core), WildInfo's aotc.gg ranking packages for US, EU, KR and TW and WildInfo's Warcraft Logs US PvE Forever rankings (snapshot 2026-12-22) are embedded and load automatically with WildSpark.
 
-WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, player ranking tooltips, buffs, WildFire camping, group finding, WildInfo respawn timers and the WildTarget boss box with minimap target and focus tracking. Version 2.11.3 makes the "Herbs and ore without the profession" option also stop minimap node icons and profession requirement tooltips for a profession the character does not have. The minimap scan no longer runs for that profession, and learning the profession starts it again without a reload. Warcraft Logs US PvE snapshot 2026-12-21 is included.
+WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, player ranking tooltips, buffs, WildFire camping, group finding, WildInfo respawn timers and the WildTarget boss box with minimap target and focus tracking. Version 2.11.4 refreshes WildInfo data and rankings, adds all Entitled guild-report characters to the Warcraft Logs snapshot, and updates WildRolls to ForeverLootRollMover 1.3.13 with opacity and always-on-top controls. Warcraft Logs US PvE snapshot 2026-12-22 is included.
 
 Install the `WildSpark` folder from the ZIP into `Interface/AddOns`. The ZIP is built for WoW Forever 1.60.1. WildTarget is a module inside WildSpark, so there is still one addon folder and one line in the addon list. It includes minimap target and focus tracking adapted from Forever Minimap Target. The WildMaps module is no longer in the active addon; its source and the minimap lens stay in the `archive` folder. The WildAuctions addon, the old dungeon atlas, WildGear and the old WildLayer tools are also kept in the `archive` folder of this repository for possible future work.
 
 
+
+## What's new in 2.11.4
+
+- Update WildRolls to ForeverLootRollMover 1.3.13: add an opacity slider (20% to 100%) and an "Always on top" option. Both affect real loot roll frames in keyboard and Gamepad UI and restore the original alpha and frame layer when turned off or WildRolls is disabled. New `/wildrolls opacity 20-100` and `/wildrolls ontop on|off` commands; both controls are also in the WildRolls tab and its Edit Mode panel.
+- Refresh WildInfo rankings: Warcraft Logs US PvE snapshot 2026-12-22 (1,908 US PvE players, 4,370 boss rows). The snapshot includes all 56 Entitled guild characters found in the guild's five public Warcraft Logs attendance reports (50 added through `.github/scripts/wcl_manual_us.json`, 6 already in leaderboard data). The other 143 Entitled roster members have no parses in those guild reports.
+- Refresh WildInfo drop data: Everloot community snapshot 2026-12-22 (5,387 public NPC/item rates from 814 creatures; was 5,235 on 2026-12-18).
+- Regenerate the CMaNGOS Classic respawn reference from the 2026-12-21 CMaNGOS Classic SQLite release: still 7,167 NPC records, with no data changes.
+- Recheck aotc.gg rankings: 1.1.0-20261220 is still the current release and the embedded US/EU/KR/TW data (snapshot 2026-12-20T13:04:27.519Z) matches it.
+- Check other embedded sources and modules; no newer upstream versions were found: QuestDropRates 1.4.30 with ForeverDB build 1.60.1.71542, Questionable Drops 1.5.0, QuestieDB Forever 1.1.15, LibQuestDB 0.2.3, GearScoreForever 1.6.2, LFG Forever 4.0.0, Camping Kit 1.12.2, Forever Minimap Target 1.1.0, NewBuffWhoDis 1.0.0, and ForeverLevelingBiS API v9.
+- Package checks passed; live in-game behavior was not tested.
 
 ## What's new in 2.11.3
 
@@ -380,7 +390,7 @@ Install the `WildSpark` folder from the ZIP into `Interface/AddOns`. The ZIP is 
 - Use **WildAuctions** for auction-house tools, including selecting bag items while the auction house is open. It does not post auctions automatically.
 - Use **WildGroups** from its own tab in Blizzard's Looking For Group pane.
 - Use **WildInfo** to see known quest-starter and quest-objective item drop chances, plus locally or peer-learned NPC respawn estimates, when mousing over creatures. Timer sharing uses the hidden Camping Kit addon channel, not visible world-chat messages.
-- Adjust Blizzard group-loot position, scale, and spacing from WildSpark's Wild Loot Rolls tab.
+- Adjust Blizzard group-loot position, scale, spacing, opacity, stacking and always-on-top behavior from WildSpark's WildRolls tab.
 - Open settings with `/wildspark` or `/ws`.
 
 The main WildSpark minimap button is visible by default. Separate WildBuffs and WildFire buttons are hidden by default.
@@ -399,4 +409,4 @@ WildTarget's minimap target and focus tracking adapts Forever Minimap Target v1.
 
 WildInfo's player ranking code and embedded US/EU/KR/TW data are adapted from the aotc.gg addon 1.1.0-20261220 (https://www.aotc.gg/forever). See `Wildspark/Modules/WildInfo/NOTICE.md` and `Wildspark/Modules/WildInfo/Rankings/`. Archon Tooltip is not embedded because its current package only contains retail Midnight data and no WoW Forever support.
 
-WildInfo's Warcraft Logs Forever rankings (`Rankings/WclData_US.lua`) come from the public Warcraft Logs v2 API and cover US PvE (Normal) players only. The refresh script `.github/scripts/update_wildinfo_wcl.py` reads your own `WCL_CLIENT_ID` and `WCL_CLIENT_SECRET` from the environment or a two-line credentials file; no credentials are embedded in the addon.
+WildInfo's Warcraft Logs Forever rankings (`Rankings/WclData_US.lua`) come from the public Warcraft Logs v2 API and cover US PvE (Normal) players only. The 2026-12-22 snapshot also merges Entitled guild characters from the guild's public attendance reports. The refresh script `.github/scripts/update_wildinfo_wcl.py` reads your own `WCL_CLIENT_ID` and `WCL_CLIENT_SECRET` from the environment or a two-line credentials file; no credentials are embedded in the addon.

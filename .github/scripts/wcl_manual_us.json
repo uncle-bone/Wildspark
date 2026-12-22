@@ -1,24 +1,3175 @@
 {
-  "comment": "US PvE (Normal) characters outside the Warcraft Logs top-2000 per-boss leaderboard pages. Parses come from their public Warcraft Logs profile pages. Ranks of 0 are hidden in tooltips.",
+  "comment": "US PvE (Normal) characters outside the Warcraft Logs top-2000 per-boss leaderboard pages, including Entitled guild raiders from their public Warcraft Logs guild reports. Ranks of 0 are hidden in tooltips.",
   "players": {
+    "anew ghost": {
+      "name": "Anew Ghost",
+      "class": 4,
+      "rows": [
+        {
+          "encounter": 3337,
+          "parse": 28.0,
+          "spec": "Subtlety"
+        },
+        {
+          "encounter": 3338,
+          "parse": 74.0,
+          "spec": "Subtlety"
+        },
+        {
+          "encounter": 3339,
+          "parse": 37.0,
+          "spec": "Subtlety"
+        },
+        {
+          "encounter": 3340,
+          "parse": 17.0,
+          "spec": "Subtlety"
+        },
+        {
+          "encounter": 3341,
+          "parse": 37.0,
+          "spec": "Subtlety"
+        },
+        {
+          "encounter": 3342,
+          "parse": 28.0,
+          "spec": "Subtlety"
+        },
+        {
+          "encounter": 3343,
+          "parse": 26.0,
+          "spec": "Subtlety"
+        },
+        {
+          "encounter": 3344,
+          "parse": 66.0,
+          "spec": "Subtlety"
+        },
+        {
+          "encounter": 3345,
+          "parse": 22.0,
+          "spec": "Subtlety"
+        },
+        {
+          "encounter": 3346,
+          "parse": 8.0,
+          "spec": "Subtlety"
+        },
+        {
+          "encounter": 3347,
+          "parse": 8.0,
+          "spec": "Subtlety"
+        },
+        {
+          "encounter": 3348,
+          "parse": 32.0,
+          "spec": "Subtlety"
+        },
+        {
+          "encounter": 3349,
+          "parse": 7.0,
+          "spec": "Subtlety"
+        },
+        {
+          "encounter": 251084,
+          "parse": 48.0,
+          "spec": "Combat"
+        }
+      ]
+    },
+    "anubis fourlife": {
+      "name": "Anubis Fourlife",
+      "class": 5,
+      "rows": [
+        {
+          "encounter": 3337,
+          "parse": 20.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3338,
+          "parse": 30.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3339,
+          "parse": 27.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3340,
+          "parse": 43.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3341,
+          "parse": 3.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3342,
+          "parse": 8.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3343,
+          "parse": 9.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3344,
+          "parse": 11.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3345,
+          "parse": 31.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3346,
+          "parse": 9.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3347,
+          "parse": 8.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3348,
+          "parse": 11.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3349,
+          "parse": 7.0,
+          "spec": "Shadow"
+        }
+      ]
+    },
     "bearries bone": {
       "name": "Bearries Bone",
       "class": 11,
       "rows": [
-        {"encounter": 3337, "parse": 16.89, "spec": "Feral"},
-        {"encounter": 3338, "parse": 25.54, "spec": "Feral"},
-        {"encounter": 3339, "parse": 7.2, "spec": "Feral"},
-        {"encounter": 3340, "parse": 22.92, "spec": "Feral"},
-        {"encounter": 3344, "parse": 7.35, "spec": "Feral"},
-        {"encounter": 3345, "parse": 8.39, "spec": "Feral"},
-        {"encounter": 3483, "parse": 30.7, "spec": "Feral"},
-        {"encounter": 3484, "parse": 87.81, "spec": "Feral"},
-        {"encounter": 3485, "parse": 59.65, "spec": "Feral"},
-        {"encounter": 3486, "parse": 17.94, "spec": "Feral"},
-        {"encounter": 3487, "parse": 53.55, "spec": "Feral"},
-        {"encounter": 3489, "parse": 38.51, "spec": "Feral"},
-        {"encounter": 3491, "parse": 44.74, "spec": "Feral"},
-        {"encounter": 251084, "parse": 50.47, "spec": "Feral"}
+        {
+          "encounter": 3337,
+          "parse": 16.89,
+          "spec": "Feral"
+        },
+        {
+          "encounter": 3338,
+          "parse": 25.54,
+          "spec": "Feral"
+        },
+        {
+          "encounter": 3339,
+          "parse": 7.2,
+          "spec": "Feral"
+        },
+        {
+          "encounter": 3340,
+          "parse": 22.92,
+          "spec": "Feral"
+        },
+        {
+          "encounter": 3344,
+          "parse": 7.35,
+          "spec": "Feral"
+        },
+        {
+          "encounter": 3345,
+          "parse": 8.39,
+          "spec": "Feral"
+        },
+        {
+          "encounter": 3483,
+          "parse": 30.7,
+          "spec": "Feral"
+        },
+        {
+          "encounter": 3484,
+          "parse": 87.81,
+          "spec": "Feral"
+        },
+        {
+          "encounter": 3485,
+          "parse": 59.65,
+          "spec": "Feral"
+        },
+        {
+          "encounter": 3486,
+          "parse": 17.94,
+          "spec": "Feral"
+        },
+        {
+          "encounter": 3487,
+          "parse": 53.55,
+          "spec": "Feral"
+        },
+        {
+          "encounter": 3489,
+          "parse": 38.51,
+          "spec": "Feral"
+        },
+        {
+          "encounter": 3491,
+          "parse": 44.74,
+          "spec": "Feral"
+        },
+        {
+          "encounter": 251084,
+          "parse": 50.47,
+          "spec": "Feral"
+        }
+      ]
+    },
+    "big trend": {
+      "name": "Big Trend",
+      "class": 7,
+      "rows": [
+        {
+          "encounter": 3337,
+          "parse": 25.0,
+          "spec": "Enhancement"
+        },
+        {
+          "encounter": 3338,
+          "parse": 28.0,
+          "spec": "Enhancement"
+        },
+        {
+          "encounter": 3339,
+          "parse": 47.0,
+          "spec": "Enhancement"
+        },
+        {
+          "encounter": 3340,
+          "parse": 86.0,
+          "spec": "Enhancement"
+        },
+        {
+          "encounter": 3341,
+          "parse": 9.0,
+          "spec": "Enhancement"
+        },
+        {
+          "encounter": 3342,
+          "parse": 9.0,
+          "spec": "Enhancement"
+        },
+        {
+          "encounter": 3343,
+          "parse": 24.0,
+          "spec": "Enhancement"
+        },
+        {
+          "encounter": 3344,
+          "parse": 76.0,
+          "spec": "Enhancement"
+        },
+        {
+          "encounter": 3345,
+          "parse": 25.0,
+          "spec": "Enhancement"
+        },
+        {
+          "encounter": 3346,
+          "parse": 42.0,
+          "spec": "Enhancement"
+        },
+        {
+          "encounter": 3347,
+          "parse": 9.0,
+          "spec": "Enhancement"
+        },
+        {
+          "encounter": 3348,
+          "parse": 4.0,
+          "spec": "Enhancement"
+        },
+        {
+          "encounter": 3349,
+          "parse": 9.0,
+          "spec": "Enhancement"
+        }
+      ]
+    },
+    "bio booster": {
+      "name": "Bio Booster",
+      "class": 3,
+      "rows": [
+        {
+          "encounter": 3339,
+          "parse": 94.0,
+          "spec": "BeastMastery"
+        },
+        {
+          "encounter": 3340,
+          "parse": 42.0,
+          "spec": "BeastMastery"
+        },
+        {
+          "encounter": 3344,
+          "parse": 96.0,
+          "spec": "BeastMastery"
+        },
+        {
+          "encounter": 3345,
+          "parse": 91.0,
+          "spec": "BeastMastery"
+        },
+        {
+          "encounter": 251084,
+          "parse": 99.0,
+          "spec": "BeastMastery"
+        }
+      ]
+    },
+    "biscuit druid": {
+      "name": "Biscuit Druid",
+      "class": 11,
+      "rows": [
+        {
+          "encounter": 3337,
+          "parse": 75.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3338,
+          "parse": 85.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3339,
+          "parse": 99.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3340,
+          "parse": 99.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3341,
+          "parse": 95.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3342,
+          "parse": 30.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3343,
+          "parse": 81.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3344,
+          "parse": 99.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3345,
+          "parse": 95.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3346,
+          "parse": 90.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3347,
+          "parse": 60.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3348,
+          "parse": 40.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3349,
+          "parse": 30.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 251084,
+          "parse": 45.0,
+          "spec": "Restoration"
+        }
+      ]
+    },
+    "booster booster": {
+      "name": "Booster Booster",
+      "class": 1,
+      "rows": [
+        {
+          "encounter": 251084,
+          "parse": 21.0,
+          "spec": "Fury"
+        }
+      ]
+    },
+    "burnz grapha": {
+      "name": "Burnz Grapha",
+      "class": 2,
+      "rows": [
+        {
+          "encounter": 3337,
+          "parse": 25.0,
+          "spec": "Holy"
+        },
+        {
+          "encounter": 3338,
+          "parse": 10.0,
+          "spec": "Holy"
+        },
+        {
+          "encounter": 3339,
+          "parse": 38.0,
+          "spec": "Holy"
+        },
+        {
+          "encounter": 3340,
+          "parse": 62.0,
+          "spec": "Holy"
+        },
+        {
+          "encounter": 3341,
+          "parse": 50.0,
+          "spec": "Holy"
+        },
+        {
+          "encounter": 3342,
+          "parse": 32.0,
+          "spec": "Holy"
+        },
+        {
+          "encounter": 3343,
+          "parse": 30.0,
+          "spec": "Holy"
+        },
+        {
+          "encounter": 3344,
+          "parse": 81.0,
+          "spec": "Holy"
+        },
+        {
+          "encounter": 3345,
+          "parse": 38.0,
+          "spec": "Holy"
+        },
+        {
+          "encounter": 3346,
+          "parse": 13.0,
+          "spec": "Holy"
+        },
+        {
+          "encounter": 3347,
+          "parse": 50.0,
+          "spec": "Holy"
+        },
+        {
+          "encounter": 3348,
+          "parse": 10.0,
+          "spec": "Holy"
+        },
+        {
+          "encounter": 3349,
+          "parse": 20.0,
+          "spec": "Holy"
+        },
+        {
+          "encounter": 251084,
+          "parse": 10.0,
+          "spec": "Holy"
+        }
+      ]
+    },
+    "dirty odb": {
+      "name": "Dirty Odb",
+      "class": 7,
+      "rows": [
+        {
+          "encounter": 3337,
+          "parse": 81.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3338,
+          "parse": 96.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3339,
+          "parse": 91.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3340,
+          "parse": 96.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3341,
+          "parse": 90.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3342,
+          "parse": 74.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3343,
+          "parse": 92.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3344,
+          "parse": 70.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3345,
+          "parse": 60.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3346,
+          "parse": 48.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3347,
+          "parse": 60.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3348,
+          "parse": 40.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3349,
+          "parse": 77.0,
+          "spec": "Restoration"
+        }
+      ]
+    },
+    "dreadchiller grimthorn": {
+      "name": "Dreadchiller Grimthorn",
+      "class": 9,
+      "rows": [
+        {
+          "encounter": 3337,
+          "parse": 64.0,
+          "spec": "Affliction"
+        },
+        {
+          "encounter": 3338,
+          "parse": 29.0,
+          "spec": "Affliction"
+        },
+        {
+          "encounter": 3339,
+          "parse": 73.0,
+          "spec": "Affliction"
+        },
+        {
+          "encounter": 3340,
+          "parse": 61.0,
+          "spec": "Affliction"
+        },
+        {
+          "encounter": 3341,
+          "parse": 10.0,
+          "spec": "Affliction"
+        },
+        {
+          "encounter": 3342,
+          "parse": 38.0,
+          "spec": "Affliction"
+        },
+        {
+          "encounter": 3343,
+          "parse": 49.0,
+          "spec": "Affliction"
+        },
+        {
+          "encounter": 3344,
+          "parse": 78.0,
+          "spec": "Affliction"
+        },
+        {
+          "encounter": 3345,
+          "parse": 59.0,
+          "spec": "Affliction"
+        },
+        {
+          "encounter": 3346,
+          "parse": 70.0,
+          "spec": "Affliction"
+        },
+        {
+          "encounter": 3347,
+          "parse": 18.0,
+          "spec": "Affliction"
+        },
+        {
+          "encounter": 3348,
+          "parse": 8.0,
+          "spec": "Affliction"
+        },
+        {
+          "encounter": 3349,
+          "parse": 38.0,
+          "spec": "Affliction"
+        },
+        {
+          "encounter": 251084,
+          "parse": 58.0,
+          "spec": "Affliction"
+        }
+      ]
+    },
+    "entitled pwncess": {
+      "name": "Entitled Pwncess",
+      "class": 8,
+      "rows": [
+        {
+          "encounter": 3339,
+          "parse": 36.0,
+          "spec": "Arcane"
+        },
+        {
+          "encounter": 3340,
+          "parse": 42.0,
+          "spec": "Arcane"
+        },
+        {
+          "encounter": 3344,
+          "parse": 42.0,
+          "spec": "Arcane"
+        },
+        {
+          "encounter": 3345,
+          "parse": 82.0,
+          "spec": "Arcane"
+        }
+      ]
+    },
+    "forever mirin": {
+      "name": "Forever Mirin",
+      "class": 9,
+      "rows": [
+        {
+          "encounter": 3337,
+          "parse": 14.0,
+          "spec": "Affliction"
+        },
+        {
+          "encounter": 3338,
+          "parse": 6.0,
+          "spec": "Demonology"
+        },
+        {
+          "encounter": 3339,
+          "parse": 24.0,
+          "spec": "Affliction"
+        },
+        {
+          "encounter": 3340,
+          "parse": 9.0,
+          "spec": "Affliction"
+        },
+        {
+          "encounter": 3341,
+          "parse": 9.0,
+          "spec": "Demonology"
+        },
+        {
+          "encounter": 3342,
+          "parse": 8.0,
+          "spec": "Demonology"
+        },
+        {
+          "encounter": 3343,
+          "parse": 13.0,
+          "spec": "Demonology"
+        },
+        {
+          "encounter": 3344,
+          "parse": 55.0,
+          "spec": "Affliction"
+        },
+        {
+          "encounter": 3345,
+          "parse": 7.0,
+          "spec": "Demonology"
+        },
+        {
+          "encounter": 3346,
+          "parse": 31.0,
+          "spec": "Affliction"
+        },
+        {
+          "encounter": 3347,
+          "parse": 54.0,
+          "spec": "Affliction"
+        },
+        {
+          "encounter": 3348,
+          "parse": 26.0,
+          "spec": "Affliction"
+        },
+        {
+          "encounter": 3349,
+          "parse": 9.0,
+          "spec": "Affliction"
+        },
+        {
+          "encounter": 251084,
+          "parse": 28.0,
+          "spec": "Affliction"
+        }
+      ]
+    },
+    "green breens": {
+      "name": "Green Breens",
+      "class": 11,
+      "rows": [
+        {
+          "encounter": 3337,
+          "parse": 27.0,
+          "spec": "Balance"
+        },
+        {
+          "encounter": 3338,
+          "parse": 27.0,
+          "spec": "Balance"
+        },
+        {
+          "encounter": 3339,
+          "parse": 44.0,
+          "spec": "Balance"
+        },
+        {
+          "encounter": 3340,
+          "parse": 55.0,
+          "spec": "Balance"
+        },
+        {
+          "encounter": 3341,
+          "parse": 48.0,
+          "spec": "Balance"
+        },
+        {
+          "encounter": 3342,
+          "parse": 15.0,
+          "spec": "Balance"
+        },
+        {
+          "encounter": 3343,
+          "parse": 12.0,
+          "spec": "Balance"
+        },
+        {
+          "encounter": 3344,
+          "parse": 30.0,
+          "spec": "Balance"
+        },
+        {
+          "encounter": 3345,
+          "parse": 50.0,
+          "spec": "Balance"
+        },
+        {
+          "encounter": 3346,
+          "parse": 33.0,
+          "spec": "Balance"
+        },
+        {
+          "encounter": 3347,
+          "parse": 51.0,
+          "spec": "Balance"
+        },
+        {
+          "encounter": 3348,
+          "parse": 9.0,
+          "spec": "Balance"
+        },
+        {
+          "encounter": 3349,
+          "parse": 9.0,
+          "spec": "Balance"
+        }
+      ]
+    },
+    "grimm grimms": {
+      "name": "Grimm Grimms",
+      "class": 1,
+      "rows": [
+        {
+          "encounter": 251084,
+          "parse": 76.0,
+          "spec": "Protection"
+        }
+      ]
+    },
+    "in doob": {
+      "name": "In Doob",
+      "class": 3,
+      "rows": [
+        {
+          "encounter": 3337,
+          "parse": 99.0,
+          "spec": "BeastMastery"
+        },
+        {
+          "encounter": 3338,
+          "parse": 99.0,
+          "spec": "BeastMastery"
+        },
+        {
+          "encounter": 3339,
+          "parse": 97.0,
+          "spec": "BeastMastery"
+        },
+        {
+          "encounter": 3340,
+          "parse": 97.0,
+          "spec": "BeastMastery"
+        },
+        {
+          "encounter": 3341,
+          "parse": 95.0,
+          "spec": "BeastMastery"
+        },
+        {
+          "encounter": 3342,
+          "parse": 89.0,
+          "spec": "BeastMastery"
+        },
+        {
+          "encounter": 3343,
+          "parse": 69.0,
+          "spec": "BeastMastery"
+        },
+        {
+          "encounter": 3344,
+          "parse": 97.0,
+          "spec": "BeastMastery"
+        },
+        {
+          "encounter": 3345,
+          "parse": 98.0,
+          "spec": "BeastMastery"
+        },
+        {
+          "encounter": 3346,
+          "parse": 78.0,
+          "spec": "BeastMastery"
+        },
+        {
+          "encounter": 3347,
+          "parse": 79.0,
+          "spec": "BeastMastery"
+        },
+        {
+          "encounter": 3348,
+          "parse": 81.0,
+          "spec": "BeastMastery"
+        },
+        {
+          "encounter": 3349,
+          "parse": 76.0,
+          "spec": "BeastMastery"
+        }
+      ]
+    },
+    "indub prime": {
+      "name": "Indub Prime",
+      "class": 2,
+      "rows": [
+        {
+          "encounter": 3337,
+          "parse": 55.0,
+          "spec": "Retribution"
+        },
+        {
+          "encounter": 3338,
+          "parse": 70.0,
+          "spec": "Retribution"
+        },
+        {
+          "encounter": 3339,
+          "parse": 75.0,
+          "spec": "Retribution"
+        },
+        {
+          "encounter": 3340,
+          "parse": 93.0,
+          "spec": "Retribution"
+        },
+        {
+          "encounter": 3341,
+          "parse": 63.0,
+          "spec": "Retribution"
+        },
+        {
+          "encounter": 3342,
+          "parse": 33.0,
+          "spec": "Retribution"
+        },
+        {
+          "encounter": 3343,
+          "parse": 64.0,
+          "spec": "Retribution"
+        },
+        {
+          "encounter": 3344,
+          "parse": 91.0,
+          "spec": "Retribution"
+        },
+        {
+          "encounter": 3345,
+          "parse": 81.0,
+          "spec": "Retribution"
+        },
+        {
+          "encounter": 3346,
+          "parse": 33.0,
+          "spec": "Retribution"
+        },
+        {
+          "encounter": 3347,
+          "parse": 61.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3348,
+          "parse": 41.0,
+          "spec": "Retribution"
+        },
+        {
+          "encounter": 3349,
+          "parse": 27.0,
+          "spec": "Retribution"
+        },
+        {
+          "encounter": 251084,
+          "parse": 92.0,
+          "spec": "Retribution"
+        }
+      ]
+    },
+    "jandy hd": {
+      "name": "Jandy Hd",
+      "class": 4,
+      "rows": [
+        {
+          "encounter": 3483,
+          "parse": 96.0,
+          "spec": "Combat"
+        },
+        {
+          "encounter": 3484,
+          "parse": 95.0,
+          "spec": "Combat"
+        },
+        {
+          "encounter": 3485,
+          "parse": 70.0,
+          "spec": "Combat"
+        },
+        {
+          "encounter": 3486,
+          "parse": 93.0,
+          "spec": "Combat"
+        },
+        {
+          "encounter": 3487,
+          "parse": 78.0,
+          "spec": "Combat"
+        },
+        {
+          "encounter": 3489,
+          "parse": 81.0,
+          "spec": "Combat"
+        },
+        {
+          "encounter": 3490,
+          "parse": 75.0,
+          "spec": "Combat"
+        },
+        {
+          "encounter": 3491,
+          "parse": 96.0,
+          "spec": "Combat"
+        }
+      ]
+    },
+    "jane sorcerer": {
+      "name": "Jane Sorcerer",
+      "class": 8,
+      "rows": [
+        {
+          "encounter": 251084,
+          "parse": 91.0,
+          "spec": "Frost"
+        }
+      ]
+    },
+    "jarvan vl": {
+      "name": "Jarvan Vl",
+      "class": 2,
+      "rows": [
+        {
+          "encounter": 3337,
+          "parse": 86.0,
+          "spec": "Retribution"
+        },
+        {
+          "encounter": 3338,
+          "parse": 96.0,
+          "spec": "Retribution"
+        },
+        {
+          "encounter": 3339,
+          "parse": 96.0,
+          "spec": "Retribution"
+        },
+        {
+          "encounter": 3340,
+          "parse": 93.0,
+          "spec": "Retribution"
+        },
+        {
+          "encounter": 3341,
+          "parse": 11.0,
+          "spec": "Retribution"
+        },
+        {
+          "encounter": 3342,
+          "parse": 88.0,
+          "spec": "Retribution"
+        },
+        {
+          "encounter": 3343,
+          "parse": 95.0,
+          "spec": "Retribution"
+        },
+        {
+          "encounter": 3344,
+          "parse": 82.0,
+          "spec": "Retribution"
+        },
+        {
+          "encounter": 3345,
+          "parse": 91.0,
+          "spec": "Retribution"
+        },
+        {
+          "encounter": 3346,
+          "parse": 75.0,
+          "spec": "Retribution"
+        },
+        {
+          "encounter": 3347,
+          "parse": 89.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3348,
+          "parse": 57.0,
+          "spec": "Retribution"
+        },
+        {
+          "encounter": 3349,
+          "parse": 31.0,
+          "spec": "Retribution"
+        },
+        {
+          "encounter": 251084,
+          "parse": 83.0,
+          "spec": "Retribution"
+        }
+      ]
+    },
+    "john entitled": {
+      "name": "John Entitled",
+      "class": 4,
+      "rows": [
+        {
+          "encounter": 251084,
+          "parse": 2.0,
+          "spec": "Subtlety"
+        }
+      ]
+    },
+    "john spellguy": {
+      "name": "John Spellguy",
+      "class": 7,
+      "rows": [
+        {
+          "encounter": 3483,
+          "parse": 21.0,
+          "spec": "Enhancement"
+        },
+        {
+          "encounter": 3484,
+          "parse": 57.0,
+          "spec": "Enhancement"
+        },
+        {
+          "encounter": 3485,
+          "parse": 47.0,
+          "spec": "Enhancement"
+        },
+        {
+          "encounter": 3486,
+          "parse": 32.0,
+          "spec": "Enhancement"
+        },
+        {
+          "encounter": 3487,
+          "parse": 69.0,
+          "spec": "Enhancement"
+        },
+        {
+          "encounter": 3489,
+          "parse": 14.0,
+          "spec": "Enhancement"
+        },
+        {
+          "encounter": 3490,
+          "parse": 35.0,
+          "spec": "Enhancement"
+        },
+        {
+          "encounter": 3491,
+          "parse": 42.0,
+          "spec": "Enhancement"
+        }
+      ]
+    },
+    "johnny lols": {
+      "name": "Johnny Lols",
+      "class": 3,
+      "rows": [
+        {
+          "encounter": 3337,
+          "parse": 89.0,
+          "spec": "Marksmanship"
+        },
+        {
+          "encounter": 3338,
+          "parse": 68.0,
+          "spec": "Marksmanship"
+        },
+        {
+          "encounter": 3339,
+          "parse": 93.0,
+          "spec": "Marksmanship"
+        },
+        {
+          "encounter": 3340,
+          "parse": 97.0,
+          "spec": "Marksmanship"
+        },
+        {
+          "encounter": 3341,
+          "parse": 82.0,
+          "spec": "Marksmanship"
+        },
+        {
+          "encounter": 3342,
+          "parse": 64.0,
+          "spec": "Marksmanship"
+        },
+        {
+          "encounter": 3343,
+          "parse": 71.0,
+          "spec": "Marksmanship"
+        },
+        {
+          "encounter": 3344,
+          "parse": 91.0,
+          "spec": "Marksmanship"
+        },
+        {
+          "encounter": 3345,
+          "parse": 96.0,
+          "spec": "Marksmanship"
+        },
+        {
+          "encounter": 3346,
+          "parse": 96.0,
+          "spec": "Marksmanship"
+        },
+        {
+          "encounter": 3347,
+          "parse": 90.0,
+          "spec": "Marksmanship"
+        },
+        {
+          "encounter": 3348,
+          "parse": 11.0,
+          "spec": "Marksmanship"
+        },
+        {
+          "encounter": 3349,
+          "parse": 64.0,
+          "spec": "Marksmanship"
+        },
+        {
+          "encounter": 3483,
+          "parse": 90.0,
+          "spec": "Marksmanship"
+        },
+        {
+          "encounter": 3484,
+          "parse": 77.0,
+          "spec": "Marksmanship"
+        },
+        {
+          "encounter": 3485,
+          "parse": 21.0,
+          "spec": "Marksmanship"
+        },
+        {
+          "encounter": 3486,
+          "parse": 75.0,
+          "spec": "Marksmanship"
+        },
+        {
+          "encounter": 3487,
+          "parse": 90.0,
+          "spec": "Marksmanship"
+        },
+        {
+          "encounter": 3489,
+          "parse": 81.0,
+          "spec": "Marksmanship"
+        },
+        {
+          "encounter": 3490,
+          "parse": 73.0,
+          "spec": "Marksmanship"
+        },
+        {
+          "encounter": 3491,
+          "parse": 87.0,
+          "spec": "Marksmanship"
+        }
+      ]
+    },
+    "kanda hunt": {
+      "name": "Kanda Hunt",
+      "class": 3,
+      "rows": [
+        {
+          "encounter": 3337,
+          "parse": 85.0,
+          "spec": "Marksmanship"
+        },
+        {
+          "encounter": 3338,
+          "parse": 80.0,
+          "spec": "Marksmanship"
+        },
+        {
+          "encounter": 3339,
+          "parse": 13.0,
+          "spec": "Marksmanship"
+        },
+        {
+          "encounter": 3340,
+          "parse": 85.0,
+          "spec": "Marksmanship"
+        },
+        {
+          "encounter": 3341,
+          "parse": 82.0,
+          "spec": "Marksmanship"
+        },
+        {
+          "encounter": 3342,
+          "parse": 20.0,
+          "spec": "Marksmanship"
+        },
+        {
+          "encounter": 3343,
+          "parse": 85.0,
+          "spec": "Marksmanship"
+        },
+        {
+          "encounter": 3344,
+          "parse": 91.0,
+          "spec": "Marksmanship"
+        },
+        {
+          "encounter": 3345,
+          "parse": 80.0,
+          "spec": "Marksmanship"
+        },
+        {
+          "encounter": 3346,
+          "parse": 63.0,
+          "spec": "Marksmanship"
+        },
+        {
+          "encounter": 3347,
+          "parse": 84.0,
+          "spec": "Marksmanship"
+        },
+        {
+          "encounter": 3348,
+          "parse": 71.0,
+          "spec": "Marksmanship"
+        },
+        {
+          "encounter": 3349,
+          "parse": 34.0,
+          "spec": "Marksmanship"
+        },
+        {
+          "encounter": 251084,
+          "parse": 99.0,
+          "spec": "Marksmanship"
+        }
+      ]
+    },
+    "kanda lightsworn": {
+      "name": "Kanda Lightsworn",
+      "class": 2,
+      "rows": [
+        {
+          "encounter": 3483,
+          "parse": 51.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3484,
+          "parse": 32.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3485,
+          "parse": 24.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3486,
+          "parse": 10.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3487,
+          "parse": 17.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3489,
+          "parse": 35.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3490,
+          "parse": 9.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3491,
+          "parse": 50.0,
+          "spec": "Holy"
+        }
+      ]
+    },
+    "krutchs pain": {
+      "name": "Krutchs Pain",
+      "class": 5,
+      "rows": [
+        {
+          "encounter": 3337,
+          "parse": 66.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3338,
+          "parse": 80.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3339,
+          "parse": 73.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3340,
+          "parse": 78.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3341,
+          "parse": 64.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3342,
+          "parse": 53.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3343,
+          "parse": 53.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3344,
+          "parse": 89.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3345,
+          "parse": 67.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3346,
+          "parse": 65.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3347,
+          "parse": 16.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3348,
+          "parse": 22.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3349,
+          "parse": 62.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 251084,
+          "parse": 96.0,
+          "spec": "Shadow"
+        }
+      ]
+    },
+    "little trend": {
+      "name": "Little Trend",
+      "class": 8,
+      "rows": [
+        {
+          "encounter": 3337,
+          "parse": 55.0,
+          "spec": "Arcane"
+        },
+        {
+          "encounter": 3338,
+          "parse": 80.0,
+          "spec": "Arcane"
+        },
+        {
+          "encounter": 3339,
+          "parse": 47.0,
+          "spec": "Arcane"
+        },
+        {
+          "encounter": 3340,
+          "parse": 59.0,
+          "spec": "Arcane"
+        },
+        {
+          "encounter": 3341,
+          "parse": 30.0,
+          "spec": "Arcane"
+        },
+        {
+          "encounter": 3342,
+          "parse": 46.0,
+          "spec": "Arcane"
+        },
+        {
+          "encounter": 3343,
+          "parse": 39.0,
+          "spec": "Arcane"
+        },
+        {
+          "encounter": 3344,
+          "parse": 20.0,
+          "spec": "Arcane"
+        },
+        {
+          "encounter": 3345,
+          "parse": 29.0,
+          "spec": "Fire"
+        },
+        {
+          "encounter": 3346,
+          "parse": 51.0,
+          "spec": "Arcane"
+        },
+        {
+          "encounter": 3347,
+          "parse": 52.0,
+          "spec": "Arcane"
+        },
+        {
+          "encounter": 3348,
+          "parse": 16.0,
+          "spec": "Arcane"
+        },
+        {
+          "encounter": 3349,
+          "parse": 6.0,
+          "spec": "Arcane"
+        },
+        {
+          "encounter": 3483,
+          "parse": 36.0,
+          "spec": "Arcane"
+        },
+        {
+          "encounter": 3484,
+          "parse": 33.0,
+          "spec": "Arcane"
+        },
+        {
+          "encounter": 3485,
+          "parse": 13.0,
+          "spec": "Arcane"
+        },
+        {
+          "encounter": 3486,
+          "parse": 25.0,
+          "spec": "Arcane"
+        },
+        {
+          "encounter": 3487,
+          "parse": 18.0,
+          "spec": "Arcane"
+        },
+        {
+          "encounter": 3489,
+          "parse": 9.0,
+          "spec": "Arcane"
+        },
+        {
+          "encounter": 3490,
+          "parse": 7.0,
+          "spec": "Arcane"
+        },
+        {
+          "encounter": 3491,
+          "parse": 9.0,
+          "spec": "Arcane"
+        },
+        {
+          "encounter": 251084,
+          "parse": 85.0,
+          "spec": "Frost"
+        }
+      ]
+    },
+    "lover scott": {
+      "name": "Lover Scott",
+      "class": 11,
+      "rows": [
+        {
+          "encounter": 3483,
+          "parse": 45.0,
+          "spec": "Balance"
+        },
+        {
+          "encounter": 3484,
+          "parse": 36.0,
+          "spec": "Balance"
+        },
+        {
+          "encounter": 3485,
+          "parse": 26.0,
+          "spec": "Balance"
+        },
+        {
+          "encounter": 3486,
+          "parse": 20.0,
+          "spec": "Balance"
+        },
+        {
+          "encounter": 3487,
+          "parse": 38.0,
+          "spec": "Balance"
+        },
+        {
+          "encounter": 3489,
+          "parse": 32.0,
+          "spec": "Balance"
+        },
+        {
+          "encounter": 3490,
+          "parse": 28.0,
+          "spec": "Balance"
+        },
+        {
+          "encounter": 3491,
+          "parse": 32.0,
+          "spec": "Balance"
+        },
+        {
+          "encounter": 251084,
+          "parse": 89.0,
+          "spec": "Restoration"
+        }
+      ]
+    },
+    "låni naturian": {
+      "name": "Låni Naturian",
+      "class": 11,
+      "rows": [
+        {
+          "encounter": 3337,
+          "parse": 16.0,
+          "spec": "Balance"
+        },
+        {
+          "encounter": 3338,
+          "parse": 40.0,
+          "spec": "Balance"
+        },
+        {
+          "encounter": 3339,
+          "parse": 19.0,
+          "spec": "Balance"
+        },
+        {
+          "encounter": 3340,
+          "parse": 32.0,
+          "spec": "Balance"
+        },
+        {
+          "encounter": 3341,
+          "parse": 23.0,
+          "spec": "Balance"
+        },
+        {
+          "encounter": 3342,
+          "parse": 9.0,
+          "spec": "Balance"
+        },
+        {
+          "encounter": 3343,
+          "parse": 25.0,
+          "spec": "Balance"
+        },
+        {
+          "encounter": 3344,
+          "parse": 29.0,
+          "spec": "Balance"
+        },
+        {
+          "encounter": 3345,
+          "parse": 24.0,
+          "spec": "Balance"
+        },
+        {
+          "encounter": 3346,
+          "parse": 24.0,
+          "spec": "Balance"
+        },
+        {
+          "encounter": 3347,
+          "parse": 12.0,
+          "spec": "Balance"
+        },
+        {
+          "encounter": 3348,
+          "parse": 13.0,
+          "spec": "Balance"
+        },
+        {
+          "encounter": 3349,
+          "parse": 7.0,
+          "spec": "Balance"
+        },
+        {
+          "encounter": 251084,
+          "parse": 47.0,
+          "spec": "Balance"
+        }
+      ]
+    },
+    "niamh bris": {
+      "name": "Niamh Bris",
+      "class": 11,
+      "rows": [
+        {
+          "encounter": 3337,
+          "parse": 63.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3338,
+          "parse": 30.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3339,
+          "parse": 40.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3340,
+          "parse": 50.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3341,
+          "parse": 60.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3342,
+          "parse": 30.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3343,
+          "parse": 40.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3344,
+          "parse": 50.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3345,
+          "parse": 55.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3346,
+          "parse": 25.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3347,
+          "parse": 60.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3348,
+          "parse": 40.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3349,
+          "parse": 78.0,
+          "spec": "Restoration"
+        }
+      ]
+    },
+    "oli shad": {
+      "name": "Oli Shad",
+      "class": 5,
+      "rows": [
+        {
+          "encounter": 3337,
+          "parse": 65.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3338,
+          "parse": 67.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3339,
+          "parse": 77.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3340,
+          "parse": 59.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3341,
+          "parse": 6.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3342,
+          "parse": 48.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3343,
+          "parse": 63.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3344,
+          "parse": 76.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3345,
+          "parse": 44.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3346,
+          "parse": 46.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3347,
+          "parse": 25.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3348,
+          "parse": 3.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3349,
+          "parse": 18.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 251084,
+          "parse": 72.0,
+          "spec": "Shadow"
+        }
+      ]
+    },
+    "oopsie doopse": {
+      "name": "Oopsie Doopse",
+      "class": 11,
+      "rows": [
+        {
+          "encounter": 3337,
+          "parse": 40.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3338,
+          "parse": 30.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3339,
+          "parse": 40.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3340,
+          "parse": 50.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3341,
+          "parse": 60.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3342,
+          "parse": 40.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3343,
+          "parse": 50.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3344,
+          "parse": 50.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3345,
+          "parse": 55.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3346,
+          "parse": 30.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3347,
+          "parse": 60.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3348,
+          "parse": 52.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3349,
+          "parse": 40.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 251084,
+          "parse": 38.0,
+          "spec": "Restoration"
+        }
+      ]
+    },
+    "orin runeforge": {
+      "name": "Orin Runeforge",
+      "class": 8,
+      "rows": [
+        {
+          "encounter": 251084,
+          "parse": 8.0,
+          "spec": "Frost"
+        }
+      ]
+    },
+    "perma crithispants": {
+      "name": "Perma Crithispants",
+      "class": 4,
+      "rows": [
+        {
+          "encounter": 3337,
+          "parse": 73.0,
+          "spec": "Subtlety"
+        },
+        {
+          "encounter": 3338,
+          "parse": 25.0,
+          "spec": "Subtlety"
+        },
+        {
+          "encounter": 3339,
+          "parse": 60.0,
+          "spec": "Subtlety"
+        },
+        {
+          "encounter": 3340,
+          "parse": 64.0,
+          "spec": "Subtlety"
+        },
+        {
+          "encounter": 3341,
+          "parse": 8.0,
+          "spec": "Subtlety"
+        },
+        {
+          "encounter": 3342,
+          "parse": 30.0,
+          "spec": "Subtlety"
+        },
+        {
+          "encounter": 3343,
+          "parse": 47.0,
+          "spec": "Subtlety"
+        },
+        {
+          "encounter": 3344,
+          "parse": 76.0,
+          "spec": "Subtlety"
+        },
+        {
+          "encounter": 3345,
+          "parse": 76.0,
+          "spec": "Subtlety"
+        },
+        {
+          "encounter": 3346,
+          "parse": 40.0,
+          "spec": "Subtlety"
+        },
+        {
+          "encounter": 3347,
+          "parse": 29.0,
+          "spec": "Subtlety"
+        },
+        {
+          "encounter": 3348,
+          "parse": 14.0,
+          "spec": "Subtlety"
+        },
+        {
+          "encounter": 3349,
+          "parse": 23.0,
+          "spec": "Subtlety"
+        },
+        {
+          "encounter": 251084,
+          "parse": 20.0,
+          "spec": "Subtlety"
+        }
+      ]
+    },
+    "pocket tank": {
+      "name": "Pocket Tank",
+      "class": 1,
+      "rows": [
+        {
+          "encounter": 3337,
+          "parse": 68.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3338,
+          "parse": 80.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3339,
+          "parse": 98.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3340,
+          "parse": 95.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3341,
+          "parse": 74.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3342,
+          "parse": 34.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3343,
+          "parse": 76.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3344,
+          "parse": 97.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3345,
+          "parse": 57.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3346,
+          "parse": 58.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3347,
+          "parse": 92.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3348,
+          "parse": 21.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3349,
+          "parse": 51.0,
+          "spec": "Protection"
+        }
+      ]
+    },
+    "rek les": {
+      "name": "Rek Les",
+      "class": 9,
+      "rows": [
+        {
+          "encounter": 3337,
+          "parse": 60.0,
+          "spec": "Destruction"
+        },
+        {
+          "encounter": 3338,
+          "parse": 58.0,
+          "spec": "Destruction"
+        },
+        {
+          "encounter": 3339,
+          "parse": 38.0,
+          "spec": "Destruction"
+        },
+        {
+          "encounter": 3340,
+          "parse": 79.0,
+          "spec": "Destruction"
+        },
+        {
+          "encounter": 3341,
+          "parse": 9.0,
+          "spec": "Destruction"
+        },
+        {
+          "encounter": 3342,
+          "parse": 46.0,
+          "spec": "Destruction"
+        },
+        {
+          "encounter": 3343,
+          "parse": 32.0,
+          "spec": "Destruction"
+        },
+        {
+          "encounter": 3344,
+          "parse": 66.0,
+          "spec": "Destruction"
+        },
+        {
+          "encounter": 3345,
+          "parse": 39.0,
+          "spec": "Destruction"
+        },
+        {
+          "encounter": 3346,
+          "parse": 42.0,
+          "spec": "Destruction"
+        },
+        {
+          "encounter": 3347,
+          "parse": 50.0,
+          "spec": "Destruction"
+        },
+        {
+          "encounter": 3348,
+          "parse": 9.0,
+          "spec": "Destruction"
+        },
+        {
+          "encounter": 3349,
+          "parse": 18.0,
+          "spec": "Destruction"
+        }
+      ]
+    },
+    "rerail forever": {
+      "name": "Rerail Forever",
+      "class": 5,
+      "rows": [
+        {
+          "encounter": 3337,
+          "parse": 38.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3338,
+          "parse": 73.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3339,
+          "parse": 71.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3340,
+          "parse": 62.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3341,
+          "parse": 68.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3342,
+          "parse": 29.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3343,
+          "parse": 65.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3344,
+          "parse": 18.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3345,
+          "parse": 46.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3346,
+          "parse": 40.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3347,
+          "parse": 18.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3348,
+          "parse": 30.0,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3349,
+          "parse": 70.0,
+          "spec": "Holy"
+        },
+        {
+          "encounter": 251084,
+          "parse": 54.0,
+          "spec": "Shadow"
+        }
+      ]
+    },
+    "smoobo pally": {
+      "name": "Smoobo Pally",
+      "class": 2,
+      "rows": [
+        {
+          "encounter": 3337,
+          "parse": 30.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3338,
+          "parse": 70.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3339,
+          "parse": 58.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3340,
+          "parse": 51.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3341,
+          "parse": 88.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3342,
+          "parse": 24.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3343,
+          "parse": 45.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3344,
+          "parse": 56.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3345,
+          "parse": 79.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3346,
+          "parse": 3.0,
+          "spec": "Retribution"
+        },
+        {
+          "encounter": 3347,
+          "parse": 11.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3348,
+          "parse": 59.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3349,
+          "parse": 59.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 251084,
+          "parse": 61.0,
+          "spec": "Protection"
+        }
+      ]
+    },
+    "sniper sogeking": {
+      "name": "Sniper Sogeking",
+      "class": 3,
+      "rows": [
+        {
+          "encounter": 3483,
+          "parse": 72.0,
+          "spec": "Marksmanship"
+        },
+        {
+          "encounter": 3484,
+          "parse": 76.0,
+          "spec": "Marksmanship"
+        },
+        {
+          "encounter": 3485,
+          "parse": 8.0,
+          "spec": "Marksmanship"
+        },
+        {
+          "encounter": 3486,
+          "parse": 43.0,
+          "spec": "Marksmanship"
+        },
+        {
+          "encounter": 3487,
+          "parse": 88.0,
+          "spec": "Marksmanship"
+        },
+        {
+          "encounter": 3489,
+          "parse": 33.0,
+          "spec": "Marksmanship"
+        },
+        {
+          "encounter": 3490,
+          "parse": 24.0,
+          "spec": "Marksmanship"
+        },
+        {
+          "encounter": 3491,
+          "parse": 51.0,
+          "spec": "Marksmanship"
+        }
+      ]
+    },
+    "steve xxl": {
+      "name": "Steve Xxl",
+      "class": 7,
+      "rows": [
+        {
+          "encounter": 3337,
+          "parse": 67.0,
+          "spec": "Elemental"
+        },
+        {
+          "encounter": 3338,
+          "parse": 89.0,
+          "spec": "Elemental"
+        },
+        {
+          "encounter": 3339,
+          "parse": 65.0,
+          "spec": "Elemental"
+        },
+        {
+          "encounter": 3340,
+          "parse": 71.0,
+          "spec": "Elemental"
+        },
+        {
+          "encounter": 3341,
+          "parse": 77.0,
+          "spec": "Elemental"
+        },
+        {
+          "encounter": 3342,
+          "parse": 69.0,
+          "spec": "Elemental"
+        },
+        {
+          "encounter": 3343,
+          "parse": 74.0,
+          "spec": "Elemental"
+        },
+        {
+          "encounter": 3344,
+          "parse": 88.0,
+          "spec": "Elemental"
+        },
+        {
+          "encounter": 3345,
+          "parse": 65.0,
+          "spec": "Elemental"
+        },
+        {
+          "encounter": 3346,
+          "parse": 71.0,
+          "spec": "Elemental"
+        },
+        {
+          "encounter": 3347,
+          "parse": 74.0,
+          "spec": "Elemental"
+        },
+        {
+          "encounter": 3348,
+          "parse": 31.0,
+          "spec": "Elemental"
+        },
+        {
+          "encounter": 3349,
+          "parse": 12.0,
+          "spec": "Elemental"
+        }
+      ]
+    },
+    "swirly forever": {
+      "name": "Swirly Forever",
+      "class": 1,
+      "rows": [
+        {
+          "encounter": 3337,
+          "parse": 83.0,
+          "spec": "Fury"
+        },
+        {
+          "encounter": 3338,
+          "parse": 73.0,
+          "spec": "Fury"
+        },
+        {
+          "encounter": 3339,
+          "parse": 77.0,
+          "spec": "Fury"
+        },
+        {
+          "encounter": 3340,
+          "parse": 80.0,
+          "spec": "Fury"
+        },
+        {
+          "encounter": 3341,
+          "parse": 71.0,
+          "spec": "Fury"
+        },
+        {
+          "encounter": 3342,
+          "parse": 22.0,
+          "spec": "Fury"
+        },
+        {
+          "encounter": 3343,
+          "parse": 23.0,
+          "spec": "Fury"
+        },
+        {
+          "encounter": 3344,
+          "parse": 90.0,
+          "spec": "Fury"
+        },
+        {
+          "encounter": 3345,
+          "parse": 73.0,
+          "spec": "Fury"
+        },
+        {
+          "encounter": 3346,
+          "parse": 37.0,
+          "spec": "Fury"
+        },
+        {
+          "encounter": 3347,
+          "parse": 19.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3348,
+          "parse": 45.0,
+          "spec": "Fury"
+        },
+        {
+          "encounter": 3349,
+          "parse": 44.0,
+          "spec": "Fury"
+        },
+        {
+          "encounter": 251084,
+          "parse": 81.0,
+          "spec": "Fury"
+        }
+      ]
+    },
+    "szambo bloom": {
+      "name": "Szambo Bloom",
+      "class": 11,
+      "rows": [
+        {
+          "encounter": 3337,
+          "parse": 40.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3338,
+          "parse": 30.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3339,
+          "parse": 57.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3340,
+          "parse": 60.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3341,
+          "parse": 60.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3342,
+          "parse": 40.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3343,
+          "parse": 50.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3344,
+          "parse": 60.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3345,
+          "parse": 61.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3346,
+          "parse": 30.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3347,
+          "parse": 60.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3348,
+          "parse": 40.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3349,
+          "parse": 30.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 251084,
+          "parse": 39.0,
+          "spec": "Restoration"
+        }
+      ]
+    },
+    "tene bris": {
+      "name": "Tene Bris",
+      "class": 1,
+      "rows": [
+        {
+          "encounter": 3483,
+          "parse": 94.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3484,
+          "parse": 89.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3485,
+          "parse": 71.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3486,
+          "parse": 78.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3487,
+          "parse": 76.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3489,
+          "parse": 7.0,
+          "spec": "Fury"
+        },
+        {
+          "encounter": 3490,
+          "parse": 54.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3491,
+          "parse": 96.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 251084,
+          "parse": 74.0,
+          "spec": "Protection"
+        }
+      ]
+    },
+    "thicc russian": {
+      "name": "Thicc Russian",
+      "class": 5,
+      "rows": [
+        {
+          "encounter": 3337,
+          "parse": 40.0,
+          "spec": "Holy"
+        },
+        {
+          "encounter": 3338,
+          "parse": 30.0,
+          "spec": "Holy"
+        },
+        {
+          "encounter": 3339,
+          "parse": 40.0,
+          "spec": "Holy"
+        },
+        {
+          "encounter": 3340,
+          "parse": 51.0,
+          "spec": "Holy"
+        },
+        {
+          "encounter": 3341,
+          "parse": 60.0,
+          "spec": "Holy"
+        },
+        {
+          "encounter": 3342,
+          "parse": 40.0,
+          "spec": "Holy"
+        },
+        {
+          "encounter": 3343,
+          "parse": 50.0,
+          "spec": "Holy"
+        },
+        {
+          "encounter": 3344,
+          "parse": 60.0,
+          "spec": "Holy"
+        },
+        {
+          "encounter": 3345,
+          "parse": 40.0,
+          "spec": "Holy"
+        },
+        {
+          "encounter": 3346,
+          "parse": 30.0,
+          "spec": "Holy"
+        },
+        {
+          "encounter": 3347,
+          "parse": 60.0,
+          "spec": "Holy"
+        },
+        {
+          "encounter": 3348,
+          "parse": 70.0,
+          "spec": "Holy"
+        },
+        {
+          "encounter": 3349,
+          "parse": 30.0,
+          "spec": "Holy"
+        },
+        {
+          "encounter": 251084,
+          "parse": 25.0,
+          "spec": "Holy"
+        }
+      ]
+    },
+    "trailerpark boys": {
+      "name": "Trailerpark Boys",
+      "class": 11,
+      "rows": [
+        {
+          "encounter": 251084,
+          "parse": 95.0,
+          "spec": "Feral"
+        }
+      ]
+    },
+    "twm ofc": {
+      "name": "Twm Ofc",
+      "class": 1,
+      "rows": [
+        {
+          "encounter": 3337,
+          "parse": 70.0,
+          "spec": "Fury"
+        },
+        {
+          "encounter": 3338,
+          "parse": 95.0,
+          "spec": "Fury"
+        },
+        {
+          "encounter": 3339,
+          "parse": 64.0,
+          "spec": "Fury"
+        },
+        {
+          "encounter": 3340,
+          "parse": 88.0,
+          "spec": "Fury"
+        },
+        {
+          "encounter": 3341,
+          "parse": 20.0,
+          "spec": "Fury"
+        },
+        {
+          "encounter": 3342,
+          "parse": 55.0,
+          "spec": "Fury"
+        },
+        {
+          "encounter": 3343,
+          "parse": 66.0,
+          "spec": "Fury"
+        },
+        {
+          "encounter": 3344,
+          "parse": 97.0,
+          "spec": "Fury"
+        },
+        {
+          "encounter": 3345,
+          "parse": 91.0,
+          "spec": "Fury"
+        },
+        {
+          "encounter": 3346,
+          "parse": 35.0,
+          "spec": "Fury"
+        },
+        {
+          "encounter": 3347,
+          "parse": 44.0,
+          "spec": "Fury"
+        },
+        {
+          "encounter": 3348,
+          "parse": 30.0,
+          "spec": "Fury"
+        },
+        {
+          "encounter": 3349,
+          "parse": 10.0,
+          "spec": "Fury"
+        },
+        {
+          "encounter": 251084,
+          "parse": 12.0,
+          "spec": "Fury"
+        }
+      ]
+    },
+    "twomany dabs": {
+      "name": "Twomany Dabs",
+      "class": 11,
+      "rows": [
+        {
+          "encounter": 3339,
+          "parse": 40.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3340,
+          "parse": 61.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3344,
+          "parse": 60.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3345,
+          "parse": 40.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3483,
+          "parse": 40.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3484,
+          "parse": 50.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3485,
+          "parse": 75.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3486,
+          "parse": 30.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3487,
+          "parse": 50.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3489,
+          "parse": 40.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3490,
+          "parse": 33.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3491,
+          "parse": 50.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 251084,
+          "parse": 30.0,
+          "spec": "Restoration"
+        }
+      ]
+    },
+    "wandering monarch": {
+      "name": "Wandering Monarch",
+      "class": 9,
+      "rows": [
+        {
+          "encounter": 3337,
+          "parse": 80.0,
+          "spec": "Destruction"
+        },
+        {
+          "encounter": 3338,
+          "parse": 85.0,
+          "spec": "Destruction"
+        },
+        {
+          "encounter": 3339,
+          "parse": 76.0,
+          "spec": "Destruction"
+        },
+        {
+          "encounter": 3340,
+          "parse": 81.0,
+          "spec": "Destruction"
+        },
+        {
+          "encounter": 3341,
+          "parse": 10.0,
+          "spec": "Destruction"
+        },
+        {
+          "encounter": 3342,
+          "parse": 41.0,
+          "spec": "Destruction"
+        },
+        {
+          "encounter": 3343,
+          "parse": 91.0,
+          "spec": "Destruction"
+        },
+        {
+          "encounter": 3344,
+          "parse": 57.0,
+          "spec": "Destruction"
+        },
+        {
+          "encounter": 3345,
+          "parse": 70.0,
+          "spec": "Destruction"
+        },
+        {
+          "encounter": 3346,
+          "parse": 64.0,
+          "spec": "Destruction"
+        },
+        {
+          "encounter": 3347,
+          "parse": 90.0,
+          "spec": "Destruction"
+        },
+        {
+          "encounter": 3348,
+          "parse": 6.0,
+          "spec": "Destruction"
+        },
+        {
+          "encounter": 3349,
+          "parse": 72.0,
+          "spec": "Destruction"
+        },
+        {
+          "encounter": 251084,
+          "parse": 99.0,
+          "spec": "Destruction"
+        }
+      ]
+    },
+    "yopp swag": {
+      "name": "Yopp Swag",
+      "class": 1,
+      "rows": [
+        {
+          "encounter": 3337,
+          "parse": 96.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3338,
+          "parse": 75.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3339,
+          "parse": 81.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3340,
+          "parse": 92.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3341,
+          "parse": 91.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3342,
+          "parse": 45.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3343,
+          "parse": 55.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3344,
+          "parse": 65.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3345,
+          "parse": 85.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3346,
+          "parse": 26.0,
+          "spec": "Fury"
+        },
+        {
+          "encounter": 3347,
+          "parse": 92.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3348,
+          "parse": 61.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3349,
+          "parse": 36.0,
+          "spec": "Protection"
+        }
+      ]
+    },
+    "zilkas preest": {
+      "name": "Zilkas Preest",
+      "class": 5,
+      "rows": [
+        {
+          "encounter": 251084,
+          "parse": 51.0,
+          "spec": "Shadow"
+        }
+      ]
+    },
+    "zim zim": {
+      "name": "Zim Zim",
+      "class": 1,
+      "rows": [
+        {
+          "encounter": 3337,
+          "parse": 71.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3338,
+          "parse": 87.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3339,
+          "parse": 97.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3340,
+          "parse": 74.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3341,
+          "parse": 83.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3342,
+          "parse": 67.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3343,
+          "parse": 96.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3344,
+          "parse": 94.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3345,
+          "parse": 89.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3346,
+          "parse": 86.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3347,
+          "parse": 73.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3348,
+          "parse": 88.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3349,
+          "parse": 23.0,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 251084,
+          "parse": 93.0,
+          "spec": "Protection"
+        }
+      ]
+    },
+    "zimbob smalls": {
+      "name": "Zimbob Smalls",
+      "class": 5,
+      "rows": [
+        {
+          "encounter": 3337,
+          "parse": 40.0,
+          "spec": "Holy"
+        },
+        {
+          "encounter": 3338,
+          "parse": 30.0,
+          "spec": "Holy"
+        },
+        {
+          "encounter": 3339,
+          "parse": 30.0,
+          "spec": "Holy"
+        },
+        {
+          "encounter": 3340,
+          "parse": 40.0,
+          "spec": "Holy"
+        },
+        {
+          "encounter": 3341,
+          "parse": 60.0,
+          "spec": "Holy"
+        },
+        {
+          "encounter": 3342,
+          "parse": 30.0,
+          "spec": "Holy"
+        },
+        {
+          "encounter": 3343,
+          "parse": 40.0,
+          "spec": "Holy"
+        },
+        {
+          "encounter": 3344,
+          "parse": 60.0,
+          "spec": "Holy"
+        },
+        {
+          "encounter": 3345,
+          "parse": 94.0,
+          "spec": "Holy"
+        },
+        {
+          "encounter": 3346,
+          "parse": 25.0,
+          "spec": "Holy"
+        },
+        {
+          "encounter": 3347,
+          "parse": 60.0,
+          "spec": "Holy"
+        },
+        {
+          "encounter": 3348,
+          "parse": 71.0,
+          "spec": "Holy"
+        },
+        {
+          "encounter": 3349,
+          "parse": 30.0,
+          "spec": "Holy"
+        }
       ]
     }
   }

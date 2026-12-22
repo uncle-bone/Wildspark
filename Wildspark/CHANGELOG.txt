@@ -1,3 +1,11 @@
+WildSpark 2.11.4
+- Update WildRolls to ForeverLootRollMover 1.3.13: add an opacity slider (20% to 100%) and an "Always on top" option. Both affect real loot roll frames in keyboard and Gamepad UI and restore the original alpha and frame layer when turned off or WildRolls is disabled. New `/wildrolls opacity 20-100` and `/wildrolls ontop on|off` commands; both controls are also in the WildRolls tab and its Edit Mode panel.
+- Refresh WildInfo rankings: Warcraft Logs US PvE snapshot 2026-12-22 (1,908 US PvE players, 4,370 boss rows). The snapshot includes all 56 Entitled guild characters found in the guild's five public Warcraft Logs attendance reports (50 added through `.github/scripts/wcl_manual_us.json`, 6 already in leaderboard data). The other 143 Entitled roster members have no parses in those guild reports.
+- Refresh WildInfo drop data: Everloot community snapshot 2026-12-22 (5,387 public NPC/item rates from 814 creatures; was 5,235 on 2026-12-18).
+- Regenerate the CMaNGOS Classic respawn reference from the 2026-12-21 CMaNGOS Classic SQLite release: still 7,167 NPC records, with no data changes.
+- Recheck aotc.gg rankings: 1.1.0-20261220 is still the current release and the embedded US/EU/KR/TW data (snapshot 2026-12-20T13:04:27.519Z) matches it.
+- Check other embedded sources and modules; no newer upstream versions were found: QuestDropRates 1.4.30 with ForeverDB build 1.60.1.71542, Questionable Drops 1.5.0, QuestieDB Forever 1.1.15, LibQuestDB 0.2.3, GearScoreForever 1.6.2, LFG Forever 4.0.0, Camping Kit 1.12.2, Forever Minimap Target 1.1.0, NewBuffWhoDis 1.0.0, and ForeverLevelingBiS API v9.
+- Package checks passed; live in-game behavior was not tested.
 WildSpark 2.11.3
 - Make the "Herbs and ore without the profession" option also stop minimap herb and ore icons and profession requirement tooltips when this character does not have Herbalism or Mining. The minimap node scan no longer runs for a profession the character does not have, and the tooltip hook no longer adds "Requires Herbalism ..." or "Requires Mining ..." lines for those nodes.
 - Turning the option on or off updates the minimap icons at once. Learning a profession starts the minimap icons again without a reload.
