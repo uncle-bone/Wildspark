@@ -992,6 +992,7 @@ local function CreateMenu()
 		AddCheckbox(column, "WILDINFO_BUFF_CASTERS", info.GetBuffCastersEnabled, info.SetBuffCastersEnabled)
 		AddCheckbox(column, "WILDINFO_BUFF_CASTER_DEBUFFS", info.GetBuffCasterDebuffs, info.SetBuffCasterDebuffs)
 		AddCheckbox(column, "WILDINFO_BUFF_CASTER_OTHERS", info.GetBuffCasterOthers, info.SetBuffCasterOthers)
+		AddCheckbox(column, "WILDINFO_BUFF_CASTERS_NATIVE", info.GetBuffCasterNative, info.SetBuffCasterNative)
 		local leftHeight = -column.y + 12
 		column.parent:SetHeight(leftHeight)
 

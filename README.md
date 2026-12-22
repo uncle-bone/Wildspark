@@ -1,14 +1,26 @@
 # WildSpark
 
-> **[Download WildSpark 2.11.5 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.11.5/WildSpark-2.11.5.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.11.5))
+> **[Download WildSpark 2.11.6 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.11.6/WildSpark-2.11.6.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.11.6))
 
-**Latest stable release: 2.11.5 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever data, WildInfo's quest-drop and respawn datasets, buff caster details adapted from NewBuffWhoDis, WildInfo's embedded WildGS 1.6.2 module (GearScoreForever core), WildInfo's aotc.gg ranking packages for US, EU, KR and TW and WildInfo's Warcraft Logs US PvE Forever rankings (snapshot 2026-12-22) are embedded and load automatically with WildSpark.
+**Latest stable release: 2.11.6 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever data, WildInfo's quest-drop and respawn datasets, buff caster details adapted from NewBuffWhoDis, WildInfo's embedded WildGS 1.6.2 module (GearScoreForever core), WildInfo's aotc.gg ranking packages for US, EU, KR and TW and WildInfo's Warcraft Logs US PvE Forever rankings (snapshot 2026-12-22) are embedded and load automatically with WildSpark.
 
-WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, player ranking tooltips, buffs, WildFire camping, group finding, WildInfo respawn timers and the WildTarget boss box with minimap target and focus tracking. Version 2.11.5 moves buff caster details into WildInfo, fixes buff tooltip caster detection on WoW Forever, and adds controls for these details to the WildInfo tab. Warcraft Logs US PvE snapshot 2026-12-22 is included.
+WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, player ranking tooltips, buffs, WildFire camping, group finding, WildInfo respawn timers and the WildTarget boss box with minimap target and focus tracking. Version 2.11.6 fixes buff caster tooltips on WoW Forever with EllesmereUI and other Aura Container UI mods, adds the game caster line option to WildInfo, and fixes Forever player names. Warcraft Logs US PvE snapshot 2026-12-22 is included.
 
 Install the `WildSpark` folder from the ZIP into `Interface/AddOns`. The ZIP is built for WoW Forever 1.60.1. WildTarget is a module inside WildSpark, so there is still one addon folder and one line in the addon list. It includes minimap target and focus tracking adapted from Forever Minimap Target. The WildMaps module is no longer in the active addon; its source and the minimap lens stay in the `archive` folder. The WildAuctions addon, the old dungeon atlas, WildGear and the old WildLayer tools are also kept in the `archive` folder of this repository for possible future work.
 
 
+
+## What's new in 2.11.6
+
+- Fix buff caster details with EllesmereUI and other Aura Container UI mods on WoW Forever. Their aura bars and unit-frame icons use the client's engine aura buttons, whose tooltip (`AuraButtonTooltip`) is forbidden to addon code. WildInfo now turns on the game's `tooltipShowAuraCasterNames` setting while buff caster details are on, so the game draws the caster line on every aura tooltip, including EllesmereUI's aura tooltips and the default buff frame. It restores the previous value when the caster option or the new game-line option is turned off.
+- Add the WildInfo tab option "Use the game caster line" (on by default).
+- Fix Forever names in caster lines: join the first name and surname with a space ("Ana Vel") instead of a hyphen.
+- Keep WildInfo's own "Cast by: Name" line as the fallback for clients without the game caster setting. It now accepts tooltips other than `GameTooltip`, caches caster names by GUID, reads `sourceGUID`, retries the lookup shortly after an aura appears and uses the `UNIT_AURA` added-aura list.
+- `/wildinfo caster status` also reports the game CVar value, native caster line hits, non-GameTooltip callbacks, failed line adds and the last tooltip name.
+- Replace four stray control characters in `Locales/enUS.lua` with `->`, so the file compiles cleanly with Lua 5.1 tools.
+- Compatibility check for the 67 loaded addons: WildSpark only adds `TooltipDataProcessor` post-calls and lines to `GameTooltip`, and lets the game draw the caster line on forbidden aura-container tooltips. No tooltip hook or global-name conflict was found with EllesmereUI, Naowh Forever, RatingBuster/StatLogic, Attune, Polestar, Questie, Tank Frames, Baganator, Syndicator, DBM, StutterAlert, BugGrabber/BugSack, WildCHUD, WildMaps or the other loaded addons. WildSpark and EllesmereUI Forever Essentials both write the game's Soft Target CVars (Fishing and LootSparkles); WildSpark does not use the EllesmereUI CVar hold API for those settings.
+- Warcraft Logs US PvE rankings snapshot: 2026-12-22 (1,908 US PvE players, 4,370 boss rows; includes all 56 Entitled guild-report characters; 143 roster members have no guild-report parses).
+- Package checks passed; live in-game behavior was not tested.
 
 ## What's new in 2.11.5
 
@@ -411,7 +423,7 @@ Download the ZIP, extract it, and place the included `WildSpark` folder in the F
 
 WildSpark retains license and attribution files for its embedded components in their respective folders. The original Camping Kit artwork is excluded; WildFire uses replacement artwork with its own license notice. WildInfo is included and modified with permission from the Questionable Drops author. Its data combines QuestieDB Forever, QuestDropRates, QuestDB, Wowhead, and existing WildSpark rows. WildGS 1.6.2 (based on GearScoreForever by Daeler) is embedded as a WildInfo submodule; its options are in the WildInfo tab and its settings are in `WildInfoCharDB.gearScore`. Respawn estimates use local and peer-shared observations first, then a clearly labeled Classic respawn reference table for ordinary NPCs and rares. Reference times are not verified for WoW Forever.
 
-WildInfo's buff caster details adapt NewBuffWhoDis v1.0.0 by DairyManilow with permission under the MIT License; its copyright and license notice are included in `Wildspark/Modules/WildInfo/CasterInfo-LICENSE.txt`.
+WildInfo's buff caster details adapt NewBuffWhoDis v1.0.0 by DairyManilow with permission under the MIT License; its copyright and license notice are included in `Wildspark/Modules/WildInfo/CasterInfo-LICENSE.txt`. On WoW Forever, WildInfo turns on the game's `tooltipShowAuraCasterNames` setting while buff caster details are on so the game draws caster names on engine aura tooltips, including custom aura bars; it restores the previous value when turned off.
 
 WildTarget's minimap target and focus tracking adapts Forever Minimap Target v1.0.1 by Ashtar Senior under GPL-3.0-or-later; its attribution and license are included in `Wildspark/Modules/WildTarget/ForeverMinimapTarget-ATTRIBUTION.md` and `Wildspark/Modules/WildTarget/ForeverMinimapTarget-LICENSE.txt`.
 

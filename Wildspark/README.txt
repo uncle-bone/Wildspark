@@ -117,8 +117,10 @@ WildBuffs casts only when you press a button or its keybind.
 WildInfo
 WildInfo shows quest drop chances, Classic reference respawn times, player
 rankings and buff casters. The WildInfo tab has switches for buff casters,
-debuff casters and casters on other units. Hover over one of your active buffs
-to see its caster when the client identifies them. Use
+debuff casters, casters on other units and the game's caster line. While buff
+casters are on, WildInfo turns on the game setting that draws caster names on
+every aura tooltip, so it also works with custom aura bars and unit frames such
+as EllesmereUI; it restores the old setting when turned off. Use
 `/wildinfo caster status|debug|scan|last` for diagnostics.
 
 WildFire

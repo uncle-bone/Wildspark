@@ -139,6 +139,20 @@ function module.SetBuffCasterOthers(enabled)
     end
 end
 
+function module.GetBuffCasterNative()
+    local db = settings()
+    return db == nil or db.buffCastersNative ~= false
+end
+
+function module.SetBuffCasterNative(enabled)
+    local db = settings()
+    if not db then return end
+    db.buffCastersNative = enabled and true or false
+    if addonNS.WildInfoCasterInfo and addonNS.WildInfoCasterInfo.Refresh then
+        pcall(addonNS.WildInfoCasterInfo.Refresh)
+    end
+end
+
 function module.GetRankingsEnabled()
     local aotc = addonNS.WildInfoAotc
     return aotc ~= nil and aotc.RankingsEnabled() or false

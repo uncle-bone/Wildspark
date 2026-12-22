@@ -27,6 +27,7 @@ ns.defaults = {
     buffCasters = true, -- show buff/debuff casters on aura tooltips
     buffCastersDebuffs = true, -- include debuff auras
     buffCastersOthers = false, -- also show casters on other units
+    buffCastersNative = true, -- use the game's caster line (works with AuraContainer tooltips)
 }
 
 -- ns.db is the saved settings table, available from ADDON_LOADED on.
@@ -596,6 +597,7 @@ eventFrame:SetScript("OnEvent", function(self, event, ...)
         if type(ns.db.buffCasters) ~= "boolean" then ns.db.buffCasters = true end
         if type(ns.db.buffCastersDebuffs) ~= "boolean" then ns.db.buffCastersDebuffs = true end
         if type(ns.db.buffCastersOthers) ~= "boolean" then ns.db.buffCastersOthers = false end
+        if type(ns.db.buffCastersNative) ~= "boolean" then ns.db.buffCastersNative = true end
         self:UnregisterEvent("ADDON_LOADED")
         if not ns.IsActive() then ns.ReleaseData() end
     elseif event == "PLAYER_LOGIN" then
