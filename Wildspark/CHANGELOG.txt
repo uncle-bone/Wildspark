@@ -1,3 +1,7 @@
+WildSpark 2.11.2
+- Fix the WildRolls name in the settings window and Edit Mode title: it now reads WildRolls, not Wild Rolls.
+- Remove in-game recording from WildInfo. WildInfo no longer records drop chances on loot or learns respawn times on nameplates. It shows only the data WildSpark ships (quest drops, ForeverDB rates, Everloot community rates and Classic reference respawn timers). This removes the loot-time drop-chance update work that caused stutters.
+- Package checks passed; live in-game behavior was not tested.
 WildSpark 2.11.1
 - Reduce UI stutters caused by spell, equipment, cooldown and bag item-data updates. Spellbook scans run only when the new-spell helper is on, and event bursts merge into one refresh. WildFire Camping Kit and WildGS skip hidden-frame and duplicate aura/item work.
 - Fix the WildFire Camping Kit "attempt to call a nil value" error in Camping.lua when another addon loads an older copy of the shared KitCore library first. Raise the embedded KitCore build and add a safe refresh fallback.
@@ -71,7 +75,7 @@ WildSpark 2.4.1
 - Add the WildTarget module, the Dungeon Tracker boss box, inside WildSpark. It has its own tab in the settings window and no separate addon folder.
 - Use /ws target for the box and its lock, unlock, reset, help and test commands.
 - Package checks passed; live in-game behavior was not tested.
-- Bring back the WildRolls module (ForeverLootRollMover 1.3.11) with the author's permission, and its Wild Rolls tab in the settings window.
+- Bring back the WildRolls module (ForeverLootRollMover 1.3.11) with the author's permission, and its WildRolls tab in the settings window.
 - Move Blizzard's group loot roll windows and the loot-received alert in Edit Mode, with vote counts, gamepad support, scale, spacing, stack direction and preview controls.
 - Add a package check that fails when LootRollMover.lua is missing from the ZIP.
 - Package checks passed; live in-game behavior was not tested.

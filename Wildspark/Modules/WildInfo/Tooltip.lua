@@ -16,19 +16,6 @@ end
 
 local hasOurLines = false -- the shown GameTooltip contains our lines (cleared on hide)
 
-function ns.RefreshRespawnTooltip()
-    if not ns.IsActive() then return end
-    if not hasOurLines or not GameTooltip:IsShown() then return end
-    if GameTooltip.RefreshData then
-        pcall(GameTooltip.RefreshData, GameTooltip)
-        return
-    end
-    local _, unit = GameTooltip:GetUnit()
-    if unit and not ns.IsSecret(unit) then
-        pcall(GameTooltip.SetUnit, GameTooltip, unit)
-    end
-end
-
 local function IsQuestActive(questID)
     if ns.questsInLog and ns.questsInLog[questID] then return true end
     local isOnQuest = C_QuestLog and C_QuestLog.IsOnQuest
@@ -146,7 +133,6 @@ local function AddTooltipLines(tooltip, guid)
         local row = rows[order[i]]
         local chance = ns.FormatChance(row.percent)
         local usedCrowdRate = false
-        local usedLocalEstimate = false
         if not row.percent then
             local crowdNPC = crowdData and crowdData.data and crowdData.data[npcID]
             local community = crowdNPC and crowdNPC[row.itemID]
@@ -157,25 +143,16 @@ local function AddTooltipLines(tooltip, guid)
                 )
                 usedCrowdRate = true
                 showCrowdCredit = true
-            elseif ns.GetLocalDropRateEstimate then
-                local estimate = ns.GetLocalDropRateEstimate(npcID, row.itemID)
-                if estimate and estimate.percent then
-                    chance = string.format("|cffffd100~%.1f%% local estimate (%d/%d looted corpses)|r", estimate.percent, estimate.drops, estimate.samples)
-                    usedLocalEstimate = true
-                elseif estimate and estimate.samples then
-                    chance = string.format("|cff808080rate unknown; local sample %d/%d looted corpses|r", estimate.samples, estimate.needed or 10)
-                    usedLocalEstimate = true
-                end
             end
         end
-        if not usedCrowdRate and not usedLocalEstimate and row.rateSource and row.rateSource ~= "Classic reference" then
+        if not usedCrowdRate and row.rateSource and row.rateSource ~= "Classic reference" then
             local label = row.percent and (row.rateSource .. " data") or ("no " .. row.rateSource .. " rate")
             if row.rateSource == "ForeverDB" then
                 showForeverDBCredit = true
                 if row.rateSamples then label = string.format("ForeverDB data (%d kills)", row.rateSamples) end
             end
             chance = chance .. " |cff808080(" .. label .. ")|r"
-        elseif not usedCrowdRate and not usedLocalEstimate and row.rateSource == "Classic reference" then
+        elseif not usedCrowdRate and row.rateSource == "Classic reference" then
             chance = chance .. " |cffffc857(Classic reference)|r"
         end
         if row.questOnly then chance = chance .. " |cff808080(quest-only)|r" end

@@ -1,14 +1,21 @@
 # WildSpark
 
-> **[Download WildSpark 2.11.1 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.11.1/WildSpark-2.11.1.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.11.1))
+> **[Download WildSpark 2.11.2 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.11.2/WildSpark-2.11.2.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.11.2))
 
-**Latest stable release: 2.11.1 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever data, WildInfo's quest-drop and respawn datasets, WildInfo's embedded WildGS 1.6.2 module (GearScoreForever core), WildInfo's aotc.gg ranking packages for US, EU, KR and TW and WildInfo's Warcraft Logs US PvE Forever rankings (snapshot 2026-12-21) are embedded and load automatically with WildSpark.
+**Latest stable release: 2.11.2 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever data, WildInfo's quest-drop and respawn datasets, WildInfo's embedded WildGS 1.6.2 module (GearScoreForever core), WildInfo's aotc.gg ranking packages for US, EU, KR and TW and WildInfo's Warcraft Logs US PvE Forever rankings (snapshot 2026-12-21) are embedded and load automatically with WildSpark.
 
-WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, player ranking tooltips, buffs, WildFire camping, group finding, WildInfo respawn estimates and the WildTarget boss box with minimap target and focus tracking. Version 2.11.1 fixes UI stutters from spell, equipment and cooldown updates and fixes the WildFire Camping Kit refresh error when another addon loads an older shared KitCore first. It also renames the WildDrops module to WildInfo and its Gear Score section to WildGS, adds an optional ForeverLevelingBiS API bridge, and updates the Warcraft Logs US PvE snapshot. Per-character settings and all features from 2.11.0 stay the same.
+WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, player ranking tooltips, buffs, WildFire camping, group finding, WildInfo respawn timers and the WildTarget boss box with minimap target and focus tracking. Version 2.11.2 fixes the WildRolls name and removes in-game recording from WildInfo: it no longer records drop chances on loot or learns respawn times on nameplates, and shows only the data WildSpark ships. This removes the loot-time drop-chance update work that caused stutters. Warcraft Logs US PvE snapshot 2026-12-21 is included.
 
 Install the `WildSpark` folder from the ZIP into `Interface/AddOns`. The ZIP is built for WoW Forever 1.60.1. WildTarget is a module inside WildSpark, so there is still one addon folder and one line in the addon list. It includes minimap target and focus tracking adapted from Forever Minimap Target. The WildMaps module is no longer in the active addon; its source and the minimap lens stay in the `archive` folder. The WildAuctions addon, the old dungeon atlas, WildGear and the old WildLayer tools are also kept in the `archive` folder of this repository for possible future work.
 
 
+
+## What's new in 2.11.2
+
+- Fix the WildRolls name in the settings window and Edit Mode title: it now reads WildRolls, not Wild Rolls.
+- Remove in-game recording from WildInfo. WildInfo no longer records drop chances on loot or learns respawn times on nameplates. It shows only the data WildSpark ships (quest drops, ForeverDB rates, Everloot community rates and Classic reference respawn timers). This removes the loot-time drop-chance update work that caused stutters.
+- Warcraft Logs US PvE rankings snapshot: 2026-12-21 (1,908 US PvE players).
+- Package checks passed; live in-game behavior was not tested.
 
 ## What's new in 2.11.1
 
@@ -118,7 +125,7 @@ Install the `WildSpark` folder from the ZIP into `Interface/AddOns`. The ZIP is 
 
 ## What's new in 2.4.0
 
-- Bring back the WildRolls module (ForeverLootRollMover 1.3.11), with the author's permission. The settings window has a Wild Rolls tab again.
+- Bring back the WildRolls module (ForeverLootRollMover 1.3.11), with the author's permission. The settings window has a WildRolls tab again.
 
 - Move Blizzard's group loot roll windows and the loot-received alert in Edit Mode. Vote counts, gamepad support, scale, spacing, stack direction and the preview controls are included. Need, Greed and Pass stay Blizzard's.
 
