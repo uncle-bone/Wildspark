@@ -8,7 +8,7 @@
 ## Notes-esES: Hace brillar filones, hierbas, objetos de misión y cofres, muestra hierbas y filones en el minimapa, y añade los tooltips de botín y reaparición de WildInfo, WildBuffs, el campamento WildFire, WildGroups, WildRolls y una página de autodiagnóstico (/ws diag).
 ## Notes-esMX: Hace brillar filones, hierbas, objetos de misión y cofres, muestra hierbas y filones en el minimapa, y añade los tooltips de botín y reaparición de WildInfo, WildBuffs, el campamento WildFire, WildGroups, WildRolls y una página de autodiagnóstico (/ws diag).
 ## Notes-ruRU: Подсвечивает руду, травы, предметы заданий и сундуки, показывает травы и руду на миникарте и добавляет подсказки WildInfo о добыче и возрождении, WildBuffs, лагеря WildFire, WildGroups, WildRolls и страницу самопроверки (/ws diag).
-## Version: 2.11.9
+## Version: 2.11.10
 ## X-WildGS-Version: 1.6.2
 ## X-WildInfo-Aotc-Version: 1.1.0-20261222
 ## X-WildInfo-Wcl-Version: 1.0.0

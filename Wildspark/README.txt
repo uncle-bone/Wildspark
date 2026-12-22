@@ -1,5 +1,5 @@
-WildSpark 2.11.9
-2.11.9: Adds Where You At leader zones to WildGroups and Where To Gather Forever item tooltip sources to WildInfo, with updated gathering data for WoW Forever.
+WildSpark 2.11.10
+2.11.10: Fixes stale herb and ore minimap markers after gathering or while alternate tracking is off, and rejects invalid item icons so marker icons fall back cleanly.
 
 WildSpark 2.0.0
 2.0.0: Updates Lueur-based ignore behavior, WildLayer to AutoLayer 1.9.14 behavior, and WildAuctions SavedVariables recovery. Reworks Wild Loot Rolls to reposition Blizzard's actual group-roll frames and adds a draggable preview with scale and spacing controls.

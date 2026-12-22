@@ -1,3 +1,8 @@
+WildSpark 2.11.10
+- Fix stale minimap gathering markers: markers of the gathered profession now fade immediately when a loot window closes, and held markers for inactive alternate tracking expire after 20 seconds.
+- Reject invalid item icon values, including numeric 0, when resolving herb and ore icons so the icon falls back to the atlas or Trade_Herbalism instead of drawing an invisible icon.
+- Warcraft Logs US PvE snapshot 2026-12-22 (2026-12-22T16:48:22Z; 2,786 US PvE players, 8,510 boss rows, 55 Entitled guild characters) is included.
+- Package checks passed; live in-game behavior was not tested.
 WildSpark 2.11.9
 - Add leader zone display to WildGroups: each row shows the group leader's current zone beside the activity name (solo listings fall back to the player's own zone). Blizzard's own Looking For Group browse rows show the same zone while WildGroups is enabled, adapted from Where You At 1.0.0 by samfoxy.
 - Add Where To Gather item tooltip sources to WildInfo from WhereToGather Forever 1.0 by Spiolex (Jack Thallon), including crafting-window reagent links. New WildInfo tab option "Show gathering sources on item tooltips" (on by default).

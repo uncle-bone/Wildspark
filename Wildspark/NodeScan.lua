@@ -76,6 +76,7 @@ local GLIDE = 0.12        -- secondes : une icône dont la place est corrigée y
 local GLIDE_END = 0.3     -- mètres : en deçà, elle y est
 local PICK_REACH = 10     -- mètres : l'icône d'un nœud que le joueur vient de récolter s'en va sans attendre
 local PICK_TIME = 3       -- secondes entre le dernier regard du jeu sur un nœud et la fin du butin, et de là au balayage
+local HELD_TIME = 20      -- secondes : un nœud gardé d'un pistage éteint s'efface ensuite, pour ne pas rester à tort
 local CAVE_SHADE = 0.55   -- luminosité de l'icône d'un nœud dans une grotte, qui est aussi grisée
 local RING = "node"       -- Media\node.tga : l'anneau en relief qui entoure chaque icône, teinté de la difficulté du nœud
 local RING_HOLE = 17.5 / 32  -- part du côté de cette image que prend l'icône entourée (Wildspark-outils\gen_node.py)
@@ -1511,7 +1512,7 @@ local function Finish()
 	local function Keep(marker, place)
 		claimed[marker] = true
 		-- ce que Wildspark sait de ce nom a pu changer depuis : l'objet d'une plante que le client vient de charger
-		marker.node, marker.held, marker.missed = place.node, nil, 0
+		marker.node, marker.held, marker.heldSince, marker.missed = place.node, nil, nil, 0
 		found[#found + 1] = marker
 	end
 	for _, place in ipairs(scan.places) do
@@ -1652,7 +1653,11 @@ local function Finish()
 				-- Alternance des pistages : le métier éteint n'a pas de points par où le trouver. Ses nœuds
 				-- restent donc comme ils étaient jusqu'à son tour. Sauf celui dont le nom a répondu près de
 				-- lui : ses points se voyaient encore, et le balayage en a fait un autre nœud que lui.
-				keep = not Heard(scan.hits[old.name], old.x, old.y, Radius(old) + STEP)
+				-- Ils s'effacent aussi après un temps : le joueur ou un autre peut avoir récolté le nœud.
+				if not Heard(scan.hits[old.name], old.x, old.y, Radius(old) + STEP) then
+					old.heldSince = old.heldSince or now
+					keep = now - old.heldSince < HELD_TIME
+				end
 				old.held = keep or nil
 			elseif not old.far and not scan.heard[kind] then
 				-- Le balayage n'a lu aucun nom de ce métier : les points du jeu tardent après un changement
@@ -2107,7 +2112,7 @@ function handlers.LOOT_CLOSED()
 	if not kind then return end
 	for index = #markers, 1, -1 do
 		local marker = markers[index]
-		if marker.held and marker.node.kind == kind and marker.yards and marker.yards <= PICK_REACH then
+		if marker.node.kind == kind and marker.yards and marker.yards <= PICK_REACH then
 			Fade(table.remove(markers, index))
 		end
 	end

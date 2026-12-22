@@ -1,14 +1,31 @@
 # WildSpark
 
-> **[Download WildSpark 2.11.9 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.11.9/WildSpark-2.11.9.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.11.9))
+> **[Download WildSpark 2.11.10 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.11.10/WildSpark-2.11.10.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.11.10))
 
-**Latest stable release: 2.11.9 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever 1.1.16 data, WildInfo's quest-drop and respawn datasets, WhereToGather Forever 1.0 gathering data, buff caster details adapted from NewBuffWhoDis, WildInfo's embedded WildGS 1.6.2 module (GearScoreForever core), WildInfo's aotc.gg ranking packages for US, EU, KR and TW (2026-12-22) and WildInfo's Warcraft Logs US PvE Forever rankings (snapshot 2026-12-22) are embedded and load automatically with WildSpark.
+**Latest stable release: 2.11.10 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever 1.1.16 data, WildInfo's quest-drop and respawn datasets, WhereToGather Forever 1.0 gathering data, buff caster details adapted from NewBuffWhoDis, WildInfo's embedded WildGS 1.6.2 module (GearScoreForever core), WildInfo's aotc.gg ranking packages for US, EU, KR and TW (2026-12-22) and WildInfo's Warcraft Logs US PvE Forever rankings (snapshot 2026-12-22) are embedded and load automatically with WildSpark.
 
-WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, player ranking tooltips, buffs, WildFire camping, group finding, WildInfo respawn timers and the WildTarget boss box with minimap target and focus tracking. Version 2.11.9 adds leader zones to WildGroups (adapted from Where You At 1.0.0), adds Where To Gather Forever item tooltip sources to WildInfo, and updates WhereToGather data from QuestieDB Forever 1.1.16 and Everloot. Warcraft Logs US PvE snapshot 2026-12-22 is included.
+WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, player ranking tooltips, buffs, WildFire camping, group finding, WildInfo respawn timers and the WildTarget boss box with minimap target and focus tracking. Version 2.11.10 fixes stale herb and ore minimap markers after gathering or while alternate tracking is off, and makes invalid item icon values fall back instead of drawing an invisible marker. It includes the WildGroups leader zones and WildInfo Where To Gather data added in 2.11.9. Warcraft Logs US PvE snapshot 2026-12-22 is included.
 
 Install the `WildSpark` folder from the ZIP into `Interface/AddOns`. The ZIP is built for WoW Forever 1.60.1. WildTarget is a module inside WildSpark, so there is still one addon folder and one line in the addon list. It includes minimap target and focus tracking adapted from Forever Minimap Target. Disable standalone Where You At and Where To Gather Forever when using the integrated copies. The WildMaps module is no longer in the active addon; its source and the minimap lens stay in the `archive` folder. The WildAuctions addon, the old dungeon atlas, WildGear and the old WildLayer tools are also kept in the `archive` folder of this repository for possible future work.
 
+## Downloads
 
+Release: https://github.com/uncle-bone/Wildspark/releases/tag/v2.11.10
+
+Download: https://github.com/uncle-bone/Wildspark/releases/download/v2.11.10/WildSpark-2.11.10.zip
+
+All releases: https://github.com/uncle-bone/Wildspark/releases
+
+## Links
+
+- Addon folder: [Wildspark/](Wildspark/)
+
+## What's new in 2.11.10
+
+- Fix stale minimap gathering markers. When a loot window closes, WildSpark now fades all nearby markers of the gathered profession, even when they were not held for alternate tracking. Markers kept for an inactive tracking profession expire after 20 seconds so a harvested node does not remain on the minimap.
+- Reject invalid item icon values, including numeric `0`, when resolving herb and ore icons. The marker now falls back to the atlas or `Trade_Herbalism` icon instead of drawing an invisible icon.
+- Warcraft Logs US PvE snapshot 2026-12-22 (2026-12-22T16:48:22Z; 2,786 US PvE players, 8,510 boss rows, 55 Entitled guild characters) is included.
+- Package checks passed; live in-game behavior was not tested.
 
 ## What's new in 2.11.9
 

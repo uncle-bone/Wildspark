@@ -296,13 +296,19 @@ function ns.LastNodeKind(seconds)
 	if lastTime and GetTime() - lastTime <= seconds then return lastKind end
 end
 
+local function ValidIcon(icon)
+	if type(icon) == "number" then return icon > 0 end
+	return type(icon) == "string" and icon ~= ""
+end
+
 function ns.NodeIcon(node)
 	if not node.icon and node.item then
 		local icon
 		if C_Item and C_Item.GetItemIconByID then icon = SafeCall(C_Item.GetItemIconByID, node.item) end
+		if not ValidIcon(icon) then icon = nil end
 		if not icon and GetItemInfoInstant then
 			local ok, _, _, _, _, file = pcall(GetItemInfoInstant, node.item)
-			if ok and not IsSecret(file) then icon = file end
+			if ok and not IsSecret(file) and ValidIcon(file) then icon = file end
 		end
 		node.icon = icon or nil
 	end
