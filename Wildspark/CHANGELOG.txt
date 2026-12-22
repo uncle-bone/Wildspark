@@ -1,3 +1,7 @@
+WildSpark 2.11.3
+- Make the "Herbs and ore without the profession" option also stop minimap herb and ore icons and profession requirement tooltips when this character does not have Herbalism or Mining. The minimap node scan no longer runs for a profession the character does not have, and the tooltip hook no longer adds "Requires Herbalism ..." or "Requires Mining ..." lines for those nodes.
+- Turning the option on or off updates the minimap icons at once. Learning a profession starts the minimap icons again without a reload.
+- Package checks passed; live in-game behavior was not tested.
 WildSpark 2.11.2
 - Fix the WildRolls name in the settings window and Edit Mode title: it now reads WildRolls, not Wild Rolls.
 - Remove in-game recording from WildInfo. WildInfo no longer records drop chances on loot or learns respawn times on nameplates. It shows only the data WildSpark ships (quest drops, ForeverDB rates, Everloot community rates and Classic reference respawn timers). This removes the loot-time drop-chance update work that caused stutters.

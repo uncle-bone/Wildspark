@@ -2026,7 +2026,8 @@ end
 local APPLY = {
 	offsetY = Reattach, followAlpha = Reattach, silhouette = ApplySilhouette, showName = RefreshLabel, showIcon = RefreshLabel, textSize = RefreshLabel,
 	textFont = RefreshLabel,
-	hideInCombat = Evaluate, hideInInstance = Evaluate, hideUntrained = Evaluate,
+	hideInCombat = Evaluate, hideInInstance = Evaluate,
+	hideUntrained = function() Evaluate(); UpdateNodes() end,
 	nodeHerbs = UpdateNodes, nodeOre = UpdateNodes, nodeSize = UpdateNodes, nodeSwitch = UpdateNodes, nodeSwitchYards = UpdateNodes,
 }
 
@@ -2258,6 +2259,7 @@ ns.GetOption, ns.SetOption, ns.IsCategoryShown, ns.SetCategory = GetOption, SetO
 ns.HasOwnSettings, ns.ClearOwnSettings, ns.GetColor, ns.SetColor = HasOwnSettings, ClearOwnSettings, Color, SetColor
 ns.IgnoreTarget, ns.IgnoredNames = IgnoreTarget, IgnoredNames
 ns.Toggle, ns.ResetOptions, ns.ShowZone = Toggle, ResetOptions, ShowZone
+ns.Trained = Trained
 ns.StartPreview, ns.StopPreview = StartPreview, StopPreview
 
 function ns.IsPreviewing()

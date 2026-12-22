@@ -179,7 +179,7 @@ L.HIDE_INSTANCE_TIP = "No effect in dungeons, raids and battlegrounds."
 L.HIDE_LOCKED = "On objects I cannot use"
 L.HIDE_LOCKED_TIP = "The effect goes out on an object the game refuses for now: skill too low, object locked. The game only says so once you are within reach."
 L.HIDE_UNTRAINED = "Herbs and ore without the profession"
-L.HIDE_UNTRAINED_TIP = "No effect on herbs if this character does not have Herbalism, nor on ore without Mining."
+L.HIDE_UNTRAINED_TIP = "No WildSpark effect, minimap icon or requirement tooltip on herbs if this character does not have Herbalism, nor on ore without Mining."
 L.AUTO_PUSH_SPELLS = "Notify me about new spells"
 L.AUTO_PUSH_SPELLS_TIP = "New active spells are detected and queued with a reminder. Drag them from the spellbook to an empty action-bar slot; this client does not provide a verified addon API for safe placement."
 

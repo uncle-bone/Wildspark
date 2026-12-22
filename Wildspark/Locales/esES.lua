@@ -147,7 +147,7 @@ L.HIDE_INSTANCE_TIP = "Sin efecto en mazmorras, bandas y campos de batalla."
 L.HIDE_LOCKED = "En objetos que no puedo usar"
 L.HIDE_LOCKED_TIP = "El efecto se apaga en un objeto que el juego te niega por ahora: habilidad insuficiente, objeto cerrado… El juego solo lo indica cuando el objeto está al alcance."
 L.HIDE_UNTRAINED = "Hierbas y minerales sin la profesión"
-L.HIDE_UNTRAINED_TIP = "Sin efecto en las hierbas si este personaje no tiene Herboristería, ni en los minerales sin Minería."
+L.HIDE_UNTRAINED_TIP = "Sin efecto, icono del minimapa ni tooltip de requisito de WildSpark en las hierbas si este personaje no tiene Herboristería, ni en los minerales sin Minería."
 
 L.RANGE = "Alcance"
 L.RANGE_TIP = "Hasta qué distancia puede el juego elegir un objeto para resaltarlo."

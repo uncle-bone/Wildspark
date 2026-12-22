@@ -1,14 +1,21 @@
 # WildSpark
 
-> **[Download WildSpark 2.11.2 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.11.2/WildSpark-2.11.2.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.11.2))
+> **[Download WildSpark 2.11.3 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.11.3/WildSpark-2.11.3.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.11.3))
 
-**Latest stable release: 2.11.2 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever data, WildInfo's quest-drop and respawn datasets, WildInfo's embedded WildGS 1.6.2 module (GearScoreForever core), WildInfo's aotc.gg ranking packages for US, EU, KR and TW and WildInfo's Warcraft Logs US PvE Forever rankings (snapshot 2026-12-21) are embedded and load automatically with WildSpark.
+**Latest stable release: 2.11.3 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever data, WildInfo's quest-drop and respawn datasets, WildInfo's embedded WildGS 1.6.2 module (GearScoreForever core), WildInfo's aotc.gg ranking packages for US, EU, KR and TW and WildInfo's Warcraft Logs US PvE Forever rankings (snapshot 2026-12-21) are embedded and load automatically with WildSpark.
 
-WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, player ranking tooltips, buffs, WildFire camping, group finding, WildInfo respawn timers and the WildTarget boss box with minimap target and focus tracking. Version 2.11.2 fixes the WildRolls name and removes in-game recording from WildInfo: it no longer records drop chances on loot or learns respawn times on nameplates, and shows only the data WildSpark ships. This removes the loot-time drop-chance update work that caused stutters. Warcraft Logs US PvE snapshot 2026-12-21 is included.
+WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, player ranking tooltips, buffs, WildFire camping, group finding, WildInfo respawn timers and the WildTarget boss box with minimap target and focus tracking. Version 2.11.3 makes the "Herbs and ore without the profession" option also stop minimap node icons and profession requirement tooltips for a profession the character does not have. The minimap scan no longer runs for that profession, and learning the profession starts it again without a reload. Warcraft Logs US PvE snapshot 2026-12-21 is included.
 
 Install the `WildSpark` folder from the ZIP into `Interface/AddOns`. The ZIP is built for WoW Forever 1.60.1. WildTarget is a module inside WildSpark, so there is still one addon folder and one line in the addon list. It includes minimap target and focus tracking adapted from Forever Minimap Target. The WildMaps module is no longer in the active addon; its source and the minimap lens stay in the `archive` folder. The WildAuctions addon, the old dungeon atlas, WildGear and the old WildLayer tools are also kept in the `archive` folder of this repository for possible future work.
 
 
+
+## What's new in 2.11.3
+
+- The "Herbs and ore without the profession" option now also stops the minimap node scan and hides WildSpark minimap node icons for a profession this character does not have. It also stops WildSpark from adding "Requires Herbalism ..." or "Requires Mining ..." tooltip lines for those nodes.
+- Turning the option on or off updates the minimap icons at once. Learning a profession starts the minimap icons again without a reload.
+- Warcraft Logs US PvE rankings snapshot: 2026-12-21 (1,908 US PvE players).
+- Package checks passed; live in-game behavior was not tested.
 
 ## What's new in 2.11.2
 

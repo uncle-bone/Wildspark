@@ -146,7 +146,7 @@ L.HIDE_INSTANCE_TIP = "Kein Effekt in Dungeons, Schlachtzügen und auf Schlachtf
 L.HIDE_LOCKED = "Auf nicht nutzbaren Objekten"
 L.HIDE_LOCKED_TIP = "Der Effekt erlischt auf einem Objekt, das das Spiel dir vorerst verweigert: Fertigkeit zu niedrig, Objekt verschlossen… Das Spiel verrät es erst, wenn du in Reichweite bist."
 L.HIDE_UNTRAINED = "Kräuter und Erz ohne den Beruf"
-L.HIDE_UNTRAINED_TIP = "Kein Effekt auf Kräutern, wenn dieser Charakter keine Kräuterkunde hat, und keiner auf Erz ohne Bergbau."
+L.HIDE_UNTRAINED_TIP = "Kein WildSpark-Effekt, kein Minikarten-Symbol und kein Anforderungs-Tooltip auf Kräutern, wenn dieser Charakter keine Kräuterkunde hat, und keiner auf Erz ohne Bergbau."
 
 L.RANGE = "Reichweite"
 L.RANGE_TIP = "Bis zu welcher Entfernung das Spiel ein Objekt zum Hervorheben auswählen darf."

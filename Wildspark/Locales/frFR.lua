@@ -146,7 +146,7 @@ L.HIDE_INSTANCE_TIP = "Pas d'effet en donjon, en raid ni en champ de bataille."
 L.HIDE_LOCKED = "Sur un objet indisponible"
 L.HIDE_LOCKED_TIP = "L'effet s'éteint sur un objet que le jeu refuse pour l'instant : compétence trop faible, objet verrouillé… Le jeu ne le dit qu'une fois l'objet à portée."
 L.HIDE_UNTRAINED = "Plantes et filons sans le métier"
-L.HIDE_UNTRAINED_TIP = "Pas d'effet sur les plantes si ce personnage n'a pas l'Herboristerie, ni sur les filons sans le Minage."
+L.HIDE_UNTRAINED_TIP = "Pas d'effet, d'icône de minimap ni d'infobulle d'exigence de WildSpark sur les plantes si ce personnage n'a pas l'Herboristerie, ni sur les filons sans le Minage."
 
 L.RANGE = "Portée"
 L.RANGE_TIP = "Distance jusqu'à laquelle le jeu peut désigner un objet à mettre en lumière."

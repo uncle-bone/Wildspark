@@ -131,9 +131,25 @@ local turn = {}
 local looting = false
 local refit = false       -- le joueur vient de récolter : les groupes déjà séparés sont à revoir
 local hooked = false      -- l'infobulle de la minimap est-elle complétée ?
+local active = false      -- le balayage tourne-t-il ?
+local trained = {}        -- métier -> le personnage le connaît-il ? (relu au changement de compétence)
+
+local function IsTrained(kind)
+	local value = trained[kind]
+	if value == nil then
+		value = ns.Trained and ns.Trained(kind)
+		if value == nil then return nil end
+		trained[kind] = value
+	end
+	return value
+end
 
 local function Wanted(kind)
-	return ns.GetOption(OPTION[kind])
+	if not ns.GetOption(OPTION[kind]) then return false end
+	-- The hideUntrained option also covers minimap nodes and their tooltips:
+	-- do not scan for (or annotate) a profession this character does not have.
+	if ns.GetOption("hideUntrained") and IsTrained(kind) == false then return false end
+	return true
 end
 
 -- Nom du texte qui dit pourquoi ce client ne permet pas le balayage, ou nil
@@ -2029,6 +2045,7 @@ function ns.UpdateNodes()
 	-- of the custom marker scan's compatibility gate.
 	if ns.db.enabled then HookTooltip() end
 	local on = ns.db.enabled and (Wanted("herb") or Wanted("ore")) and not Failure()
+	active = on
 	scan, wait, slow = nil, 0, 1
 	turn.map, turn.kind, turn.want = nil, nil, nil
 	if on then
@@ -2096,10 +2113,17 @@ function handlers.LOOT_CLOSED()
 	end
 end
 
--- La compétence a changé : les couleurs aussi, peut-être
+-- La compétence a changé : les couleurs aussi, peut-être ; et le balayage
+-- démarre ou s'arrête si le métier vient d'être appris ou perdu.
 function handlers.SKILL_LINES_CHANGED()
 	ns.ForgetSkills()
-	Draw()
+	trained = {}
+	local on = ns.db and ns.db.enabled and (Wanted("herb") or Wanted("ore")) and not Failure()
+	if active ~= on then
+		ns.UpdateNodes()
+	else
+		Draw()
+	end
 end
 
 driver:SetScript("OnEvent", function(_, event)
