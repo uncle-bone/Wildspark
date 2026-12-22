@@ -1,14 +1,22 @@
 # WildSpark
 
-> **[Download WildSpark 2.11.6 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.11.6/WildSpark-2.11.6.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.11.6))
+> **[Download WildSpark 2.11.7 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.11.7/WildSpark-2.11.7.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.11.7))
 
-**Latest stable release: 2.11.6 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever data, WildInfo's quest-drop and respawn datasets, buff caster details adapted from NewBuffWhoDis, WildInfo's embedded WildGS 1.6.2 module (GearScoreForever core), WildInfo's aotc.gg ranking packages for US, EU, KR and TW and WildInfo's Warcraft Logs US PvE Forever rankings (snapshot 2026-12-22) are embedded and load automatically with WildSpark.
+**Latest stable release: 2.11.7 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever data, WildInfo's quest-drop and respawn datasets, buff caster details adapted from NewBuffWhoDis, WildInfo's embedded WildGS 1.6.2 module (GearScoreForever core), WildInfo's aotc.gg ranking packages for US, EU, KR and TW and WildInfo's Warcraft Logs US PvE Forever rankings (snapshot 2026-12-22) are embedded and load automatically with WildSpark.
 
-WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, player ranking tooltips, buffs, WildFire camping, group finding, WildInfo respawn timers and the WildTarget boss box with minimap target and focus tracking. Version 2.11.6 fixes buff caster tooltips on WoW Forever with EllesmereUI and other Aura Container UI mods, adds the game caster line option to WildInfo, and fixes Forever player names. Warcraft Logs US PvE snapshot 2026-12-22 is included.
+WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, player ranking tooltips, buffs, WildFire camping, group finding, WildInfo respawn timers and the WildTarget boss box with minimap target and focus tracking. Version 2.11.7 adds class/spec slice rotation to the hourly Warcraft Logs updater and refreshes the WildInfo Warcraft Logs US PvE snapshot. Warcraft Logs US PvE snapshot 2026-12-22 is included.
 
 Install the `WildSpark` folder from the ZIP into `Interface/AddOns`. The ZIP is built for WoW Forever 1.60.1. WildTarget is a module inside WildSpark, so there is still one addon folder and one line in the addon list. It includes minimap target and focus tracking adapted from Forever Minimap Target. The WildMaps module is no longer in the active addon; its source and the minimap lens stay in the `archive` folder. The WildAuctions addon, the old dungeon atlas, WildGear and the old WildLayer tools are also kept in the `archive` folder of this repository for possible future work.
 
 
+
+## What's new in 2.11.7
+
+- Add class/spec slice rotation to the hourly GitHub Warcraft Logs updater. Each hourly run refreshes up to 3 overall per-boss leaderboards and then up to 10 class/spec slice leaderboards, staying inside the Warcraft Logs hourly point budget. The 28 class/spec slices cycle through all 23 Forever encounters and repeat; progress is saved in `.github/scripts/wcl_leaderboard_us.json`, `wcl_slice_us.json`, `wcl_totals_us.json` and `wcl_rotation.json`, and the workflow commits that state with the generated Lua snapshot.
+- Class/spec slices have the same Warcraft Logs limit as other ranking pages: top 2,000 per spec per boss (20 pages). This finds more US PvE players than the single overall top 2,000 page list, but very low-ranked players can still fall outside the slices. Supplemental entries from public character zone rankings can still be merged from `.github/scripts/wcl_manual_us.json`.
+- Keep existing leaderboard rows that have world, class or spec ranks when merging manual entries; manual data now fills only missing encounters or rank-less rows.
+- Refresh the Warcraft Logs US PvE snapshot (2026-12-22T06:21:57Z): 1,912 US PvE players and 4,508 boss rows. The supplemental data includes 55 Entitled guild characters updated from cached public character zone rankings; John Entitled now shows Onyxia 68.49%, Hyjal Summit best average 58.06% (13 bosses) and Barrow Deeps best average 31.29% (8 bosses).
+- Package checks passed; live in-game behavior was not tested.
 
 ## What's new in 2.11.6
 
@@ -131,7 +139,7 @@ Install the `WildSpark` folder from the ZIP into `Interface/AddOns`. The ZIP is 
 
 - WildInfo now shows Warcraft Logs US PvE Forever rankings in level 60 player tooltips: Best Avg % for each raid, per-spec Best Avg %, and, while holding Shift, each boss parse percentage with world, class and spec ranks.
 - Adds Warcraft Logs source and line toggles to the WildInfo Rankings card. The embedded WARCRAFT LOGS US PVE data covers Onyxia's Lair, Hyjal Summit and Barrow Deeps.
-- The Warcraft Logs updater is `.github/scripts/update_wildinfo_wcl.py`. It uses the public Warcraft Logs v2 API, needs your own `WCL_CLIENT_ID` and `WCL_CLIENT_SECRET`, scans only US PvE (Normal) players and caches progress across hourly API point limits.
+- The Warcraft Logs updater is `.github/scripts/update_wildinfo_wcl.py`. It uses the public Warcraft Logs v2 API, needs your own `WCL_CLIENT_ID` and `WCL_CLIENT_SECRET`, and keeps only US PvE (Normal) players. The hourly GitHub workflow runs it with `--rotate`: each run refreshes up to 3 overall per-boss leaderboards and up to 10 class/spec slice leaderboards within the hourly API point budget, cycling through 28 class/spec slices across 23 Forever encounters, and saves progress in `.github/scripts/wcl_leaderboard_us.json`, `wcl_slice_us.json`, `wcl_totals_us.json` and `wcl_rotation.json`. Class/spec slices are also capped at the top 2,000 per spec per boss; use `--init-state` to seed state from cached pages and `--from-state` to rebuild the Lua snapshot without API calls.
 - All Star Points are not included: Warcraft Logs exposes them only through per-character database-point queries, not through bulk leaderboard data.
 - Package checks passed; live in-game behavior was not tested.
 
@@ -429,4 +437,4 @@ WildTarget's minimap target and focus tracking adapts Forever Minimap Target v1.
 
 WildInfo's player ranking code and embedded US/EU/KR/TW data are adapted from the aotc.gg addon 1.1.0-20261220 (https://www.aotc.gg/forever). See `Wildspark/Modules/WildInfo/NOTICE.md` and `Wildspark/Modules/WildInfo/Rankings/`. Archon Tooltip is not embedded because its current package only contains retail Midnight data and no WoW Forever support.
 
-WildInfo's Warcraft Logs Forever rankings (`Rankings/WclData_US.lua`) come from the public Warcraft Logs v2 API and cover US PvE (Normal) players only. The 2026-12-22 snapshot also merges Entitled guild characters from the guild's public attendance reports. The refresh script `.github/scripts/update_wildinfo_wcl.py` reads your own `WCL_CLIENT_ID` and `WCL_CLIENT_SECRET` from the environment or a two-line credentials file; no credentials are embedded in the addon.
+WildInfo's Warcraft Logs Forever rankings (`Rankings/WclData_US.lua`) come from the public Warcraft Logs v2 API and cover US PvE (Normal) players only. The hourly GitHub workflow rotates overall per-boss leaderboards and class/spec slice leaderboards, storing progress in `.github/scripts/wcl_leaderboard_us.json`, `wcl_slice_us.json`, `wcl_totals_us.json` and `wcl_rotation.json`; each class/spec slice is capped at the top 2,000 per spec per boss. Supplemental entries in `.github/scripts/wcl_manual_us.json` are merged for characters outside the slices. The 2026-12-22 snapshot contains 1,912 US PvE players and 4,508 boss rows, including 55 Entitled guild characters from public character zone rankings. The refresh script `.github/scripts/update_wildinfo_wcl.py` reads your own `WCL_CLIENT_ID` and `WCL_CLIENT_SECRET` from the environment or a two-line credentials file; no credentials are embedded in the addon.

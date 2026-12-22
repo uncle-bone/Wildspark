@@ -1,79 +1,190 @@
 {
-  "comment": "US PvE (Normal) characters outside the Warcraft Logs top-2000 per-boss leaderboard pages, including Entitled guild raiders from their public Warcraft Logs guild reports. Ranks of 0 are hidden in tooltips.",
+  "comment": "US PvE (Normal) characters outside the Warcraft Logs top-2000 per-boss leaderboard pages, including Entitled and Olympus USA guild characters from their Warcraft Logs character rankings. Ranks of 0 are hidden in tooltips.",
   "players": {
+    "analythia skyborn": {
+      "name": "Analythia Skyborn",
+      "class": 11,
+      "rows": [
+        {
+          "encounter": 3337,
+          "parse": 83.57,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3338,
+          "parse": 69.89,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3339,
+          "parse": 40.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3340,
+          "parse": 50.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3341,
+          "parse": 74.63,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3342,
+          "parse": 63.74,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3343,
+          "parse": 50.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3344,
+          "parse": 79.45,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3345,
+          "parse": 40.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3346,
+          "parse": 50.78,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3347,
+          "parse": 60.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3348,
+          "parse": 40.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3349,
+          "parse": 68.41,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3483,
+          "parse": 40.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3484,
+          "parse": 78.19,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3485,
+          "parse": 60.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3486,
+          "parse": 72.38,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3487,
+          "parse": 40.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3489,
+          "parse": 54.94,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3490,
+          "parse": 30.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3491,
+          "parse": 74.74,
+          "spec": "Restoration"
+        }
+      ]
+    },
     "anew ghost": {
       "name": "Anew Ghost",
       "class": 4,
       "rows": [
         {
           "encounter": 3337,
-          "parse": 28.0,
+          "parse": 28.67,
           "spec": "Subtlety"
         },
         {
           "encounter": 3338,
-          "parse": 74.0,
+          "parse": 74.07,
           "spec": "Subtlety"
         },
         {
           "encounter": 3339,
-          "parse": 37.0,
+          "parse": 37.11,
           "spec": "Subtlety"
         },
         {
           "encounter": 3340,
-          "parse": 17.0,
+          "parse": 17.5,
           "spec": "Subtlety"
         },
         {
           "encounter": 3341,
-          "parse": 37.0,
+          "parse": 37.39,
           "spec": "Subtlety"
         },
         {
           "encounter": 3342,
-          "parse": 28.0,
+          "parse": 28.15,
           "spec": "Subtlety"
         },
         {
           "encounter": 3343,
-          "parse": 26.0,
+          "parse": 26.06,
           "spec": "Subtlety"
         },
         {
           "encounter": 3344,
-          "parse": 66.0,
+          "parse": 66.09,
           "spec": "Subtlety"
         },
         {
           "encounter": 3345,
-          "parse": 22.0,
+          "parse": 22.49,
           "spec": "Subtlety"
         },
         {
           "encounter": 3346,
-          "parse": 8.0,
+          "parse": 8.99,
           "spec": "Subtlety"
         },
         {
           "encounter": 3347,
-          "parse": 8.0,
+          "parse": 8.13,
           "spec": "Subtlety"
         },
         {
           "encounter": 3348,
-          "parse": 32.0,
+          "parse": 32.49,
           "spec": "Subtlety"
         },
         {
           "encounter": 3349,
-          "parse": 7.0,
+          "parse": 7.85,
           "spec": "Subtlety"
         },
         {
           "encounter": 251084,
-          "parse": 48.0,
-          "spec": "Combat"
+          "parse": 26.62,
+          "spec": "Subtlety"
         }
       ]
     },
@@ -83,68 +194,371 @@
       "rows": [
         {
           "encounter": 3337,
-          "parse": 20.0,
+          "parse": 46.56,
           "spec": "Shadow"
         },
         {
           "encounter": 3338,
-          "parse": 30.0,
+          "parse": 39.07,
           "spec": "Shadow"
         },
         {
           "encounter": 3339,
-          "parse": 27.0,
+          "parse": 18.66,
           "spec": "Shadow"
         },
         {
           "encounter": 3340,
-          "parse": 43.0,
+          "parse": 9.3,
           "spec": "Shadow"
         },
         {
           "encounter": 3341,
-          "parse": 3.0,
+          "parse": 0.0,
           "spec": "Shadow"
         },
         {
           "encounter": 3342,
-          "parse": 8.0,
+          "parse": 8.01,
           "spec": "Shadow"
         },
         {
           "encounter": 3343,
-          "parse": 9.0,
+          "parse": 13.23,
           "spec": "Shadow"
         },
         {
           "encounter": 3344,
-          "parse": 11.0,
+          "parse": 19.47,
           "spec": "Shadow"
         },
         {
           "encounter": 3345,
-          "parse": 31.0,
+          "parse": 24.56,
           "spec": "Shadow"
         },
         {
           "encounter": 3346,
-          "parse": 9.0,
+          "parse": 7.06,
           "spec": "Shadow"
         },
         {
           "encounter": 3347,
-          "parse": 8.0,
+          "parse": 70.9,
           "spec": "Shadow"
         },
         {
           "encounter": 3348,
-          "parse": 11.0,
+          "parse": 32.71,
           "spec": "Shadow"
         },
         {
           "encounter": 3349,
-          "parse": 7.0,
+          "parse": 25.13,
           "spec": "Shadow"
+        },
+        {
+          "encounter": 3483,
+          "parse": 29.65,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3484,
+          "parse": 8.73,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3485,
+          "parse": 11.83,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3486,
+          "parse": 45.7,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3487,
+          "parse": 9.22,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3489,
+          "parse": 5.98,
+          "spec": "Holy"
+        },
+        {
+          "encounter": 3490,
+          "parse": 8.3,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 3491,
+          "parse": 9.95,
+          "spec": "Shadow"
+        },
+        {
+          "encounter": 251084,
+          "parse": 77.56,
+          "spec": "Shadow"
+        }
+      ]
+    },
+    "apshara harpell": {
+      "name": "Apshara Harpell",
+      "class": 7,
+      "rows": [
+        {
+          "encounter": 3483,
+          "parse": 60.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3484,
+          "parse": 60.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3486,
+          "parse": 40.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3489,
+          "parse": 30.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3491,
+          "parse": 70.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 251084,
+          "parse": 41.77,
+          "spec": "Restoration"
+        }
+      ]
+    },
+    "auto greyparse": {
+      "name": "Auto Greyparse",
+      "class": 1,
+      "rows": [
+        {
+          "encounter": 3337,
+          "parse": 49.9,
+          "spec": "Arms"
+        },
+        {
+          "encounter": 3338,
+          "parse": 65.92,
+          "spec": "Arms"
+        },
+        {
+          "encounter": 3339,
+          "parse": 37.1,
+          "spec": "Arms"
+        },
+        {
+          "encounter": 3340,
+          "parse": 38.7,
+          "spec": "Arms"
+        },
+        {
+          "encounter": 3341,
+          "parse": 58.63,
+          "spec": "Arms"
+        },
+        {
+          "encounter": 3342,
+          "parse": 2.0,
+          "spec": "Arms"
+        },
+        {
+          "encounter": 3343,
+          "parse": 46.81,
+          "spec": "Arms"
+        },
+        {
+          "encounter": 3344,
+          "parse": 27.89,
+          "spec": "Arms"
+        },
+        {
+          "encounter": 3345,
+          "parse": 29.07,
+          "spec": "Arms"
+        },
+        {
+          "encounter": 3346,
+          "parse": 24.0,
+          "spec": "Arms"
+        },
+        {
+          "encounter": 3347,
+          "parse": 11.9,
+          "spec": "Arms"
+        },
+        {
+          "encounter": 3348,
+          "parse": 33.87,
+          "spec": "Arms"
+        },
+        {
+          "encounter": 3349,
+          "parse": 15.68,
+          "spec": "Arms"
+        },
+        {
+          "encounter": 3483,
+          "parse": 48.63,
+          "spec": "Fury"
+        },
+        {
+          "encounter": 3484,
+          "parse": 88.49,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3485,
+          "parse": 38.7,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3486,
+          "parse": 21.67,
+          "spec": "Fury"
+        },
+        {
+          "encounter": 3487,
+          "parse": 26.59,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3489,
+          "parse": 33.37,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3490,
+          "parse": 36.03,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3491,
+          "parse": 80.0,
+          "spec": "Fury"
+        },
+        {
+          "encounter": 251084,
+          "parse": 35.94,
+          "spec": "Arms"
+        }
+      ]
+    },
+    "badd tank": {
+      "name": "Badd Tank",
+      "class": 2,
+      "rows": [
+        {
+          "encounter": 3337,
+          "parse": 25.09,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3338,
+          "parse": 18.81,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3339,
+          "parse": 9.52,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3340,
+          "parse": 6.75,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3341,
+          "parse": 48.48,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3342,
+          "parse": 70.43,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3343,
+          "parse": 7.35,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3344,
+          "parse": 5.38,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3345,
+          "parse": 19.38,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3346,
+          "parse": 8.72,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3347,
+          "parse": 52.27,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3348,
+          "parse": 8.02,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3349,
+          "parse": 7.67,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3483,
+          "parse": 12.93,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3484,
+          "parse": 8.59,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3485,
+          "parse": 24.62,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3486,
+          "parse": 26.08,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3487,
+          "parse": 9.88,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3489,
+          "parse": 23.89,
+          "spec": "Protection"
+        },
+        {
+          "encounter": 3491,
+          "parse": 5.97,
+          "spec": "Protection"
         }
       ]
     },
@@ -154,72 +568,107 @@
       "rows": [
         {
           "encounter": 3337,
-          "parse": 16.89,
+          "parse": 41.58,
           "spec": "Feral"
         },
         {
           "encounter": 3338,
-          "parse": 25.54,
-          "spec": "Feral"
+          "parse": 63.36,
+          "spec": "Guardian"
         },
         {
           "encounter": 3339,
-          "parse": 7.2,
+          "parse": 24.47,
           "spec": "Feral"
         },
         {
           "encounter": 3340,
-          "parse": 22.92,
+          "parse": 28.13,
+          "spec": "Feral"
+        },
+        {
+          "encounter": 3341,
+          "parse": 20.17,
+          "spec": "Feral"
+        },
+        {
+          "encounter": 3342,
+          "parse": 13.33,
+          "spec": "Guardian"
+        },
+        {
+          "encounter": 3343,
+          "parse": 19.21,
           "spec": "Feral"
         },
         {
           "encounter": 3344,
-          "parse": 7.35,
+          "parse": 40.37,
           "spec": "Feral"
         },
         {
           "encounter": 3345,
-          "parse": 8.39,
+          "parse": 19.99,
+          "spec": "Feral"
+        },
+        {
+          "encounter": 3346,
+          "parse": 9.68,
+          "spec": "Feral"
+        },
+        {
+          "encounter": 3347,
+          "parse": 9.65,
+          "spec": "Guardian"
+        },
+        {
+          "encounter": 3348,
+          "parse": 8.64,
+          "spec": "Feral"
+        },
+        {
+          "encounter": 3349,
+          "parse": 6.01,
           "spec": "Feral"
         },
         {
           "encounter": 3483,
-          "parse": 30.7,
-          "spec": "Feral"
+          "parse": 46.29,
+          "spec": "Guardian"
         },
         {
           "encounter": 3484,
           "parse": 87.81,
-          "spec": "Feral"
+          "spec": "Guardian"
         },
         {
           "encounter": 3485,
           "parse": 59.65,
-          "spec": "Feral"
+          "spec": "Guardian"
         },
         {
           "encounter": 3486,
-          "parse": 17.94,
+          "parse": 17.95,
           "spec": "Feral"
         },
         {
           "encounter": 3487,
-          "parse": 53.55,
-          "spec": "Feral"
+          "parse": 53.56,
+          "spec": "Guardian"
         },
         {
           "encounter": 3489,
-          "parse": 38.51,
-          "spec": "Feral"
+          "parse": 62.43,
+          "spec": "Guardian"
         },
         {
           "encounter": 3491,
           "parse": 44.74,
-          "spec": "Feral"
+          "spec": "Guardian"
         },
         {
           "encounter": 251084,
-          "parse": 50.47,
+          "parse": 50.48,
           "spec": "Feral"
         }
       ]
@@ -230,67 +679,102 @@
       "rows": [
         {
           "encounter": 3337,
-          "parse": 25.0,
+          "parse": 39.53,
           "spec": "Enhancement"
         },
         {
           "encounter": 3338,
-          "parse": 28.0,
+          "parse": 28.06,
           "spec": "Enhancement"
         },
         {
           "encounter": 3339,
-          "parse": 47.0,
+          "parse": 47.45,
           "spec": "Enhancement"
         },
         {
           "encounter": 3340,
-          "parse": 86.0,
+          "parse": 86.68,
           "spec": "Enhancement"
         },
         {
           "encounter": 3341,
-          "parse": 9.0,
+          "parse": 9.31,
           "spec": "Enhancement"
         },
         {
           "encounter": 3342,
-          "parse": 9.0,
+          "parse": 9.26,
           "spec": "Enhancement"
         },
         {
           "encounter": 3343,
-          "parse": 24.0,
+          "parse": 24.02,
           "spec": "Enhancement"
         },
         {
           "encounter": 3344,
-          "parse": 76.0,
+          "parse": 76.69,
           "spec": "Enhancement"
         },
         {
           "encounter": 3345,
-          "parse": 25.0,
+          "parse": 32.58,
           "spec": "Enhancement"
         },
         {
           "encounter": 3346,
-          "parse": 42.0,
+          "parse": 42.29,
           "spec": "Enhancement"
         },
         {
           "encounter": 3347,
-          "parse": 9.0,
+          "parse": 9.41,
           "spec": "Enhancement"
         },
         {
           "encounter": 3348,
-          "parse": 4.0,
+          "parse": 4.07,
           "spec": "Enhancement"
         },
         {
           "encounter": 3349,
-          "parse": 9.0,
+          "parse": 9.55,
+          "spec": "Enhancement"
+        },
+        {
+          "encounter": 3483,
+          "parse": 36.23,
+          "spec": "Enhancement"
+        },
+        {
+          "encounter": 3484,
+          "parse": 48.8,
+          "spec": "Enhancement"
+        },
+        {
+          "encounter": 3485,
+          "parse": 60.25,
+          "spec": "Enhancement"
+        },
+        {
+          "encounter": 3486,
+          "parse": 28.03,
+          "spec": "Enhancement"
+        },
+        {
+          "encounter": 3487,
+          "parse": 28.23,
+          "spec": "Enhancement"
+        },
+        {
+          "encounter": 3489,
+          "parse": 53.36,
+          "spec": "Enhancement"
+        },
+        {
+          "encounter": 3491,
+          "parse": 55.47,
           "spec": "Enhancement"
         }
       ]
@@ -300,28 +784,113 @@
       "class": 3,
       "rows": [
         {
+          "encounter": 3337,
+          "parse": 79.95,
+          "spec": "BeastMastery"
+        },
+        {
+          "encounter": 3338,
+          "parse": 95.86,
+          "spec": "BeastMastery"
+        },
+        {
           "encounter": 3339,
-          "parse": 94.0,
+          "parse": 94.89,
           "spec": "BeastMastery"
         },
         {
           "encounter": 3340,
-          "parse": 42.0,
+          "parse": 91.33,
+          "spec": "BeastMastery"
+        },
+        {
+          "encounter": 3341,
+          "parse": 95.06,
+          "spec": "BeastMastery"
+        },
+        {
+          "encounter": 3342,
+          "parse": 62.43,
+          "spec": "BeastMastery"
+        },
+        {
+          "encounter": 3343,
+          "parse": 78.37,
           "spec": "BeastMastery"
         },
         {
           "encounter": 3344,
-          "parse": 96.0,
+          "parse": 96.54,
           "spec": "BeastMastery"
         },
         {
           "encounter": 3345,
-          "parse": 91.0,
+          "parse": 91.73,
+          "spec": "BeastMastery"
+        },
+        {
+          "encounter": 3346,
+          "parse": 59.39,
+          "spec": "BeastMastery"
+        },
+        {
+          "encounter": 3347,
+          "parse": 94.68,
+          "spec": "BeastMastery"
+        },
+        {
+          "encounter": 3348,
+          "parse": 80.02,
+          "spec": "BeastMastery"
+        },
+        {
+          "encounter": 3349,
+          "parse": 17.97,
+          "spec": "BeastMastery"
+        },
+        {
+          "encounter": 3483,
+          "parse": 60.77,
+          "spec": "BeastMastery"
+        },
+        {
+          "encounter": 3484,
+          "parse": 77.01,
+          "spec": "BeastMastery"
+        },
+        {
+          "encounter": 3485,
+          "parse": 63.0,
+          "spec": "BeastMastery"
+        },
+        {
+          "encounter": 3486,
+          "parse": 78.13,
+          "spec": "BeastMastery"
+        },
+        {
+          "encounter": 3487,
+          "parse": 19.79,
+          "spec": "BeastMastery"
+        },
+        {
+          "encounter": 3489,
+          "parse": 57.69,
+          "spec": "BeastMastery"
+        },
+        {
+          "encounter": 3490,
+          "parse": 62.68,
+          "spec": "BeastMastery"
+        },
+        {
+          "encounter": 3491,
+          "parse": 90.55,
           "spec": "BeastMastery"
         },
         {
           "encounter": 251084,
-          "parse": 99.0,
+          "parse": 99.01,
           "spec": "BeastMastery"
         }
       ]
@@ -332,27 +901,27 @@
       "rows": [
         {
           "encounter": 3337,
-          "parse": 75.0,
+          "parse": 75.94,
           "spec": "Restoration"
         },
         {
           "encounter": 3338,
-          "parse": 85.0,
+          "parse": 85.27,
           "spec": "Restoration"
         },
         {
           "encounter": 3339,
-          "parse": 99.0,
+          "parse": 99.44,
           "spec": "Restoration"
         },
         {
           "encounter": 3340,
-          "parse": 99.0,
+          "parse": 99.33,
           "spec": "Restoration"
         },
         {
           "encounter": 3341,
-          "parse": 95.0,
+          "parse": 95.71,
           "spec": "Restoration"
         },
         {
@@ -362,22 +931,22 @@
         },
         {
           "encounter": 3343,
-          "parse": 81.0,
+          "parse": 81.61,
           "spec": "Restoration"
         },
         {
           "encounter": 3344,
-          "parse": 99.0,
+          "parse": 99.1,
           "spec": "Restoration"
         },
         {
           "encounter": 3345,
-          "parse": 95.0,
+          "parse": 95.05,
           "spec": "Restoration"
         },
         {
           "encounter": 3346,
-          "parse": 90.0,
+          "parse": 90.89,
           "spec": "Restoration"
         },
         {
@@ -396,8 +965,48 @@
           "spec": "Restoration"
         },
         {
+          "encounter": 3483,
+          "parse": 89.13,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3484,
+          "parse": 56.37,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3485,
+          "parse": 60.0,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3486,
+          "parse": 50.38,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3487,
+          "parse": 50.53,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3489,
+          "parse": 82.35,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3490,
+          "parse": 32.73,
+          "spec": "Restoration"
+        },
+        {
+          "encounter": 3491,
+          "parse": 73.91,
+          "spec": "Restoration"
+        },
+        {
           "encounter": 251084,
-          "parse": 45.0,
+          "parse": 99.3,
           "spec": "Restoration"
         }
       ]
@@ -1105,8 +1714,113 @@
       "class": 4,
       "rows": [
         {
+          "encounter": 3337,
+          "parse": 73.16,
+          "spec": "Subtlety"
+        },
+        {
+          "encounter": 3338,
+          "parse": 84.16,
+          "spec": "Subtlety"
+        },
+        {
+          "encounter": 3339,
+          "parse": 45.74,
+          "spec": "Subtlety"
+        },
+        {
+          "encounter": 3340,
+          "parse": 55.48,
+          "spec": "Subtlety"
+        },
+        {
+          "encounter": 3341,
+          "parse": 72.52,
+          "spec": "Subtlety"
+        },
+        {
+          "encounter": 3342,
+          "parse": 59.54,
+          "spec": "Subtlety"
+        },
+        {
+          "encounter": 3343,
+          "parse": 67.65,
+          "spec": "Subtlety"
+        },
+        {
+          "encounter": 3344,
+          "parse": 59.12,
+          "spec": "Subtlety"
+        },
+        {
+          "encounter": 3345,
+          "parse": 71.53,
+          "spec": "Subtlety"
+        },
+        {
+          "encounter": 3346,
+          "parse": 48.55,
+          "spec": "Subtlety"
+        },
+        {
+          "encounter": 3347,
+          "parse": 39.01,
+          "spec": "Subtlety"
+        },
+        {
+          "encounter": 3348,
+          "parse": 64.03,
+          "spec": "Subtlety"
+        },
+        {
+          "encounter": 3349,
+          "parse": 14.25,
+          "spec": "Subtlety"
+        },
+        {
+          "encounter": 3483,
+          "parse": 60.2,
+          "spec": "Subtlety"
+        },
+        {
+          "encounter": 3484,
+          "parse": 29.69,
+          "spec": "Subtlety"
+        },
+        {
+          "encounter": 3485,
+          "parse": 37.4,
+          "spec": "Subtlety"
+        },
+        {
+          "encounter": 3486,
+          "parse": 28.21,
+          "spec": "Subtlety"
+        },
+        {
+          "encounter": 3487,
+          "parse": 4.11,
+          "spec": "Subtlety"
+        },
+        {
+          "encounter": 3489,
+          "parse": 39.89,
+          "spec": "Subtlety"
+        },
+        {
+          "encounter": 3490,
+          "parse": 16.28,
+          "spec": "Subtlety"
+        },
+        {
+          "encounter": 3491,
+          "parse": 34.56,
+          "spec": "Subtlety"
+        },
+        {
           "encounter": 251084,
-          "parse": 2.0,
+          "parse": 68.49,
           "spec": "Subtlety"
         }
       ]

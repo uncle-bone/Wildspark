@@ -46,12 +46,18 @@ jobs:
         env:
           WCL_CLIENT_ID: ${{ secrets.WCL_CLIENT_ID }}
           WCL_CLIENT_SECRET: ${{ secrets.WCL_CLIENT_SECRET }}
-        run: python .github/scripts/update_wildinfo_wcl.py --fresh --wait
+        run: python .github/scripts/update_wildinfo_wcl.py --rotate
 
       - name: Commit refreshed data
         if: steps.creds.outputs.ready == 'true'
         run: |
-          for file in Wildspark/Modules/WildInfo/Rankings/WclData_US.lua Wildspark/Modules/WildDrops/Rankings/WclData_US.lua; do
+          for file in \
+            Wildspark/Modules/WildInfo/Rankings/WclData_US.lua \
+            Wildspark/Modules/WildDrops/Rankings/WclData_US.lua \
+            .github/scripts/wcl_leaderboard_us.json \
+            .github/scripts/wcl_slice_us.json \
+            .github/scripts/wcl_totals_us.json \
+            .github/scripts/wcl_rotation.json; do
             if [ -f "$file" ]; then git add "$file"; fi
           done
           if git diff --cached --quiet; then

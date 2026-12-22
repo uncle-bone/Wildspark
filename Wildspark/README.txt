@@ -123,6 +123,11 @@ every aura tooltip, so it also works with custom aura bars and unit frames such
 as EllesmereUI; it restores the old setting when turned off. Use
 `/wildinfo caster status|debug|scan|last` for diagnostics.
 
+Warcraft Logs US PvE rankings cover Onyxia's Lair, Hyjal Summit and Barrow
+Deeps for US PvE (Normal) players. The hourly GitHub updater refreshes
+overall per-boss pages and rotating class/spec slices; the bundled snapshot
+is dated 2026-12-22 (1,912 players, 4,508 boss rows).
+
 WildFire
 Open /wildspark and select the WildFire tab to show or hide the tent, manage
 its minimap button (hidden by default), open or close the tent, and reach
