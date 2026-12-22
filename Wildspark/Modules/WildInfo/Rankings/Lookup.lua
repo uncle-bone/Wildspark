@@ -7,7 +7,7 @@
 -- fixed-width records of the class's tables with string.byte and decodes
 -- the one record found. No table is built per character.
 --
--- Data layout (format 7), per region:
+-- Data layout (format 8), per region:
 --   AOTCGG_DATA[region] = { format, region, computedAt, key, base,
 --     hash, keyBits,                       -- key = "name" only
 --     exact = { world, class },            -- exact ranks up to these places
@@ -18,7 +18,7 @@
 --     raids = { keyBits,                   -- raid clear ranks, any key mode
 --       list = { { name, world, region, n, width, chunks, data }, ... } },
 --     kdBrackets = { keyBits,              -- level bracket K/D ranks, any key mode
---       list = { { id, min, max, pop, n, width, chunks, data }, ... } },
+--       list = { { id, min, max, pop, rows, bands, n, width, chunks, data }, ... } },
 --     classes = { [classId] = {
 --       ftDates,                           -- First to 60 class colour population
 --       tables = { { mask, n, width, chunks, data }, ... },
@@ -37,9 +37,13 @@
 -- world rank - 1, region rank - 1: the badges of the character page.
 -- A bracket of `kdBrackets.list` is a table of records as the classes' tables
 -- (mask 0): `id` the bracket ("20-29"), `min` and `max` its levels, `pop` the
--- board's qualified characters; a record is key (the fingerprint, `keyBits`,
--- of the slug of the character's name), class id, rank - 1: players under 60,
--- who are not in the class tables (see Lookup.kdBracket).
+-- board's qualified characters (the colour and "Top N%" population), `rows`
+-- the board's stored rows (the ranks shown exact), `bands` the radix of the
+-- band deltas; a record is key (the fingerprint, `keyBits`, of the slug of
+-- the character's name), class id, value: every qualified player of the
+-- bracket under 60, who is not in the class tables (see Lookup.kdBracket).
+-- The value is the rank - 1 when below `rows`, else rows + figure index *
+-- bands + zigzag band delta (the "Top N%" figure and band of firstToSixtyCell).
 -- The HK steps are { top, n, radix, width, data }: n numbers of `width`
 -- digits, each dCount * radix + dPlace, a step's drop in count and rise in
 -- place from the step before (the first from count `top` and place 1).
@@ -51,7 +55,10 @@
 -- Blizzard character id. A record is chunks of base-92 digits; each chunk is
 -- a mixed-radix number whose radices are listed after its digit count.
 -- Fields, by mask bit: key; gs (bit 1): the Gear Score value; hk (bit 2):
--- the Honorable Kills count; kd (bit 4), the board rank minus one; First to
+-- the Honorable Kills count; kd (bit 4), the level 60 K/D board rank minus
+-- one, or with bit 256 the index of its "Top N%" figure (the 189 values of
+-- First to 60's, then 0.1 %: see figureCell) and with bit 512 after it the
+-- zigzag band delta, as First to 60's; First to
 -- 60 (bit 8): the class column then the overall column, each the dense rank
 -- minus one when the mask says exact (bit 16 class, bit 32 overall: fields
 -- ftRank, ftAllRank), else the index of the site's "Top N%" figure (189
@@ -65,7 +72,7 @@ addonNS.WildInfoRankings = ns
 
 local Lookup = {}
 
-Lookup.FORMAT = 7
+Lookup.FORMAT = 8
 Lookup.HASH = "murmur3_x86_32/seed=0"
 
 local floor = math.floor
@@ -449,25 +456,25 @@ local function bandOf(percentile)
 end
 
 -- The site's "Top N%" figures past an exact cut, in tenths of a percent:
--- 100, 110, ... 1,000 (index 0 to 90), then 2 to 99 (index 91 to 188).
+-- 100, 110, ... 1,000 (index 0 to 90), then 2 to 99 (index 91 to 188), then
+-- the K/D's "Top 0.1%" (index 189: tenth 1, which the site has no figure
+-- for), for a place past the stored board's rows.
 local WHOLE_FIGURES = 91
+local TENTH_FIGURE = 189
 
--- A First to 60 column's cell. Exact (`rank` the dense rank): rank, colour
--- percentile over `population` (the class's or every class entry's dates).
--- Else `index` (the figure's) and `zigzag` (the band's delta from the one
--- derived from the figure, nil for 0): the compact "Top N%" (whole number
--- from 1 %), the site's for Shift, and the band's lowest percentile (the
--- colour is the band's).
-local function firstToSixtyCell(population, rank, index, zigzag)
-  if rank then
-    return {
-      exact = true,
-      place = rank,
-      percentile = Lookup.rankToPercentile(rank, population),
-      population = population,
-    }
+-- A "Top N%" cell from a stored figure `index` and the band's `zigzag` delta
+-- from the one derived from the figure (nil for 0): the compact figure
+-- (whole number from 1 %), the site's for Shift, and the band's lowest
+-- percentile (the colour is the band's), over `population`.
+local function figureCell(population, index, zigzag)
+  local tenths
+  if index == TENTH_FIGURE then
+    tenths = 1
+  elseif index < WHOLE_FIGURES then
+    tenths = (index + 10) * 10
+  else
+    tenths = index - WHOLE_FIGURES + 2
   end
-  local tenths = index < WHOLE_FIGURES and (index + 10) * 10 or index - WHOLE_FIGURES + 2
   local top, detailed
   if tenths < 10 then
     top = string.format("%.1f%%", tenths / 10)
@@ -491,6 +498,24 @@ local function firstToSixtyCell(population, rank, index, zigzag)
   }
 end
 
+-- A First to 60 column's cell. Exact (`rank` the dense rank): rank, colour
+-- percentile over `population` (the class's or every class entry's dates).
+-- Else `index` (the figure's) and `zigzag` (the band's delta from the one
+-- derived from the figure, nil for 0): the compact "Top N%" (whole number
+-- from 1 %), the site's for Shift, and the band's lowest percentile (the
+-- colour is the band's).
+local function firstToSixtyCell(population, rank, index, zigzag)
+  if rank then
+    return {
+      exact = true,
+      place = rank,
+      percentile = Lookup.rankToPercentile(rank, population),
+      population = population,
+    }
+  end
+  return figureCell(population, index, zigzag)
+end
+
 local function entriesOf(data, class, classId, mask, fields)
   local pop = data.pop
   local entries = {}
@@ -504,9 +529,17 @@ local function entriesOf(data, class, classId, mask, fields)
     i = i + 1
   end
   if hasBit(mask, 4) then
-    local rank = fields[i] + 1
-    entries.kd = { rank = rank, percentile = Lookup.rankToPercentile(rank, pop.kd) }
+    local value = fields[i]
     i = i + 1
+    if hasBit(mask, 256) then
+      local band
+      if hasBit(mask, 512) then
+        band, i = fields[i], i + 1
+      end
+      entries.kd = figureCell(pop.kd, value, band)
+    else
+      entries.kd = { rank = value + 1, percentile = Lookup.rankToPercentile(value + 1, pop.kd) }
+    end
   end
   if hasBit(mask, 8) then
     local classExact, overallExact = hasBit(mask, 16), hasBit(mask, 32)
@@ -574,7 +607,10 @@ end
 --   gs = { value, world, class? }               Lookup.gsCells of its value
 --   hk = { value, exact?, place?, top?,         Lookup.hkCell of its count:
 --          percentile, population }             the world place or "Top N%"
---   kd = { rank, percentile }                   battleground K/D board
+--   kd = { rank, percentile }                   battleground K/D, level 60s: the
+--     or { top, topDetailed, percentile,        rank on the stored board (top
+--          population }                         100), else "Top N%" of its
+--                                               population (a colour band)
 --   ft = { class, overall }                     First to 60, every region: two
 --                                               cells as gsCells', each an
 --                                               exact dense rank or "Top N%"
@@ -691,9 +727,11 @@ function Lookup.raidClears(all, region, slug)
   return #clears > 0 and clears or nil
 end
 
--- The battleground K/D rank of a player under 60 on the board of the level
--- bracket they are in: { rank, percentile, bracket = "20-29" }, or nil. All
--- of these must hold: the package holds a record with the name's key in a
+-- The battleground K/D rank of a player under 60 in the level bracket they
+-- are in: { rank, percentile, bracket = "20-29" } for a rank on the stored
+-- board (its top rows), else { top, topDetailed, percentile, population,
+-- bracket } for a "Top N%" of the bracket's qualified characters, or nil.
+-- All of these must hold: the package holds a record with the name's key in a
 -- bracket, its class id is `classId`, and `level` is a number inside that
 -- bracket's [min, max] (the character's current level: a rank is never shown
 -- without it, nor once the player has left the bracket). `name` is the full
@@ -721,8 +759,17 @@ function Lookup.kdBracket(all, region, classId, name, level)
     if level >= bracket.min and level <= bracket.max then
       local fields = searchTable(bracket, key)
       if fields and fields[2] == classId then
-        local rank = fields[3] + 1
-        return { rank = rank, percentile = Lookup.rankToPercentile(rank, bracket.pop), bracket = bracket.id }
+        local value = fields[3]
+        local exact = bracket.rows or 0
+        if value < exact then
+          local rank = value + 1
+          return { rank = rank, percentile = Lookup.rankToPercentile(rank, bracket.pop), bracket = bracket.id }
+        end
+        local bands = bracket.bands or 1
+        local index, band = divmod(value - exact, bands)
+        local cell = figureCell(bracket.pop, index, band)
+        cell.bracket = bracket.id
+        return cell
       end
     end
   end

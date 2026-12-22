@@ -53,10 +53,10 @@ def update_aotc(zip_path: Path) -> None:
                 raise SystemExit(f"Missing AotcGG_DB_{region}/Data.lua in {zip_path}")
             text = zip_text(zf, candidates[0])
             fmt = re.search(r"^-- Format (\d+):", text, re.M)
-            if fmt and fmt.group(1) != "7":
+            if fmt and fmt.group(1) != "8":
                 raise SystemExit(
                     f"AotcGG_DB_{region} uses data format {fmt.group(1)}; "
-                    "this WildSpark build reads format 7."
+                    "this WildSpark build reads format 8."
                 )
             lower = region.lower()
             old = (

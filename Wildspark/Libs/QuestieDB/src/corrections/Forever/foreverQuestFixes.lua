@@ -376,30 +376,48 @@ function ForeverQuestFixes:LoadDynamic()
             [questKeys.zoneOrSort] = zoneIDs.UNDERCITY,
         },
         [91899] = { -- A Sealed Crate
+            [questKeys.startedBy] = {{256386}},
+            [questKeys.finishedBy] = {{256386}},
             [questKeys.zoneOrSort] = zoneIDs.THE_BARRENS,
         },
         [91900] = { -- A Sealed Crate
+            [questKeys.startedBy] = {{256386}},
+            [questKeys.finishedBy] = {{256386}},
             [questKeys.zoneOrSort] = zoneIDs.THE_BARRENS,
         },
         [91901] = { -- A Sealed Crate
+            [questKeys.startedBy] = {{256386}},
+            [questKeys.finishedBy] = {{256386}},
             [questKeys.zoneOrSort] = zoneIDs.THE_BARRENS,
         },
         [91902] = { -- A Sealed Crate
+            [questKeys.startedBy] = {{256386}},
+            [questKeys.finishedBy] = {{256386}},
             [questKeys.zoneOrSort] = zoneIDs.THE_BARRENS,
         },
         [91903] = { -- A Sealed Crate
+            [questKeys.startedBy] = {{256386}},
+            [questKeys.finishedBy] = {{256386}},
             [questKeys.zoneOrSort] = zoneIDs.THE_BARRENS,
         },
         [91904] = { -- A Sealed Crate
+            [questKeys.startedBy] = {{256386}},
+            [questKeys.finishedBy] = {{256386}},
             [questKeys.zoneOrSort] = zoneIDs.THE_BARRENS,
         },
         [91905] = { -- A Sealed Crate
+            [questKeys.startedBy] = {{256386}},
+            [questKeys.finishedBy] = {{256386}},
             [questKeys.zoneOrSort] = zoneIDs.THE_BARRENS,
         },
         [91906] = { -- A Sealed Crate
+            [questKeys.startedBy] = {{256386}},
+            [questKeys.finishedBy] = {{256386}},
             [questKeys.zoneOrSort] = zoneIDs.THE_BARRENS,
         },
         [91907] = { -- A Sealed Crate
+            [questKeys.startedBy] = {{256386}},
+            [questKeys.finishedBy] = {{256386}},
             [questKeys.zoneOrSort] = zoneIDs.THE_BARRENS,
         },
         [92867] = { -- Ground to Keep
@@ -408,6 +426,8 @@ function ForeverQuestFixes:LoadDynamic()
             [questKeys.parentQuest] = 96786,
         },
         [93862] = { -- Crate Return
+            [questKeys.startedBy] = {{256386}},
+            [questKeys.finishedBy] = {{256386}},
             [questKeys.zoneOrSort] = zoneIDs.THE_BARRENS,
             [questKeys.reputationReward] = {{factionIDs.DUROTAR_SUPPLY_AND_LOGISTICS,50}},
         },
@@ -1207,33 +1227,53 @@ function ForeverQuestFixes:LoadDynamic()
             [questKeys.zoneOrSort] = zoneIDs.STORMWIND_CITY,
         },
         [91899] = { -- A Sealed Crate
+            [questKeys.startedBy] = {{256390}},
+            [questKeys.finishedBy] = {{256390}},
             [questKeys.zoneOrSort] = zoneIDs.REDRIDGE_MOUNTAINS,
         },
         [91900] = { -- A Sealed Crate
+            [questKeys.startedBy] = {{256390}},
+            [questKeys.finishedBy] = {{256390}},
             [questKeys.zoneOrSort] = zoneIDs.REDRIDGE_MOUNTAINS,
         },
         [91901] = { -- A Sealed Crate
+            [questKeys.startedBy] = {{256390}},
+            [questKeys.finishedBy] = {{256390}},
             [questKeys.zoneOrSort] = zoneIDs.REDRIDGE_MOUNTAINS,
         },
         [91902] = { -- A Sealed Crate
+            [questKeys.startedBy] = {{256390}},
+            [questKeys.finishedBy] = {{256390}},
             [questKeys.zoneOrSort] = zoneIDs.REDRIDGE_MOUNTAINS,
         },
         [91903] = { -- A Sealed Crate
+            [questKeys.startedBy] = {{256390}},
+            [questKeys.finishedBy] = {{256390}},
             [questKeys.zoneOrSort] = zoneIDs.REDRIDGE_MOUNTAINS,
         },
         [91904] = { -- A Sealed Crate
+            [questKeys.startedBy] = {{256390}},
+            [questKeys.finishedBy] = {{256390}},
             [questKeys.zoneOrSort] = zoneIDs.REDRIDGE_MOUNTAINS,
         },
         [91905] = { -- A Sealed Crate
+            [questKeys.startedBy] = {{256390}},
+            [questKeys.finishedBy] = {{256390}},
             [questKeys.zoneOrSort] = zoneIDs.REDRIDGE_MOUNTAINS,
         },
         [91906] = { -- A Sealed Crate
+            [questKeys.startedBy] = {{256390}},
+            [questKeys.finishedBy] = {{256390}},
             [questKeys.zoneOrSort] = zoneIDs.REDRIDGE_MOUNTAINS,
         },
         [91907] = { -- A Sealed Crate
+            [questKeys.startedBy] = {{256390}},
+            [questKeys.finishedBy] = {{256390}},
             [questKeys.zoneOrSort] = zoneIDs.REDRIDGE_MOUNTAINS,
         },
         [93862] = { -- Crate Return
+            [questKeys.startedBy] = {{256390}},
+            [questKeys.finishedBy] = {{256390}},
             [questKeys.zoneOrSort] = zoneIDs.REDRIDGE_MOUNTAINS,
             [questKeys.reputationReward] = {{factionIDs.AZEROTH_COMMERCE_AUTHORITY,50}},
         },

@@ -192,8 +192,8 @@ end
 -- over the class column (when a line has a class cell) and "All" over the
 -- overall column; no header without a legend. Text.layout joins
 -- each line's cells into its right text. GS: its class cell and its world
--- cell (Lookup.gsCells); HKs: its world cell; BG K/D: its rank (overall
--- column); First to 60: its class and overall cells, each a rank or "Top
+-- cell (Lookup.gsCells); HKs: its world cell; BG K/D: its rank or "Top N%"
+-- (overall column); First to 60: its class and overall cells, each a rank or "Top
 -- N%" as GS's. No "Tied". The GS and
 -- HKs labels carry their value: "GS 612" (the cells' value), "HKs 12,345"
 -- (the count), the label in gold and the value in white; "All" is white.
@@ -217,8 +217,11 @@ function Text.tooltipLines(entries, classId, raids)
   local kd = entries.kd
   if kd then
     -- A level bracket rank (Lookup.kdBracket) names its bracket, and has no
-    -- column legend: the line stands alone.
-    local entry = line(kd.bracket and ("BG K/D " .. kd.bracket) or "BG K/D", nil, nil, rankText(kd.rank, kd.percentile))
+    -- column legend: the line stands alone. Within the board's rows an exact
+    -- rank ("#57"), past them "Top 12%" (the site's figure with Shift), as
+    -- the First to 60 cells.
+    local cell = kd.top and cellColored(kd) or rankText(kd.rank, kd.percentile)
+    local entry = line(kd.bracket and ("BG K/D " .. kd.bracket) or "BG K/D", nil, nil, cell)
     entry.noLegend = kd.bracket ~= nil or nil
     lines[#lines + 1] = entry
   end
@@ -646,8 +649,10 @@ function Text.describe(entries, exact, raids)
   end
   local kd = entries.kd
   if kd then
-    parts[#parts + 1] = "kd{rank="
-      .. tostring(kd.rank)
+    parts[#parts + 1] = "kd{"
+      .. (kd.top and (Text.cellText(kd) .. ((kd.topDetailed ~= kd.top) and (" (detailed " .. kd.topDetailed .. ")") or "") .. "/" .. Text.grouped(
+        kd.population or 0
+      )) or ("rank=" .. tostring(kd.rank)))
       .. " percentile="
       .. tostring(kd.percentile)
       .. (kd.bracket and (" bracket=" .. kd.bracket) or "")

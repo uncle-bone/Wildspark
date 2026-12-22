@@ -126,7 +126,8 @@ as EllesmereUI; it restores the old setting when turned off. Use
 Warcraft Logs US PvE rankings cover Onyxia's Lair, Hyjal Summit and Barrow
 Deeps for US PvE (Normal) players. The hourly GitHub updater refreshes
 overall per-boss pages and rotating class/spec slices; the bundled snapshot
-is dated 2026-12-22 (1,912 players, 4,508 boss rows).
+is dated 2026-12-22 (2,786 players, 8,510 boss rows). QuestieDB Forever 1.1.16
+and aotc.gg rankings from 2026-12-22 are also embedded.
 
 WildFire
 Open /wildspark and select the WildFire tab to show or hide the tent, manage

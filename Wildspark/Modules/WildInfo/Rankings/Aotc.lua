@@ -1,5 +1,5 @@
 -- WildInfo: aotc.gg WoW Forever rankings in player tooltips.
--- Adapted from the aotc.gg addon (version 1.1.0-20261220) for WildInfo.
+-- Adapted from the aotc.gg addon (version 1.1.0-20261222) for WildInfo.
 -- Data packages live in Data_US/EU/KR/TW.lua and are refreshed weekly with
 -- .github/scripts/update_wildinfo_rankings.py. Options are stored in
 -- WildInfoCharDB (rankings, rankingsAotc, aotcShow) and edited in WildInfo's
