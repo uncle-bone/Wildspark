@@ -20,6 +20,9 @@ function module.SetEnabled(enabled)
     local on = enabled and true or false
     if (db.enabled ~= false) == on then return end
     db.enabled = on
+    if addonNS.WildInfoCasterInfo and addonNS.WildInfoCasterInfo.Refresh then
+        pcall(addonNS.WildInfoCasterInfo.Refresh)
+    end
     if not core then return end
     if not on then
         if core.ReleaseData then core.ReleaseData() end
@@ -92,6 +95,48 @@ function module.SetRespawnEnabled(enabled)
     db.respawnEnabled = enabled and true or false
     if core and core.Refresh then core.Refresh() end
     if addonNS.CampNet then addonNS.CampNet.Apply() end
+end
+
+function module.GetBuffCastersEnabled()
+    local db = settings()
+    return module.IsEnabled() and db ~= nil and db.buffCasters ~= false
+end
+
+function module.SetBuffCastersEnabled(enabled)
+    local db = settings()
+    if not db then return end
+    db.buffCasters = enabled and true or false
+    if addonNS.WildInfoCasterInfo and addonNS.WildInfoCasterInfo.Refresh then
+        pcall(addonNS.WildInfoCasterInfo.Refresh)
+    end
+end
+
+function module.GetBuffCasterDebuffs()
+    local db = settings()
+    return db == nil or db.buffCastersDebuffs ~= false
+end
+
+function module.SetBuffCasterDebuffs(enabled)
+    local db = settings()
+    if not db then return end
+    db.buffCastersDebuffs = enabled and true or false
+    if addonNS.WildInfoCasterInfo and addonNS.WildInfoCasterInfo.Refresh then
+        pcall(addonNS.WildInfoCasterInfo.Refresh)
+    end
+end
+
+function module.GetBuffCasterOthers()
+    local db = settings()
+    return db ~= nil and db.buffCastersOthers == true
+end
+
+function module.SetBuffCasterOthers(enabled)
+    local db = settings()
+    if not db then return end
+    db.buffCastersOthers = enabled and true or false
+    if addonNS.WildInfoCasterInfo and addonNS.WildInfoCasterInfo.Refresh then
+        pcall(addonNS.WildInfoCasterInfo.Refresh)
+    end
 end
 
 function module.GetRankingsEnabled()

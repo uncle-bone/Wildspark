@@ -24,6 +24,9 @@ ns.defaults = {
     rankings = true, -- show player ranking lines on player tooltips
     rankingsAotc = true, -- include the embedded aotc.gg Forever rankings
     rankingsWcl = true, -- include the embedded Warcraft Logs US PvE Forever rankings
+    buffCasters = true, -- show buff/debuff casters on aura tooltips
+    buffCastersDebuffs = true, -- include debuff auras
+    buffCastersOthers = false, -- also show casters on other units
 }
 
 -- ns.db is the saved settings table, available from ADDON_LOADED on.
@@ -590,6 +593,9 @@ eventFrame:SetScript("OnEvent", function(self, event, ...)
         if type(ns.db.aotcShow) ~= "table" then ns.db.aotcShow = {} end
         if type(ns.db.gearScore) ~= "table" then ns.db.gearScore = {} end
         if type(ns.db.wclShow) ~= "table" then ns.db.wclShow = {} end
+        if type(ns.db.buffCasters) ~= "boolean" then ns.db.buffCasters = true end
+        if type(ns.db.buffCastersDebuffs) ~= "boolean" then ns.db.buffCastersDebuffs = true end
+        if type(ns.db.buffCastersOthers) ~= "boolean" then ns.db.buffCastersOthers = false end
         self:UnregisterEvent("ADDON_LOADED")
         if not ns.IsActive() then ns.ReleaseData() end
     elseif event == "PLAYER_LOGIN" then

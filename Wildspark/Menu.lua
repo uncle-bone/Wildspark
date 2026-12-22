@@ -989,6 +989,9 @@ local function CreateMenu()
 		AddCheckbox(column, "WILDINFO_NORMAL_DROPS", info.GetNormalDropsEnabled, info.SetNormalDropsEnabled)
 		AddCheckbox(column, "WILDINFO_RARE", info.GetShowRare, info.SetShowRare)
 		AddCheckbox(column, "WILDINFO_RESPAWN", info.GetRespawnEnabled, info.SetRespawnEnabled)
+		AddCheckbox(column, "WILDINFO_BUFF_CASTERS", info.GetBuffCastersEnabled, info.SetBuffCastersEnabled)
+		AddCheckbox(column, "WILDINFO_BUFF_CASTER_DEBUFFS", info.GetBuffCasterDebuffs, info.SetBuffCasterDebuffs)
+		AddCheckbox(column, "WILDINFO_BUFF_CASTER_OTHERS", info.GetBuffCasterOthers, info.SetBuffCasterOthers)
 		local leftHeight = -column.y + 12
 		column.parent:SetHeight(leftHeight)
 

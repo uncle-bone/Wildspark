@@ -1,14 +1,22 @@
 # WildSpark
 
-> **[Download WildSpark 2.11.4 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.11.4/WildSpark-2.11.4.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.11.4))
+> **[Download WildSpark 2.11.5 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.11.5/WildSpark-2.11.5.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.11.5))
 
-**Latest stable release: 2.11.4 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever data, WildInfo's quest-drop and respawn datasets, WildInfo's embedded WildGS 1.6.2 module (GearScoreForever core), WildInfo's aotc.gg ranking packages for US, EU, KR and TW and WildInfo's Warcraft Logs US PvE Forever rankings (snapshot 2026-12-22) are embedded and load automatically with WildSpark.
+**Latest stable release: 2.11.5 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever data, WildInfo's quest-drop and respawn datasets, buff caster details adapted from NewBuffWhoDis, WildInfo's embedded WildGS 1.6.2 module (GearScoreForever core), WildInfo's aotc.gg ranking packages for US, EU, KR and TW and WildInfo's Warcraft Logs US PvE Forever rankings (snapshot 2026-12-22) are embedded and load automatically with WildSpark.
 
-WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, player ranking tooltips, buffs, WildFire camping, group finding, WildInfo respawn timers and the WildTarget boss box with minimap target and focus tracking. Version 2.11.4 refreshes WildInfo data and rankings, adds all Entitled guild-report characters to the Warcraft Logs snapshot, and updates WildRolls to ForeverLootRollMover 1.3.13 with opacity and always-on-top controls. Warcraft Logs US PvE snapshot 2026-12-22 is included.
+WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, player ranking tooltips, buffs, WildFire camping, group finding, WildInfo respawn timers and the WildTarget boss box with minimap target and focus tracking. Version 2.11.5 moves buff caster details into WildInfo, fixes buff tooltip caster detection on WoW Forever, and adds controls for these details to the WildInfo tab. Warcraft Logs US PvE snapshot 2026-12-22 is included.
 
 Install the `WildSpark` folder from the ZIP into `Interface/AddOns`. The ZIP is built for WoW Forever 1.60.1. WildTarget is a module inside WildSpark, so there is still one addon folder and one line in the addon list. It includes minimap target and focus tracking adapted from Forever Minimap Target. The WildMaps module is no longer in the active addon; its source and the minimap lens stay in the `archive` folder. The WildAuctions addon, the old dungeon atlas, WildGear and the old WildLayer tools are also kept in the `archive` folder of this repository for possible future work.
 
 
+
+## What's new in 2.11.5
+
+- Move buff caster details from WildBuffs into WildInfo. The WildInfo tab now has three options: "Show buff casters in tooltips" (on), "Show debuff casters too" (on), and "Show casters on other units" (off). WildInfo's main enable switch also stops caster lines when turned off.
+- Fix caster lookup on WoW Forever buff tooltips. Forever tooltip data does not include the spell ID, so the module now reads the aura getter and arguments from `GameTooltip:GetPrimaryTooltipInfo()` and resolves the aura through `C_UnitAuras`. It keeps the GameTooltip method fallback and resolves casters from `sourceUnit` or `C_UnitAuras.GetAuraCasterGUID` with `GetPlayerInfoByGUID`.
+- Replace `/wildbuffs caster` with `/wildinfo caster status|debug|scan|last`.
+- Warcraft Logs US PvE rankings snapshot: 2026-12-22 (1,908 US PvE players; includes all 56 Entitled guild-report characters).
+- Package checks passed; live in-game behavior was not tested.
 
 ## What's new in 2.11.4
 
@@ -385,7 +393,7 @@ Install the `WildSpark` folder from the ZIP into `Interface/AddOns`. The ZIP is 
 - Show gathering icons on the minimap, learn node names and profession skill requirements, and optionally alternate herb and ore tracking.
 - Use the optional minimap ping when a new target is recognized, with separate visual and sound controls.
 - Use WildBuffs' rotating or individual spell buttons for supported classes. Buffs are cast only on click or keybind.
-- Show the caster of your own active buffs on hover when the client exposes or WildBuffs has cached that identity.
+- Show the caster of your own active buffs and debuffs on hover when the client exposes or WildInfo has cached that identity. Buff caster options are in the WildInfo tab.
 - Use **WildFire** for camping objects, camp effects, food and Well Fed timers, camp tracking, sharing, and map pins.
 - Use **WildAuctions** for auction-house tools, including selecting bag items while the auction house is open. It does not post auctions automatically.
 - Use **WildGroups** from its own tab in Blizzard's Looking For Group pane.
@@ -403,7 +411,7 @@ Download the ZIP, extract it, and place the included `WildSpark` folder in the F
 
 WildSpark retains license and attribution files for its embedded components in their respective folders. The original Camping Kit artwork is excluded; WildFire uses replacement artwork with its own license notice. WildInfo is included and modified with permission from the Questionable Drops author. Its data combines QuestieDB Forever, QuestDropRates, QuestDB, Wowhead, and existing WildSpark rows. WildGS 1.6.2 (based on GearScoreForever by Daeler) is embedded as a WildInfo submodule; its options are in the WildInfo tab and its settings are in `WildInfoCharDB.gearScore`. Respawn estimates use local and peer-shared observations first, then a clearly labeled Classic respawn reference table for ordinary NPCs and rares. Reference times are not verified for WoW Forever.
 
-WildBuffs caster details adapt NewBuffWhoDis v1.0.0 by DairyManilow with permission under the MIT License; its copyright and license notice are included in `Wildspark/Modules/WildBuffs/CasterInfo-LICENSE.txt`.
+WildInfo's buff caster details adapt NewBuffWhoDis v1.0.0 by DairyManilow with permission under the MIT License; its copyright and license notice are included in `Wildspark/Modules/WildInfo/CasterInfo-LICENSE.txt`.
 
 WildTarget's minimap target and focus tracking adapts Forever Minimap Target v1.0.1 by Ashtar Senior under GPL-3.0-or-later; its attribution and license are included in `Wildspark/Modules/WildTarget/ForeverMinimapTarget-ATTRIBUTION.md` and `Wildspark/Modules/WildTarget/ForeverMinimapTarget-LICENSE.txt`.
 

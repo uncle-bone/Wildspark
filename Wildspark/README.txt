@@ -114,8 +114,12 @@ name, a pulsing glow, and +N for additional nearby players who need that same
 spell. Clicking a spell button buffs the named player. Shift-drag a visible
 button to move the group. The default and reset position is screen center.
 WildBuffs casts only when you press a button or its keybind.
-Hover over one of your active buffs to see its caster when the client identifies
-them. Use `/wildbuffs caster status|debug|scan|last` for diagnostics.
+WildInfo
+WildInfo shows quest drop chances, Classic reference respawn times, player
+rankings and buff casters. The WildInfo tab has switches for buff casters,
+debuff casters and casters on other units. Hover over one of your active buffs
+to see its caster when the client identifies them. Use
+`/wildinfo caster status|debug|scan|last` for diagnostics.
 
 WildFire
 Open /wildspark and select the WildFire tab to show or hide the tent, manage
