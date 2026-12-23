@@ -15,7 +15,7 @@ local NS = addonNS.WildGS or {}
 addonNS.WildGS = NS
 
 NS.ADDON_NAME = "WildSpark"
-NS.VERSION = "1.6.2"
+NS.VERSION = "1.6.3"
 
 -- =========================================================
 -- 1. SETTINGS (inside WildInfoCharDB.gearScore)
@@ -53,6 +53,7 @@ function NS.DB()
       db[key] = default
     end
   end
+  db.history = nil -- history curve removed in GearScore Forever 1.6.3
   return db
 end
 

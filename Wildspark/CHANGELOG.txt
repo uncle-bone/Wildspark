@@ -1,3 +1,11 @@
+WildSpark 2.14.0
+- Add a bundled GearScore database for level-60 players from the aotc.gg addon data snapshot 2026-12-22T13:05:14.745Z: 1,112,185 players with GearScore (US 446,499; EU 599,398; KR 45,496; TW 20,792), stored as compact base-92 fingerprint tables (5.7 MB file, no player names).
+- Show database scores in the Group Finder rows and hover panel, player tooltips and /gs group. Lookups use a cached hash + binary search with no loop over players; the file loads once and has no timers.
+- Local scores still update automatically: an inspection or shared score newer than the snapshot replaces the database value and refreshes the display. If the inspected score equals the database value, it is saved as the current score.
+- Add /gs db for the database date and player count, show the database snapshot in /ws diag, and add .github/scripts/update_wildgs_scores.py (--aotc-latest or --aotc <zip>) to regenerate Scores.lua manually.
+- Update embedded WildGS to GearScore Forever 1.6.3: remove the GearScore history section, History.lua and its saved data, matching upstream 1.6.3.
+- Bundled Warcraft Logs US PvE rankings: snapshot 2026-12-23T16:37:08Z (4,768 US PvE players, 17,588 boss rows). aotc.gg ranking data is not bundled; only the WildGS GearScore lookup table uses the aotc.gg snapshot.
+- Package checks passed; live in-game behavior was not tested.
 WildSpark 2.13.1
 - Fix the WildGS group finder option: rows show "GS <score>" only for players with a known score, and unknown players no longer show "GS ?" next to every listing. Scores come from saved inspections, group and guild shares, and WildSpark users who answer the hover request.
 - Refresh visible group finder rows and the hover panel when a new GearScore is inspected or shared.

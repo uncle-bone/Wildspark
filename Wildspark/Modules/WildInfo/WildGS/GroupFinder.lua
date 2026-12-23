@@ -35,9 +35,16 @@ local function Member(id, i)
   return NS.NameKey(info.name), NS.Safe(info.classFilename), NS.Safe(info.isLeader)
 end
 
--- Chef (ou joueur seul) d'une annonce.
+-- Chef (ou joueur seul) d'une annonce : nom et classe.
 local function Leader(id, info)
-  return NS.NameKey(info.leaderName) or (Member(id, 1))
+  local name = NS.NameKey(info.leaderName)
+  if not name then return Member(id, 1) end
+  local count = NS.Safe(info.numMembers) or 1
+  for i = 1, math.min(count, MAX_MEMBERS) do
+    local memberName, class, isLeader = Member(id, i)
+    if memberName == name or (isLeader and not memberName) then return name, class end
+  end
+  return name
 end
 
 -- =========================================================
@@ -46,7 +53,7 @@ end
 local function UpdateRow(row)
   local label = labels[row]
   local info = Enabled() and Result(row.resultID)
-  local name = info and Leader(row.resultID, info)
+  local name, class = info and Leader(row.resultID, info)
   if not name then
     if label then label:Hide() end
     return
@@ -61,7 +68,7 @@ local function UpdateRow(row)
     label:SetPoint("TOPRIGHT", -10, -4)
     labels[row] = label
   end
-  local entry = NS.GetKnownByName(name)
+  local entry = NS.GetKnownByName(name, class)
   if not entry or entry.score <= 0 then
     label:Hide() -- joueur jamais croisé : pas de « GS ? »
     return
@@ -96,7 +103,10 @@ end
 local function ScoreText(entry)
   if not entry or entry.score <= 0 then return "|cff808080-|r" end
   local r, g, b = NS.GetQuality(entry.score)
-  local text = NS.ColorText("GS " .. entry.score, r, g, b) .. "  |cffffd100iLvl " .. entry.ilvl .. "|r"
+  local text = NS.ColorText("GS " .. entry.score, r, g, b)
+  if entry.ilvl and entry.ilvl > 0 then
+    text = text .. "  |cffffd100iLvl " .. entry.ilvl .. "|r"
+  end
   local note = NS.EntryNote(entry)
   return note ~= "" and text .. "  |cff909090" .. note .. "|r" or text
 end
@@ -113,7 +123,7 @@ local function UpdatePanel(tooltip, id)
   for i = 1, math.min(count, MAX_MEMBERS) do
     local name, class, isLeader = Member(id, i)
     if name then
-      local m = { name = name, class = class, entry = NS.GetKnownByName(name) }
+      local m = { name = name, class = class, entry = NS.GetKnownByName(name, class) }
       if m.entry and m.entry.score > 0 then known = known + 1 end
       table.insert(list, isLeader and 1 or #list + 1, m)
     end

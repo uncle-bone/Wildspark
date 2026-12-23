@@ -75,11 +75,22 @@ function NS.GetKnown(guid)
   return guid and NS.cache[guid]
 end
 
-function NS.GetKnownByName(name)
+function NS.GetKnownByName(name, class)
   local key = NS.NameKey(name)
   if not key then return nil end
   if key == NS.FullName("player") then return NS.GetPlayerEntry() end
-  return NS.GetKnown(byName[key])
+  local localEntry = NS.GetKnown(byName[key])
+  local databaseEntry = NS.GetDatabaseEntry and NS.GetDatabaseEntry(key, class) or nil
+  if databaseEntry and (not localEntry or (localEntry.seen or 0) < (databaseEntry.seen or 0)) then
+    return databaseEntry
+  end
+  return localEntry or databaseEntry
+end
+
+-- Class token of a unit ("DRUID"), or nil when the client hides it.
+function NS.UnitClassToken(unit)
+  local ok, _, class = pcall(UnitClass, unit)
+  return ok and NS.Safe(class) or nil
 end
 
 -- « partagé », « il y a 3 j » : d'où vient un score, "" s'il est tout frais.

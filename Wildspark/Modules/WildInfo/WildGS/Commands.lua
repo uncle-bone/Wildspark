@@ -36,9 +36,14 @@ end
 
 function NS.PrintEntry(entry)
   local r, g, b, desc = NS.GetQuality(entry.score)
-  NS.Print(string.format(L["%s: %s (%s) - avg iLvl %d"],
-    ClassColored(entry.name, entry.class),
-    NS.ColorText(tostring(entry.score), r, g, b), desc, entry.ilvl))
+  local name = ClassColored(entry.name, entry.class)
+  if entry.ilvl and entry.ilvl > 0 then
+    NS.Print(string.format(L["%s: %s (%s) - avg iLvl %d"],
+      name, NS.ColorText(tostring(entry.score), r, g, b), desc, entry.ilvl))
+  else
+    NS.Print(string.format("%s: %s (%s)",
+      name, NS.ColorText(tostring(entry.score), r, g, b), desc))
+  end
 end
 
 local function Help()
@@ -46,6 +51,7 @@ local function Help()
   print(L["  /gs  - your GearScore"])
   print(L["  /gs target  - inspect and show your target's GearScore"])
   print(L["  /gs group (party, raid)  - known GearScores of party / raid members"])
+  print(L["  /gs db  - bundled GearScore database date and player count"])
   print(L["  /gs announce  - send the group's GearScores to the group chat"])
   print(L["  /gs talents  - talents of your target (yours without a target)"])
   print(L["  /gs config  - open the options window"])
@@ -66,7 +72,7 @@ local function PrintGroup()
     local unit = prefix .. i
     local guid = NS.GUID(unit)
     if guid and guid ~= NS.GUID("player") then
-      local entry = NS.GetKnown(guid)
+      local entry = NS.GetKnownByName(NS.FullName(unit), NS.UnitClassToken(unit)) or NS.GetKnown(guid)
       if entry then rows[#rows + 1] = entry else unknown = unknown + 1 end
     end
   end
@@ -90,7 +96,8 @@ function NS.AnnounceGroup()
   local me = NS.GUID("player")
   for _, unit in ipairs(units) do
     local guid = NS.GUID(unit)
-    local entry = guid and (guid == me and NS.GetPlayerEntry() or NS.GetKnown(guid))
+    local entry = guid and (guid == me and NS.GetPlayerEntry()
+      or NS.GetKnownByName(NS.FullName(unit), NS.UnitClassToken(unit)) or NS.GetKnown(guid))
     if entry and entry.score > 0 then
       rows[#rows + 1] = { name = NS.FullName(unit) or entry.name or "?", score = entry.score }
       total = total + entry.score
@@ -170,6 +177,14 @@ SlashCmdList.WILDGS = function(msg)
       NS.GetBracket(), tonumber(db.maxScoreSeen) or 0))
   elseif cmd:match("^version") then
     NS.VersionCommand(cmd:match("^version%s+(%S+)"))
+  elseif cmd == "db" or cmd == "database" then
+    local text, updatedAt, count, total, region = NS.GetDatabaseInfo and NS.GetDatabaseInfo()
+    if not text then
+      NS.Print(L["Score database not loaded."])
+    else
+      NS.Print((L["Score database: %s, %d %s players (%d all regions), refresh by updating the addon"])
+        :format(text, count, region:upper(), total))
+    end
   elseif cmd == "config" or cmd == "menu" then
     NS.ToggleOptions()
   elseif cmd == "debug" then

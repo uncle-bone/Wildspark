@@ -15,7 +15,6 @@ local ROW_H = 36
 local SECTIONS = {
   { label = "Enchant check", enchantCheck = true, options = {} },
   { label = "Group GearScore and enchants", raidEnchants = true, folded = true, options = {} },
-  { label = "GearScore history", history = true, folded = true, options = {} },
   { label = "Tooltips", options = {
     { "item",    "Score of the item under the mouse" },
     { "diff",    "+12 GS compared with the item you wear" },
@@ -205,7 +204,6 @@ function NS.BuildOptionsPanel(parent, width, onSizeChanged)
     local bodyHeight = #section.options * ROW_H + 4 + (section.language and ROW_H or 0) + (section.theme and ROW_H or 0)
     if section.enchantCheck then bodyHeight = NS.EnchantCheckHeight() end
     if section.raidEnchants then bodyHeight = NS.RaidEnchantHeight() end
-    if section.history then bodyHeight = NS.HistoryHeight() end
     local s = S.Section(f, L[section.label], bodyHeight,
       function()
         local c = NS.DB().collapsed[key]
@@ -231,7 +229,6 @@ function NS.BuildOptionsPanel(parent, width, onSizeChanged)
     if section.language then CreateLanguageRow(s.body, y) end
     if section.theme then CreateThemeRow(s.body, y + (section.language and ROW_H or 0)) end
     if section.enchantCheck then NS.BuildEnchantCheck(s, Relayout) end
-    if section.history then NS.BuildHistory(s) end
     if section.raidEnchants then NS.BuildRaidEnchants(s, Relayout) end
   end
 

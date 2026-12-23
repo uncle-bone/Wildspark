@@ -1,3 +1,6 @@
+WildSpark 2.14.0
+2.14.0: Adds a bundled GearScore database of level-60 players from the aotc.gg snapshot 2026-12-22T13:05:14Z (1,112,185 players: US, EU, KR, TW). The Group Finder, hover panels, player tooltips and /gs group show scores for players you have not inspected. Inspected and shared scores still replace the database value when they are newer. Syncs WildGS with GearScore Forever 1.6.3 (history curve removed) and adds /gs db and a /ws diag database line. Refresh the database with python .github/scripts/update_wildgs_scores.py --aotc-latest. Bundles Warcraft Logs US PvE snapshot 2026-12-23T16:37:08Z (4,768 players, 17,588 boss rows).
+
 WildSpark 2.13.1
 2.13.1: Fixes the WildGS group finder option: rows show GearScore only for players with a known score (no "GS ?" on unknown players), new scores refresh visible rows at once, and failed hover requests retry after 10 minutes. Updates WildGroups to LFG Forever 4.1.0 with View Warcraft Logs in right-click menus, a Show character links option and the renamed Character link region setting. Bundles Warcraft Logs US PvE snapshot 2026-12-23T16:37:08Z (4,768 players, 17,588 boss rows).
 

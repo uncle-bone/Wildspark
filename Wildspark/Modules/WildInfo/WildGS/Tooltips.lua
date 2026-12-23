@@ -61,17 +61,18 @@ local function AddUnitLines(tooltip, entry)
   local r, g, b = NS.GetQuality(entry.score)
   local text, note = L_GS .. " : " .. entry.score, NS.EntryNote(entry)
   if note ~= "" then text = text .. "  |cff909090" .. note .. "|r" end
-  local level = "iLvl " .. entry.ilvl
+  local showLevel = NS.DB().showItemLevel and entry.ilvl and entry.ilvl > 0
+  local level = showLevel and ("iLvl " .. entry.ilvl) or nil
   local index = tooltip.gsfScoreLine
   local left = index and _G[tooltip:GetName() .. "TextLeft" .. index]
   if left then
     left:SetText(text)
     left:SetTextColor(r, g, b)
     local right = _G[tooltip:GetName() .. "TextRight" .. index]
-    if right and NS.DB().showItemLevel then right:SetText(level) end
+    if right then right:SetText(level or "") end
     return
   end
-  if NS.DB().showItemLevel then
+  if level then
     tooltip:AddDoubleLine(text, level, r, g, b, 1, 0.82, 0)
   else
     tooltip:AddLine(text, r, g, b)
@@ -227,7 +228,8 @@ local function OnUnitTooltip(tooltip, data)
     entry = NS.GetCached(guid)
     if not entry then
       NS.RequestInspect(unit)
-      entry = NS.GetKnown(guid) -- dernier score connu, en attendant le nouveau
+      -- dernier score connu (base fournie, sinon carnet), en attendant le nouveau
+      entry = NS.GetKnownByName(NS.FullName(unit), NS.UnitClassToken(unit)) or NS.GetKnown(guid)
     end
   end
   if entry and entry.score > 0 then

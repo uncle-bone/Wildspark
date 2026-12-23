@@ -144,6 +144,13 @@ local function DataLines(lines)
 	lines[#lines + 1] = "  Abilities data: " .. tostring(abilitiesDate)
 	local wclDate = info and info.GetWclDataDate and info.GetWclDataDate() or "unknown"
 	lines[#lines + 1] = "  Warcraft Logs snapshot: " .. tostring(wclDate)
+	local gsData = addonNS.WildGSData
+	if type(gsData) == "table" then
+		local total = 0
+		for _, region in pairs(gsData.regions or {}) do total = total + (tonumber(region.count) or 0) end
+		lines[#lines + 1] = "  GearScore database: " .. tostring(gsData.updatedText)
+			.. " (" .. total .. " players)"
+	end
 end
 
 local function EventLines(lines)
