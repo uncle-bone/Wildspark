@@ -969,8 +969,8 @@ end
 local ARMORY_URL_FORMAT = "https://worldofwarcraft.blizzard.com/en-us/forever/%s/armory/character/%s"
 local ARMORY_REGION_AUTO = "auto"
 
---- The choices "Armory region" offers (core/settings.lua), in its dropdown's
---- order: Auto, then the four armories. SAVED BY NAME, so reordering the menu
+--- The choices "Character link region" offers (core/settings.lua), in its
+--- dropdown's order: Auto, then the four armories. SAVED BY NAME, so reordering the menu
 --- never changes a player's choice; renaming one loses it.
 LFGF.ARMORY_REGIONS = { ARMORY_REGION_AUTO, "us", "eu", "kr", "tw" }
 
@@ -980,7 +980,8 @@ LFGF.ARMORY_REGIONS = { ARMORY_REGION_AUTO, "us", "eu", "kr", "tw" }
 -- armory for Forever, so 5 falls back like any number not listed.
 local ARMORY_REGION_BY_NUMBER = { [1] = "us", [2] = "kr", [3] = "eu", [4] = "tw" }
 
---- The armory to link to: the region picked in "Armory region", or, on Auto,
+--- The region both character links go to, the armory's and Warcraft Logs'
+--- (below): the one picked in "Character link region", or, on Auto,
 --- the game's own (GetCurrentRegion, asked every time). A saved value the
 --- dropdown does not offer reads as Auto; a region number not listed, or one
 --- that cannot be read, gives the Americas.
@@ -996,12 +997,12 @@ function LFGF.ArmoryRegion()
 	return ARMORY_REGION_BY_NUMBER[LFGF.Readable(GetCurrentRegion(), nil)] or "us"
 end
 
--- The armory's names are lower case. Lua's string.lower follows the C locale
+-- Both sites' names are lower case. Lua's string.lower follows the C locale
 -- and leaves UTF-8 alone, so this lowers A-Z and, by the author's decision,
 -- the Latin-1 capitals À-Þ: UTF-8 \195\128-\195\158, each lowered by adding
 -- 32 to its second byte, except × (\195\151), which is not a letter. Every
 -- other letter is left as typed.
-local function ArmoryLower(text)
+local function LowerLinkName(text)
 	text = text:gsub("[A-Z]", function(letter)
 		return string.char(letter:byte() + 32)
 	end)
@@ -1023,7 +1024,7 @@ function LFGF.ArmoryURL(name)
 	if key == nil then
 		return nil
 	end
-	local path = ArmoryLower(key):gsub(" ", "-")
+	local path = LowerLinkName(key):gsub(" ", "-")
 	return ARMORY_URL_FORMAT:format(LFGF.ArmoryRegion(), path)
 end
 
@@ -1049,14 +1050,93 @@ function LFGF.ShowArmoryLink(name)
 	return true
 end
 
+--- "Show character links" (core/settings.lua): whether the menus offer the two
+--- links, this one and Warcraft Logs' (below). Read each time a menu is built.
+--- .claude/rules/warcraft-logs-link.md
+local function ShowCharacterLinks()
+	return LFGF.SavedSetting("showCharacterLinks")
+end
+
 --- Add "View character armory" for `name` to a right-click menu. Nothing for a
 --- name LFGF.PlayerKey cannot key. Its answer is nil, so the menu closes.
 function LFGF.AddArmoryEntry(rootDescription, name)
-	if LFGF.PlayerKey(name) == nil then
+	if not ShowCharacterLinks() or LFGF.PlayerKey(name) == nil then
 		return
 	end
 	rootDescription:CreateButton(L.VIEW_ARMORY, function()
 		LFGF.ShowArmoryLink(name)
+	end)
+end
+
+-------------------------------------------------------
+---------- View Warcraft Logs
+-------------------------------------------------------
+-- The same three menus offer the player's page on Warcraft Logs' Forever site,
+-- right after the armory's, in a popup to copy: region, ruleset, name. Forever
+-- has no realms, so the site puts the ruleset where the realm used to be.
+-- .claude/rules/warcraft-logs-link.md
+local WARCRAFT_LOGS_URL_FORMAT = "https://forever.warcraftlogs.com/character/%s/%s/%s"
+
+--- The site's word for the ruleset THIS CHARACTER plays under. Nothing says
+--- another player's, and it is the same one: rulesets cannot group together.
+--- The two rules are read as AceDB-3.0 reads them, both on for Roleplay PvP
+--- (AceDB-3.0.lua:264-277). Asked every time, as the region is.
+local function WarcraftLogsRuleset()
+	local isPvP = C_GameRules.IsGameRuleActive(Enum.GameRule.PvPRuleset)     -- LuaEnum.lua:3587
+	if C_GameRules.IsGameRuleActive(Enum.GameRule.RPRuleset) then            -- :3588
+		return isPvP and "roleplay-pvp" or "roleplay"
+	end
+	return isPvP and "pvp" or "normal"
+end
+
+--- Percent-encode a name for an address: every byte but A-Z, a-z, 0-9 and
+--- "-._~", so a space is %20 and a letter beyond ASCII one %xx for each of its
+--- UTF-8 bytes, in lower case as the site writes them.
+local function EncodeLinkName(text)
+	return (text:gsub("[^A-Za-z0-9%-%._~]", function(byte)
+		return ("%%%02x"):format(byte:byte())
+	end))
+end
+
+--- The player's Warcraft Logs link, in the region the armory link uses, or nil
+--- for a name LFGF.PlayerKey cannot key.
+function LFGF.WarcraftLogsURL(name)
+	local key = LFGF.PlayerKey(name)
+	if key == nil then
+		return nil
+	end
+	return WARCRAFT_LOGS_URL_FORMAT:format(LFGF.ArmoryRegion(), WarcraftLogsRuleset(),
+		EncodeLinkName(LowerLinkName(key)))
+end
+
+local WARCRAFT_LOGS_POPUP = "LFGFOREVER_WARCRAFT_LOGS_LINK"
+
+-- The link for the longest name Blizzard lets you type: the format less its
+-- three %s, a two-letter region, the longest ruleset, and the name, whose space
+-- takes two letters more as %20. A longer link raises the limit itself.
+StaticPopupDialogs[WARCRAFT_LOGS_POPUP] = LFGF.CopyBoxDialog(L.REPORT_BUG_POPUP_TEXT,
+	#WARCRAFT_LOGS_URL_FORMAT - 6 + 2 + #"roleplay-pvp" + LFGF.PLAYER_NAME_MAX_LETTERS + 2)
+
+--- Open the popup with a player's Warcraft Logs link, the region and the
+--- ruleset read now. Works in combat. Answers whether it opened: not for a
+--- name LFGF.WarcraftLogsURL cannot link.
+function LFGF.ShowWarcraftLogsLink(name)
+	local url = LFGF.WarcraftLogsURL(name)
+	if url == nil then
+		return false
+	end
+	LFGF.ShowPopup(WARCRAFT_LOGS_POPUP, nil, nil, url)
+	return true
+end
+
+--- Add "View Warcraft Logs" for `name` to a right-click menu. Nothing for a
+--- name LFGF.PlayerKey cannot key. Its answer is nil, so the menu closes.
+function LFGF.AddWarcraftLogsEntry(rootDescription, name)
+	if not ShowCharacterLinks() or LFGF.PlayerKey(name) == nil then
+		return
+	end
+	rootDescription:CreateButton(L.VIEW_WARCRAFT_LOGS, function()
+		LFGF.ShowWarcraftLogsLink(name)
 	end)
 end
 

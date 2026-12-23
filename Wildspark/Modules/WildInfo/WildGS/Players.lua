@@ -122,6 +122,7 @@ NS.OnScoreUpdated(function(guid, entry)
   local tree = NS.GetSpecByGUID(guid) -- talents lus avant le score
   if tree then NS.SaveTalents(guid, tree, select(2, NS.GetTalentSummary(guid))) end
   if name then byName[name] = guid end
+  if NS.RefreshGroupFinder then NS.RefreshGroupFinder() end
 end)
 
 -- Au démarrage : oublie les joueurs trop anciens, puis les plus vieux en trop.
@@ -231,11 +232,11 @@ end
 
 -- Demande son score à un joueur (recherche de groupe). Il ne répond que s'il
 -- a l'addon ; un même joueur n'est pas redemandé avant 10 minutes.
-local asked, lastAsk, lastAskName, askBlocked = {}, -ASK_GAP, nil, false
+local asked, lastAsk, lastAskName, askBlockedUntil = {}, -ASK_GAP, nil, 0
 function NS.AskScore(name)
   local key = NS.NameKey(name)
-  if askBlocked or not key or not Sharing() or key == NS.FullName("player") then return end
   local now = GetTime()
+  if now < askBlockedUntil or not key or not Sharing() or key == NS.FullName("player") then return end
   if now - lastAsk < ASK_GAP or (asked[key] and now - asked[key] < ASK_AGAIN) then return end
   asked[key], lastAsk, lastAskName = now, now, key
   Send("Q", "WHISPER", key)
@@ -299,12 +300,12 @@ events:SetScript("OnEvent", function(_, event, prefix, text, _, sender)
     if text == "Q" then OnQuestion(sender)
     elseif text:sub(1, 2) == "G:" then OnShared(text, sender) end
   elseif event == "CHAT_MSG_SYSTEM" then
-    -- « Aucun joueur nommé... » juste après une demande : les demandes ne
-    -- passent pas sur ce serveur, on arrête pour ne pas salir le chat
+    -- « Aucun joueur nommé... » juste après une demande (joueur déconnecté ou
+    -- demandes refusées sur ce serveur) : on attend un peu avant de redemander
     local message = NS.Safe(prefix)
     if lastAskName and GetTime() - lastAsk < 2 and type(message) == "string"
       and ERR_CHAT_PLAYER_NOT_FOUND_S and message == ERR_CHAT_PLAYER_NOT_FOUND_S:format(lastAskName) then
-      askBlocked = true
+      askBlockedUntil = GetTime() + ASK_AGAIN
     end
   elseif event == "GROUP_ROSTER_UPDATE" then
     OnRoster()

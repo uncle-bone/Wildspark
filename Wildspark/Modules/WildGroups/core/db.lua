@@ -143,11 +143,17 @@ LFGF.SAVED_KEYS = {
 	-- author's decisions. .claude/rules/enable-chat-messages.md
 	{ key = "showChatMessages", scope = CHARACTER, variable = "LFGFOREVER_SHOW_CHAT_MESSAGES",
 		type = "boolean", default = true },
-	-- ARMORY REGION: which of Blizzard's armories View character armory links
-	-- to, "auto" (the game's own region) or one of us / eu / kr / tw, saved by
-	-- name (LFGF.ARMORY_REGIONS, LFGF.ArmoryRegion, core/main.lua). Auto by
-	-- default, account-wide, by the author's decisions.
-	-- .claude/rules/armory-link.md
+	-- SHOW CHARACTER LINKS: whether the right-click menus offer View character
+	-- armory and View Warcraft Logs, both or neither (LFGF.AddArmoryEntry,
+	-- LFGF.AddWarcraftLogsEntry, core/main.lua). On by default, per character,
+	-- by the author's decisions. .claude/rules/warcraft-logs-link.md
+	{ key = "showCharacterLinks", scope = CHARACTER, variable = "LFGFOREVER_SHOW_CHARACTER_LINKS",
+		type = "boolean", default = true },
+	-- CHARACTER LINK REGION: which region View character armory and View
+	-- Warcraft Logs link to, "auto" (the game's own region) or one of
+	-- us / eu / kr / tw, saved by name (LFGF.ARMORY_REGIONS,
+	-- LFGF.ArmoryRegion, core/main.lua). Auto by default, per character, by the
+	-- author's decisions. .claude/rules/armory-link.md
 	{ key = "armoryRegion", scope = CHARACTER, variable = "LFGFOREVER_ARMORY_REGION",
 		type = "string", default = "auto" },
 	-- WINDOW SCALE: how big the WildGroups window and its text are drawn,

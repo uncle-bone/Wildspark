@@ -379,11 +379,11 @@ local function PlayerSortOptions()
 end
 
 -------------------------------------------------------
----------- Armory region (Miscellaneous)
+---------- Character link region (Miscellaneous)
 -------------------------------------------------------
--- Which armory View character armory links to (core/main.lua): Auto, the
--- game's own region, or one of the four. Blizzard's dropdown row, built as
--- Sort players by is; the names alone say what each option is, so no option
+-- Which region View character armory and View Warcraft Logs link to
+-- (core/main.lua): Auto, the game's own region, or one of the four.
+-- Blizzard's dropdown row, built as Sort players by is; the names alone say what each option is, so no option
 -- has a tooltip line. Read when a link is built, so it needs no change event.
 -- .claude/rules/armory-link.md
 
@@ -450,9 +450,10 @@ end
 -------------------------------------------------------
 ---------- Miscellaneous
 -------------------------------------------------------
--- The last section, seven rows in the author's order: the key binding, Show
--- minimap button, Enable chat messages, Armory region, Report a bug, Reset
--- window position and size, the language packs sentence. Headed with Blizzard's own string by
+-- The last section, nine rows in the author's order: the key binding, Show
+-- minimap button, Enable chat messages, Show character links, Character link
+-- region, Window scale, Report a bug, Reset window position and size, the
+-- language packs sentence. Headed with Blizzard's own string by
 -- default (MISCELLANEOUS, GlobalStrings/enUS.lua:14324, through core/locale.lua),
 -- so it is translated with the client unless a language pack replaces it.
 -- Until 0.8.0-dev.3 the first two had headers of their own, Minimap and
@@ -839,8 +840,8 @@ EventUtil.ContinueOnAddOnLoaded(addonName, function()
 		L.RESET, ShowResetPlayerRatings, L.SETTINGS_RESET_PLAYER_RATINGS_TOOLTIP, false))
 
 	-- Miscellaneous: the header, then the key binding, Show minimap button,
-	-- Enable chat messages, Armory region, Report a bug, Reset window
-	-- position, and the language packs sentence last.
+	-- Enable chat messages, Show character links, Character link region, Window
+	-- scale, Report a bug, Reset window position, and the language packs sentence last.
 	layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(L.MISCELLANEOUS))
 
 	layout:AddInitializer(KeybindingRow())
@@ -865,26 +866,23 @@ EventUtil.ContinueOnAddOnLoaded(addonName, function()
 		L.SETTINGS_ENABLE_CHAT_MESSAGES_LABEL)
 	Settings.CreateCheckbox(category, showChatMessages, L.SETTINGS_CHAT_MESSAGES_TOOLTIP)
 
-	-- Armory region: right after Enable chat messages, Auto by default,
+	-- Show character links: one checkbox for View character armory and View
+	-- Warcraft Logs, ON by default, right above their region, by the author's
+	-- decisions. Read when a menu is built (core/main.lua), so it needs no
+	-- change event. .claude/rules/warcraft-logs-link.md
+	local showCharacterLinks = RegisterSetting(category, "showCharacterLinks",
+		L.SETTINGS_SHOW_CHARACTER_LINKS_LABEL)
+	Settings.CreateCheckbox(category, showCharacterLinks, L.SETTINGS_SHOW_CHARACTER_LINKS_TOOLTIP)
+
+	-- Character link region: right after Show character links, Auto by default,
 	-- account-wide, by the author's decisions. .claude/rules/armory-link.md
-	local armoryRegion = RegisterSetting(category, "armoryRegion", L.SETTINGS_ARMORY_REGION_LABEL)
+	local armoryRegion = RegisterSetting(category, "armoryRegion",
+		L.SETTINGS_CHARACTER_LINK_REGION_LABEL)
 	Settings.CreateDropdown(category, armoryRegion, ArmoryRegionOptions,      -- :410
-		L.SETTINGS_ARMORY_REGION_TOOLTIP)
+		L.SETTINGS_CHARACTER_LINK_REGION_TOOLTIP)
 
-	-- Report a bug, then Reset window position: Blizzard's own button rows
-	-- (Blizzard_SettingControls.lua:1014), added the way BugSack adds its Wipe
-	-- button on this client. The fifth argument must not be nil (:1019).
-	-- FALSE, so the settings search does not find these rows: true would have
-	-- Blizzard's function add search tags from our call (:1020-1023), our
-	-- values, which the search reads outside its protected calls
-	-- (Blizzard_SettingsPanel.lua:627-628). .claude/rules/settings-list-taint.md
-	-- The section header is Blizzard's element too (:112), added the way
-	-- Blizzard adds its own (Mainline/AudioOverrides.lua:5).
-	layout:AddInitializer(CreateSettingsButtonInitializer(REPORT_BUG_LABEL,
-		REPORT_BUG_BUTTON, ShowReportBug, REPORT_BUG_TOOLTIP, false))
-
-	-- Window scale: one of Blizzard's slider rows, right after Report a bug
-	-- and right before Window position and size, 50% to 150% (the saved key's
+	-- Window scale: one of Blizzard's slider rows, right after Character link
+	-- region and right before Report a bug, 50% to 150% (the saved key's
 	-- min and max, which its reader checks) in steps of 5%, 100% by default,
 	-- account-wide, by the author's decisions. The value reads as a percent
 	-- by Blizzard's own formatter, the one its guide hands a slider
@@ -900,6 +898,18 @@ EventUtil.ContinueOnAddOnLoaded(addonName, function()
 	Settings.SetOnValueChangedCallback(SAVED.windowScale.variable, function(_, _, value)
 		EventRegistry:TriggerEvent(LFGF.EVENT_WINDOW_SCALE_CHANGED, value)
 	end)
+
+	-- Report a bug, then Reset window position: Blizzard's own button rows
+	-- (Blizzard_SettingControls.lua:1014), added the way BugSack adds its Wipe
+	-- button on this client. The fifth argument must not be nil (:1019).
+	-- FALSE, so the settings search does not find these rows: true would have
+	-- Blizzard's function add search tags from our call (:1020-1023), our
+	-- values, which the search reads outside its protected calls
+	-- (Blizzard_SettingsPanel.lua:627-628). .claude/rules/settings-list-taint.md
+	-- The section header is Blizzard's element too (:112), added the way
+	-- Blizzard adds its own (Mainline/AudioOverrides.lua:5).
+	layout:AddInitializer(CreateSettingsButtonInitializer(REPORT_BUG_LABEL,
+		REPORT_BUG_BUTTON, ShowReportBug, REPORT_BUG_TOOLTIP, false))
 
 	layout:AddInitializer(CreateSettingsButtonInitializer(RESET_WINDOW_LABEL,
 		L.RESET, ResetWindowPosition, RESET_WINDOW_TOOLTIP, false))

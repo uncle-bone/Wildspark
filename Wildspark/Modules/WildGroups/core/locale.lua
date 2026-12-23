@@ -374,12 +374,18 @@ local L = {
 	SETTINGS_ENABLE_CHAT_MESSAGES_LABEL = "Enable chat messages",
 	SETTINGS_CHAT_MESSAGES_TOOLTIP = "Shows WildGroups's messages in your chat, "
 		.. "including the load message. Whispers you send are not affected.",
-	-- The row after Enable chat messages (.claude/rules/armory-link.md): which
-	-- armory View character armory links to, and its five options. Europe,
+	-- The row after Enable chat messages (.claude/rules/warcraft-logs-link.md):
+	-- whether the right-click menus offer VIEW_ARMORY and VIEW_WARCRAFT_LOGS.
+	SETTINGS_SHOW_CHARACTER_LINKS_LABEL = "Show character links",
+	SETTINGS_SHOW_CHARACTER_LINKS_TOOLTIP = "Shows View character armory and View Warcraft Logs "
+		.. "in the right-click menus.",
+	-- The row after Show character links (.claude/rules/armory-link.md): which
+	-- region View character armory and View Warcraft Logs link to
+	-- (.claude/rules/warcraft-logs-link.md), and its five options. Europe,
 	-- Korea and Taiwan are Blizzard's own words; Blizzard has none for the
 	-- Americas and Oceania region.
-	SETTINGS_ARMORY_REGION_LABEL = "Armory region",
-	SETTINGS_ARMORY_REGION_TOOLTIP = "Which armory View character armory links to. "
+	SETTINGS_CHARACTER_LINK_REGION_LABEL = "Character link region",
+	SETTINGS_CHARACTER_LINK_REGION_TOOLTIP = "Which region View character armory and View Warcraft Logs link to. "
 		.. "Auto uses your game's region.",
 	ARMORY_REGION_AUTO = "Auto",
 	ARMORY_REGION_US = "Americas",
@@ -404,6 +410,9 @@ local L = {
 	-- popup with the player's armory link to copy; the popup says
 	-- REPORT_BUG_POPUP_TEXT.
 	VIEW_ARMORY = "View character armory",
+	-- The entry under it, the same popup with the player's Warcraft Logs
+	-- link. "Warcraft Logs" is the site's name: a translation keeps it.
+	VIEW_WARCRAFT_LOGS = "View Warcraft Logs",
 	-- core/whisperpopup.lua: the whisper popup, in the chat box's own words.
 	-- Its prompt is the chat box's "Tell <name>: " (its trailing space is
 	-- dropped on the popup), its button Blizzard's Send. The chat line, after

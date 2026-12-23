@@ -1412,6 +1412,10 @@ local function ShowRowMenu(row, panel)
 		-- out for a hidden or missing name. .claude/rules/armory-link.md
 		LFGF.AddArmoryEntry(rootDescription, leaderName)
 
+		-- Ours: the leader's Warcraft Logs link to copy, left out the same
+		-- way. .claude/rules/warcraft-logs-link.md
+		LFGF.AddWarcraftLogsEntry(rootDescription, leaderName)
+
 		-- Ours: a rating and a note on the leader, in the Rate a player
 		-- popup. Left out for a hidden or missing name, and while Player
 		-- ratings is off (LFGF.AddRatePlayerEntry). A listing carries no GUID.

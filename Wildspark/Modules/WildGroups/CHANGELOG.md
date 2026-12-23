@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.1.0
+
+- New: "View Warcraft Logs" in the right-click menu of the LFG list, the Whispers tab and the Player ratings tab, right under View character armory. It opens a popup with a link to that player's page on Warcraft Logs, ready to copy with Ctrl+C.
+- New: "Show character links" in WildGroups's settings, under Miscellaneous. Untick it to take View character armory and View Warcraft Logs out of the right-click menus. On by default.
+- Changed: "Armory region" in WildGroups's settings is now "Character link region", because it chooses the region of both links. What you picked is kept.
+- Changed: "Window scale" in WildGroups's settings now sits right above "Found a bug or have an idea?", in Miscellaneous.
+
 ## 4.0.0
 
 - Fixed: with Blizzard's Gamepad UI (Beta) on, using one of WildGroups's dropdowns, or a cell menu in the Raid manager's Raid groups, no longer leads to the error saying WildGroups was blocked from an action when you close the window or enter combat. While Gamepad UI is on when you open the window, these open WildGroups's own list instead of the game's menu: the D-pad moves over its rows, A picks, B closes it, and a group of dungeons opens in place with Back at the top. Favorite stars and the red x that deletes a saved filter are always shown there. Turning Gamepad UI on or off takes effect the next time you open the window. The right-click menus on players still use the game's menu.

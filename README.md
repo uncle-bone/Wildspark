@@ -1,24 +1,34 @@
 # WildSpark
 
-> **[Download WildSpark 2.13.0 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.13.0/WildSpark-2.13.0.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.13.0))
+> **[Download WildSpark 2.13.1 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.13.1/WildSpark-2.13.1.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.13.1))
 
-**Latest stable release: 2.13.0 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. WildInfo's NPC-ability dataset (including armor, damage reduction, immunities, resistances and pet family details), WhereToGather Forever 1.0 gathering data, buff caster details adapted from NewBuffWhoDis, WildInfo's embedded WildGS 1.6.2 module (GearScoreForever core) and WildInfo's Warcraft Logs US PvE Forever rankings (snapshot 2026-12-23) are embedded and load automatically with WildSpark. The package is about 22 MB unpacked; the removed quest-drop, respawn, aotc.gg and QuestDB/QuestieDB data are no longer included.
+**Latest stable release: 2.13.1 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. WildInfo's NPC-ability dataset (including armor, damage reduction, immunities, resistances and pet family details), WhereToGather Forever 1.0 gathering data, buff caster details adapted from NewBuffWhoDis, WildInfo's embedded WildGS 1.6.2 module (GearScoreForever core) and WildInfo's Warcraft Logs US PvE Forever rankings (snapshot 2026-12-23) are embedded and load automatically with WildSpark. The package is about 22 MB unpacked; the removed quest-drop, respawn, aotc.gg and QuestDB/QuestieDB data are no longer included.
 
-WildSpark is a modular WoW Forever utility suite for gathering highlights, player ranking tooltips, NPC abilities, buffs, WildFire camping, group finding and the WildTarget boss box with minimap target and focus tracking. Version 2.13.0 removes the WildInfo features that were unchecked and caused stutter: quest drop tooltips, respawn timers and aotc.gg ranking tooltips, with their data, options and code. It also includes Warcraft Logs US PvE snapshot 2026-12-23 (2026-12-23T16:37:08Z).
+WildSpark is a modular WoW Forever utility suite for gathering highlights, player ranking tooltips, NPC abilities, buffs, WildFire camping, group finding and the WildTarget boss box with minimap target and focus tracking. Version 2.13.1 fixes the WildGS group finder option (known scores only, no "GS ?" on unknown players) and updates WildGroups to LFG Forever 4.1.0. It also includes Warcraft Logs US PvE snapshot 2026-12-23 (2026-12-23T16:37:08Z).
 
 Install the `WildSpark` folder from the ZIP into `Interface/AddOns`. The ZIP is built for WoW Forever 1.60.1. WildTarget is a module inside WildSpark, so there is still one addon folder and one line in the addon list. It includes minimap target and focus tracking adapted from Forever Minimap Target. Disable standalone Where You At and Where To Gather Forever when using the integrated copies. The WildMaps module is no longer in the active addon; its source and the minimap lens stay in the `archive` folder. The WildAuctions addon, the old dungeon atlas, WildGear and the old WildLayer tools are also kept in the `archive` folder of this repository for possible future work.
 
 ## Downloads
 
-Release: https://github.com/uncle-bone/Wildspark/releases/tag/v2.13.0
+Release: https://github.com/uncle-bone/Wildspark/releases/tag/v2.13.1
 
-Download: https://github.com/uncle-bone/Wildspark/releases/download/v2.13.0/WildSpark-2.13.0.zip
+Download: https://github.com/uncle-bone/Wildspark/releases/download/v2.13.1/WildSpark-2.13.1.zip
 
 All releases: https://github.com/uncle-bone/Wildspark/releases
 
 ## Links
 
 - Addon folder: [Wildspark/](Wildspark/)
+
+## What's new in 2.13.1
+
+- Fix the WildGS group finder option. Rows now show "GS <score>" only for players with a known score; unknown players no longer show "GS ?" next to every listing. The game cannot inspect players at range, so scores come from saved inspections, your group and guild shares, and WildSpark users who answer a hover request.
+- Refresh visible group finder rows and the hover panel right away when a new GearScore is inspected or shared. Before, new scores did not appear until the list redrew.
+- Retry hover score requests after 10 minutes instead of disabling all requests for the session after one failed whisper to an offline leader.
+- Update WildGroups to upstream LFG Forever 4.1.0: "View Warcraft Logs" in the right-click menus of the LFG list, Whispers tab and Player ratings tab; a "Show character links" option for both links; "Armory region" renamed to "Character link region"; and "Window scale" moved above "Found a bug or have an idea?".
+- Other embedded modules checked and already current: Camping Kit 1.12.2 (Dec 17), ForeverLootRollMover 1.3.13 (Dec 21), Forever NPC Abilities 1.10.1 (Dec 18), NpcAbilities links 1.2.1, Where To Gather Forever 1.0 (Nov 22), Where You At 1.0.0, Forever Minimap Target 1.1.0, NewBuffWhoDis 1.0.0 and ForeverLevelingBiS API v9. GearScore Forever 1.6.3 (Dec 22) is newer than the embedded WildGS 1.6.2, but its CurseForge package could not be downloaded, so WildGS stays at 1.6.2.
+- Bundled Warcraft Logs US PvE rankings: snapshot 2026-12-23T16:37:08Z (4,768 US PvE players, 17,588 boss rows). aotc.gg ranking data is not bundled.
+- Package checks passed; live in-game behavior was not tested.
 
 ## What's new in 2.13.0
 

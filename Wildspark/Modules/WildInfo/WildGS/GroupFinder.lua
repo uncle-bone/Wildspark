@@ -3,8 +3,9 @@
 -- ou le chef du groupe) et, au survol, pour chaque membre.
 --
 -- Le jeu ne permet pas d'inspecter un joueur à distance : seuls les scores
--- déjà connus s'affichent (joueurs croisés ou partagés). Survoler une annonce
--- demande aussi son score au joueur, qui répond s'il a l'addon.
+-- déjà connus s'affichent (joueurs croisés ou partagés), et rien ne s'affiche
+-- pour les autres. Survoler une annonce demande aussi son score au joueur,
+-- qui répond s'il a l'addon.
 --
 -- On s'accroche aux fonctions globales de Blizzard_GroupFinder_VanillaStyle,
 -- chargé à la demande ; LFG Forever s'en sert aussi, il est donc couvert.
@@ -61,9 +62,12 @@ local function UpdateRow(row)
     labels[row] = label
   end
   local entry = NS.GetKnownByName(name)
-  if entry and entry.score <= 0 then entry = nil end
-  label:SetText("GS " .. (entry and entry.score or "?")) -- « ? » : joueur jamais croisé
-  if not entry or NS.Safe(info.isDelisted) then label:SetTextColor(0.5, 0.5, 0.5)
+  if not entry or entry.score <= 0 then
+    label:Hide() -- joueur jamais croisé : pas de « GS ? »
+    return
+  end
+  label:SetText("GS " .. entry.score)
+  if NS.Safe(info.isDelisted) then label:SetTextColor(0.5, 0.5, 0.5)
   else
     local r, g, b = NS.GetQuality(entry.score)
     label:SetTextColor(r, g, b)

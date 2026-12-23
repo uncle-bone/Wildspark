@@ -437,6 +437,7 @@ local function ShowRowMenu(row)
 	local guid = LFGF.Readable(entry.guid, nil)
 	Row.OpenMenu(row, entry.fullName, { guid = guid }, function(rootDescription)
 		LFGF.AddArmoryEntry(rootDescription, entry.fullName)
+		LFGF.AddWarcraftLogsEntry(rootDescription, entry.fullName)
 		LFGF.AddRatePlayerEntry(rootDescription, entry.fullName, guid)
 	end)
 end

@@ -1,3 +1,6 @@
+WildSpark 2.13.1
+2.13.1: Fixes the WildGS group finder option: rows show GearScore only for players with a known score (no "GS ?" on unknown players), new scores refresh visible rows at once, and failed hover requests retry after 10 minutes. Updates WildGroups to LFG Forever 4.1.0 with View Warcraft Logs in right-click menus, a Show character links option and the renamed Character link region setting. Bundles Warcraft Logs US PvE snapshot 2026-12-23T16:37:08Z (4,768 players, 17,588 boss rows).
+
 WildSpark 2.13.0
 2.13.0: Removes the unchecked WildInfo features (quest drops, respawn times, aotc.gg rankings) and their data to fix stutter, trims WildSpark.toc and the package from 156 MB to about 22 MB unpacked, and lowers remaining tooltip overhead. Bundles Warcraft Logs US PvE snapshot 2026-12-23T16:37:08Z (4,768 players, 17,588 boss rows).
 

@@ -147,6 +147,7 @@ local function ShowRowMenu(row)
 		guid = guid,
 	}, function(rootDescription)
 		LFGF.AddArmoryEntry(rootDescription, entry.name)
+		LFGF.AddWarcraftLogsEntry(rootDescription, entry.name)
 		LFGF.AddRatePlayerEntry(rootDescription, entry.name, guid)
 	end)
 end
