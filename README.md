@@ -1,24 +1,35 @@
 # WildSpark
 
-> **[Download WildSpark 2.11.11 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.11.11/WildSpark-2.11.11.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.11.11))
+> **[Download WildSpark 2.12.0 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.12.0/WildSpark-2.12.0.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.12.0))
 
-**Latest stable release: 2.11.11 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever 1.1.16 data, WildInfo's quest-drop, respawn and NPC-ability datasets, WhereToGather Forever 1.0 gathering data, buff caster details adapted from NewBuffWhoDis, WildInfo's embedded WildGS 1.6.2 module (GearScoreForever core), WildInfo's aotc.gg ranking packages for US, EU, KR and TW (2026-12-22) and WildInfo's Warcraft Logs US PvE Forever rankings (snapshot 2026-12-22) are embedded and load automatically with WildSpark.
+**Latest stable release: 2.12.0 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever 1.1.16 data, WildInfo's quest-drop, respawn and NPC-ability datasets (including armor, damage reduction, immunities, resistances and pet family details), WhereToGather Forever 1.0 gathering data, buff caster details adapted from NewBuffWhoDis, WildInfo's embedded WildGS 1.6.2 module (GearScoreForever core), WildInfo's aotc.gg ranking packages for US, EU, KR and TW (2026-12-22) and WildInfo's Warcraft Logs US PvE Forever rankings (snapshot 2026-12-23) are embedded and load automatically with WildSpark.
 
-WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, player ranking tooltips, NPC abilities, buffs, WildFire camping, group finding, WildInfo respawn timers and the WildTarget boss box with minimap target and focus tracking. Version 2.11.11 incorporates ForeverNPCAbilities into WildInfo: NPC ability tooltips, an instance ability browser, and all ability options inside the WildInfo tab, enriched with ForeverDB cast conditions, descriptions, schools, ranges, cast times, cooldowns and costs plus validated NpcAbilities links. Warcraft Logs US PvE snapshot 2026-12-22 is included.
+WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, player ranking tooltips, NPC abilities, buffs, WildFire camping, group finding, WildInfo respawn timers and the WildTarget boss box with minimap target and focus tracking. Version 2.12.0 adds WildInfo creature details to NPC tooltips: armor and damage reduction, school and mechanic immunities, resistances, hunter pet family information, a higher pet-ability rank alert, a separate "Beside It" details tooltip, instance gating and key hint controls. Warcraft Logs US PvE snapshot 2026-12-23 and aotc.gg 1.1.0-20261222 data are included.
 
 Install the `WildSpark` folder from the ZIP into `Interface/AddOns`. The ZIP is built for WoW Forever 1.60.1. WildTarget is a module inside WildSpark, so there is still one addon folder and one line in the addon list. It includes minimap target and focus tracking adapted from Forever Minimap Target. Disable standalone Where You At and Where To Gather Forever when using the integrated copies. The WildMaps module is no longer in the active addon; its source and the minimap lens stay in the `archive` folder. The WildAuctions addon, the old dungeon atlas, WildGear and the old WildLayer tools are also kept in the `archive` folder of this repository for possible future work.
 
 ## Downloads
 
-Release: https://github.com/uncle-bone/Wildspark/releases/tag/v2.11.11
+Release: https://github.com/uncle-bone/Wildspark/releases/tag/v2.12.0
 
-Download: https://github.com/uncle-bone/Wildspark/releases/download/v2.11.11/WildSpark-2.11.11.zip
+Download: https://github.com/uncle-bone/Wildspark/releases/download/v2.12.0/WildSpark-2.12.0.zip
 
 All releases: https://github.com/uncle-bone/Wildspark/releases
 
 ## Links
 
 - Addon folder: [Wildspark/](Wildspark/)
+
+## What's new in 2.12.0
+
+- Add creature details to WildInfo NPC tooltips: armor and damage reduction (cMaNGOS classic-db rows for 10,384 creatures, with level-based Wago.Tools ExpectedStat estimates when no exact row exists), school and mechanic immunities, and six resistances or weaknesses.
+- Add hunter pet family details for 583 tameable beasts and 19 families from ForeverDB.net pet data: family name, tameability, attack speed and family skills. Add "Higher Rank Alert" when a tameable beast teaches a higher rank than the current pet knows.
+- Add WildInfo tab controls for Armor and Damage Reduction, Immunities and Resistances, Pet Family, Higher Rank Alert, Details Show (In the Tooltip or Beside It), Also in Instances and Key Hint, plus a reset button. The description binding is labeled Details key.
+- Add the "Beside It" layout: ability details appear in a separate tooltip beside the unit tooltip. The existing Always / While key is active and Under name / Inline controls remain for in-tooltip details.
+- Audit all 38 dungeon and raid rosters: 1,455 unique NPCs, 1,262 with bundled abilities and 193 without a recorded ability in the available open sources (53 classic NPCs and 140 newer WoW Forever NPC IDs not present in the open ability tables). Add `.github/scripts/audit_wildinfo_abilities.py` and `.github/scripts/update_wildinfo_scout_data.py`. Only openly licensed sources were used; Naowh Forever Scout data was not copied.
+- Add a daily GitHub workflow that refreshes bundled aotc.gg data from the latest CurseForge package. Warcraft Logs continues to refresh hourly. Release builds package the latest snapshots.
+- Bundled aotc.gg rankings: 1.1.0-20261222 (snapshot 2026-12-22T13:05:14.745Z, US/EU/KR/TW). Bundled Warcraft Logs US PvE rankings: snapshot 2026-12-23T01:24:09Z (3,561 US PvE players, 12,621 boss rows, 55 manual players).
+- Package checks passed; live in-game behavior was not tested.
 
 ## What's new in 2.11.11
 
@@ -485,6 +496,6 @@ WildTarget's minimap target and focus tracking adapts Forever Minimap Target v1.
 
 WildInfo's player ranking code and embedded US/EU/KR/TW data are adapted from the aotc.gg addon 1.1.0-20261222 (https://www.aotc.gg/forever). See `Wildspark/Modules/WildInfo/NOTICE.md` and `Wildspark/Modules/WildInfo/Rankings/`. Archon Tooltip is not embedded because its current package only contains retail Midnight data and no WoW Forever support.
 
-WildInfo's NPC ability tooltips, instance ability browser and options adapt ForeverNPCAbilities 1.10.1 by its authors (German localization by byi77), with additional links from NpcAbilities 1.2.1 by Ruben Zantingh and ForeverDB.net build 1.60.1.71542. The module lives in `Wildspark/Modules/WildInfo/Abilities/`, stores settings in `WildInfoCharDB.abilities`, and has no standalone addon entry, minimap button or settings category. ForeverDB data is GPL-3.0 with attribution; see `Wildspark/Modules/WildInfo/NOTICE.md` and `ForeverDB-DropData-NOTICE.txt`.
+WildInfo's NPC ability tooltips, instance ability browser and options adapt ForeverNPCAbilities 1.10.1 by its authors (German localization by byi77), with additional links from NpcAbilities 1.2.1 by Ruben Zantingh and ForeverDB.net build 1.60.1.71542. The module lives in `Wildspark/Modules/WildInfo/Abilities/`, stores settings in `WildInfoCharDB.abilities`, and has no standalone addon entry, minimap button or settings category. Extra creature stats use cMaNGOS classic-db (GPL-3.0) creature_template armor, immunity masks, resistances and families; armor estimates use Wago.Tools ExpectedStat; tameable beast and family data use ForeverDB.net pet data via FWoW-Research Pets.jsonl (GPL-3.0 with ForeverDB.net attribution; data from ForeverDB.net, https://foreverdb.net). ForeverDB and cMaNGOS data are GPL-3.0 with attribution; see `Wildspark/Modules/WildInfo/NOTICE.md` and `ForeverDB-DropData-NOTICE.txt`.
 
-WildInfo's Warcraft Logs Forever rankings (`Rankings/WclData_US.lua`) come from the public Warcraft Logs v2 API and cover US PvE (Normal) players only. The hourly GitHub workflow rotates overall per-boss leaderboards and class/spec slice leaderboards, storing progress in `.github/scripts/wcl_leaderboard_us.json`, `wcl_slice_us.json`, `wcl_totals_us.json` and `wcl_rotation.json`; each class/spec slice is capped at the top 2,000 per spec per boss. Supplemental entries in `.github/scripts/wcl_manual_us.json` are merged for characters outside the slices. The 2026-12-22 snapshot (2026-12-22T20:52:15Z) contains 3,315 US PvE players and 10,791 boss rows, including 55 supplemental manual players from public character zone rankings. The refresh script `.github/scripts/update_wildinfo_wcl.py` reads your own `WCL_CLIENT_ID` and `WCL_CLIENT_SECRET` from the environment or a two-line credentials file; no credentials are embedded in the addon.
+WildInfo's Warcraft Logs Forever rankings (`Rankings/WclData_US.lua`) come from the public Warcraft Logs v2 API and cover US PvE (Normal) players only. The hourly GitHub workflow rotates overall per-boss leaderboards and class/spec slice leaderboards, storing progress in `.github/scripts/wcl_leaderboard_us.json`, `wcl_slice_us.json`, `wcl_totals_us.json` and `wcl_rotation.json`; each class/spec slice is capped at the top 2,000 per spec per boss. Supplemental entries in `.github/scripts/wcl_manual_us.json` are merged for characters outside the slices. The 2026-12-23 snapshot (2026-12-23T01:24:09Z) contains 3,561 US PvE players and 12,621 boss rows, including 55 supplemental manual players from public character zone rankings. The refresh script `.github/scripts/update_wildinfo_wcl.py` reads your own `WCL_CLIENT_ID` and `WCL_CLIENT_SECRET` from the environment or a two-line credentials file; no credentials are embedded in the addon.

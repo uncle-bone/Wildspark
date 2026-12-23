@@ -16,8 +16,11 @@ Forever characters or zones.
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
+import tempfile
+import urllib.request
 import zipfile
 from pathlib import Path
 
@@ -30,6 +33,47 @@ def zip_text(zf: zipfile.ZipFile, name: str) -> str:
     return zf.read(name).decode("utf-8-sig").replace("\r\n", "\n")
 
 
+TOC = ROOT / "Wildspark" / "WildSpark.toc"
+
+
+def update_aotc_toc_version(version: str) -> None:
+    if not TOC.is_file():
+        return
+    text = TOC.read_text(encoding="utf-8")
+    updated, count = re.subn(
+        r"^## X-WildInfo-Aotc-Version: .*$",
+        f"## X-WildInfo-Aotc-Version: {version}",
+        text,
+        count=1,
+        flags=re.M,
+    )
+    if count:
+        TOC.write_text(updated, encoding="utf-8", newline="")
+        print(f"WildSpark.toc: X-WildInfo-Aotc-Version -> {version}")
+
+
+def fetch_latest_aotc(dest: Path) -> dict:
+    """Download the latest aotc.gg CurseForge file through public metadata."""
+    request = urllib.request.Request(
+        "https://api.cfwidget.com/1845894",
+        headers={"User-Agent": "WildSpark aotc.gg updater"},
+    )
+    with urllib.request.urlopen(request, timeout=60) as response:
+        project = json.load(response)
+    files = [f for f in project.get("files", []) if f.get("name", "").endswith(".zip")]
+    if not files:
+        raise SystemExit("No aotc.gg ZIP files reported by CurseForge metadata")
+    latest = max(files, key=lambda f: (f.get("uploaded_at", ""), f.get("id", 0)))
+    file_id = int(latest["id"])
+    name = latest["name"]
+    url = f"https://mediafilez.forgecdn.net/files/{file_id // 1000}/{file_id % 1000:03d}/{name}"
+    print(f"Latest aotc.gg file: {latest.get('display', name)} ({file_id})")
+    request = urllib.request.Request(url, headers={"User-Agent": "WildSpark aotc.gg updater"})
+    with urllib.request.urlopen(request, timeout=180) as response:
+        dest.write_bytes(response.read())
+    return latest
+
+
 def update_aotc(zip_path: Path) -> None:
     if not zip_path.is_file():
         raise SystemExit(f"AOTC zip not found: {zip_path}")
@@ -37,11 +81,13 @@ def update_aotc(zip_path: Path) -> None:
     with zipfile.ZipFile(zip_path) as zf:
         names = zf.namelist()
         toc_name = next((n for n in names if re.search(r"(^|/)AotcGG\.toc$", n)), None)
+        toc_version = None
         if toc_name:
             toc = zip_text(zf, toc_name)
             version = re.search(r"^## Version:\s*(.+?)\s*$", toc, re.M)
             if version:
-                print(f"aotc.gg addon version: {version.group(1)}")
+                toc_version = version.group(1)
+                print(f"aotc.gg addon version: {toc_version}")
 
         for region in REGIONS:
             candidates = [
@@ -91,6 +137,8 @@ def update_aotc(zip_path: Path) -> None:
             print("  Wildspark/Modules/WildInfo/Rankings/Hash.tga updated")
         else:
             print("  Warning: AotcGG/Hash.tga not found; existing icon left unchanged")
+        if toc_version:
+            update_aotc_toc_version(toc_version)
 
 
 def check_archon(zip_path: Path) -> None:
@@ -129,11 +177,21 @@ def check_archon(zip_path: Path) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--aotc", type=Path, help="aotc.gg addon ZIP")
+    parser.add_argument(
+        "--aotc-latest",
+        action="store_true",
+        help="Download the latest aotc.gg ZIP from CurseForge metadata and update",
+    )
     parser.add_argument("--archon", type=Path, help="Archon Tooltip addon ZIP (checked only)")
     args = parser.parse_args()
-    if not args.aotc and not args.archon:
-        parser.error("give --aotc <zip> and/or --archon <zip>")
-    if args.aotc:
+    if not args.aotc and not args.aotc_latest and not args.archon:
+        parser.error("give --aotc <zip>, --aotc-latest and/or --archon <zip>")
+    if args.aotc_latest:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            zip_path = Path(temp_dir) / "aotcgg-latest.zip"
+            fetch_latest_aotc(zip_path)
+            update_aotc(zip_path)
+    elif args.aotc:
         update_aotc(args.aotc)
     if args.archon:
         check_archon(args.archon)

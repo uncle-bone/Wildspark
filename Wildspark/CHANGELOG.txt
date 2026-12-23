@@ -1,3 +1,11 @@
+WildSpark 2.12.0
+- Add creature details to WildInfo NPC tooltips: armor and damage reduction from cMaNGOS classic-db (10,384 creature rows) with Wago.Tools ExpectedStat level estimates, school/mechanic immunities, and six resistances or weaknesses.
+- Add hunter pet family details for 583 tameable beasts and 19 family skill chains from ForeverDB.net pet data, plus a higher-rank alert when a nearby beast teaches a higher rank than the current pet knows.
+- Add WildInfo tab options for Armor and Damage Reduction, Immunities and Resistances, Pet Family, Higher Rank Alert, Details Show (In the Tooltip or Beside It), Also in Instances, and Key Hint, with a reset button. The binding label is now Details key.
+- Add the Beside It layout with a separate ability details tooltip. Keep the existing Always / While key is active and Under name / Inline settings for in-tooltip details.
+- Audit 38 dungeon and raid rosters: 1,455 unique NPCs, 1,262 with bundled abilities, 193 without recorded abilities in open sources (53 classic and 140 newer WoW Forever IDs). Add audit and scout-data generator scripts.
+- Add a daily GitHub workflow for latest aotc.gg data; Warcraft Logs keeps its hourly refresh. Bundle aotc.gg 1.1.0-20261222 (snapshot 2026-12-22T13:05:14.745Z) and Warcraft Logs US PvE snapshot 2026-12-23T01:24:09Z (3,561 players, 12,621 boss rows, 55 manual players).
+- Package checks passed; live in-game behavior was not tested.
 WildSpark 2.11.11
 - Incorporate ForeverNPCAbilities 1.10.1 into WildInfo as the WildInfoAbilities submodule: NPC ability tooltips, instance ability browser, options and instance layout controls are inside the WildInfo tab with no standalone addon entry, minimap button or settings category. Settings are stored in WildInfoCharDB.abilities.
 - Add ForeverDB.net build 1.60.1.71542 data for 5,411 NPCs and 5,979 spells: cast conditions and repeat timers, descriptions, schools, ranges, cast times, cooldowns and costs. Cast-condition details are on by default. Add 1,518 new NPCs and 2,848 links validated from NpcAbilities 1.2.1 (spell ID and name must both match ForeverDB).

@@ -114,7 +114,7 @@ local function getBindingText()
 end
 
 local function updateBindingText(button)
-    button:SetText(L["Description key: "] .. getBindingText())
+    button:SetText(L["Details key: "] .. getBindingText())
     if refreshTooltipPreview then
         refreshTooltipPreview()
     end
@@ -340,6 +340,109 @@ refreshCurrentTooltip = function()
     end
 end
 
+local creatureHeader = contentPanel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+creatureHeader:SetPoint("TOPLEFT", tooltipPreview, "BOTTOMLEFT", 0, -24)
+creatureHeader:SetText(L["Creature details"])
+
+local detailsShowLabel = contentPanel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+detailsShowLabel:SetPoint("TOPLEFT", creatureHeader, "BOTTOMLEFT", 0, -14)
+detailsShowLabel:SetText(L["Details Show"])
+
+local detailsShowDropdown = createCycleControl(
+    "WildInfoAbilitiesDetailsShowDropdown",
+    {
+        {value = "IN_TOOLTIP", text = L["In the Tooltip"]},
+        {value = "BESIDE_IT", text = L["Beside It"]},
+    },
+    function() return getDatabase().detailsShow end,
+    function(value)
+        getDatabase().detailsShow = value
+        refreshCurrentTooltip()
+    end,
+    L["Details Show"],
+    L["Show ability details inside the unit tooltip or in a separate tooltip beside it."]
+)
+detailsShowDropdown:SetPoint("TOPLEFT", detailsShowLabel, "BOTTOMLEFT", 8, -4)
+
+local creatureOptionChecks = {}
+local creatureOptionDefs = {
+    {
+        key = "showArmor",
+        label = L["Armor and Damage Reduction"],
+        tooltip = L["Show the NPC's armor and damage reduction against your level."],
+    },
+    {
+        key = "showImmunities",
+        label = L["Immunities and Resistances"],
+        tooltip = L["Show school and mechanic immunities plus resistances when known."],
+    },
+    {
+        key = "showPetFamily",
+        label = L["Pet Family"],
+        tooltip = L["Show hunter pet family, tameability and attack speed for beasts."],
+    },
+    {
+        key = "higherRankAlert",
+        label = L["Higher Rank Alert"],
+        tooltip = L["Alert hunters when a tameable beast teaches a higher rank than the current pet knows."],
+    },
+    {
+        key = "alsoInInstances",
+        label = L["Also in Instances"],
+        tooltip = L["Show creature details in dungeon and raid tooltips too. Turn off to hide them inside instances."],
+    },
+    {
+        key = "keyHint",
+        label = L["Key Hint"],
+        tooltip = L["Show the details key hint under ability lists."],
+    },
+}
+
+local function refreshCreatureOptionChecks()
+    local database = getDatabase()
+    for _, entry in ipairs(creatureOptionChecks) do
+        entry.check:SetChecked(database[entry.key] ~= false)
+    end
+end
+
+local previousCreatureCheck = detailsShowDropdown
+for index, option in ipairs(creatureOptionDefs) do
+    local optionKey = option.key
+    local checkbox = CreateFrame("CheckButton", nil, contentPanel, "InterfaceOptionsCheckButtonTemplate")
+    checkbox:SetPoint("TOPLEFT", previousCreatureCheck, "BOTTOMLEFT", index == 1 and -8 or 0, -8)
+    checkbox.Text:SetText(option.label)
+    checkbox.Text:SetTextColor(1, 1, 1)
+    setOptionTooltip(checkbox, option.label, option.tooltip)
+    checkbox:SetScript("OnShow", function(self)
+        self:SetChecked(getDatabase()[optionKey] ~= false)
+    end)
+    checkbox:SetScript("OnClick", function(self)
+        getDatabase()[optionKey] = self:GetChecked()
+        refreshCurrentTooltip()
+    end)
+    creatureOptionChecks[#creatureOptionChecks + 1] = {key = optionKey, check = checkbox}
+    previousCreatureCheck = checkbox
+end
+
+local resetCreatureOptionsButton = CreateFrame("Button", nil, contentPanel, "UIPanelButtonTemplate")
+resetCreatureOptionsButton:SetSize(210, 24)
+resetCreatureOptionsButton:SetPoint("TOPLEFT", previousCreatureCheck, "BOTTOMLEFT", 0, -12)
+resetCreatureOptionsButton:SetText(L["Reset creature options"])
+setOptionTooltip(resetCreatureOptionsButton, L["Reset creature options"], L["Restore the default creature detail options."])
+resetCreatureOptionsButton:SetScript("OnClick", function()
+    local database = getDatabase()
+    database.showArmor = true
+    database.showImmunities = true
+    database.showPetFamily = true
+    database.higherRankAlert = true
+    database.alsoInInstances = true
+    database.keyHint = true
+    database.detailsShow = "IN_TOOLTIP"
+    refreshCreatureOptionChecks()
+    detailsShowDropdown:Refresh()
+    refreshCurrentTooltip()
+end)
+
 local unitTypesLabel = contentPanel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
 unitTypesLabel:SetPoint("TOPLEFT", languageDropdown, "BOTTOMLEFT", -8, -sectionSpacing)
 unitTypesLabel:SetText(L["Show abilities for"])
@@ -409,7 +512,7 @@ local bindingButton = CreateFrame("Button", nil, contentPanel, "UIMenuButtonStre
 bindingButton:SetSize(hotkeyModeDropdown:GetWidth() + 16, 24)
 bindingButton:SetPoint("TOPLEFT", hotkeyModeDropdown, "BOTTOMLEFT", -8, -8)
 bindingButton:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-setOptionTooltip(bindingButton, L["Description key"], L["Choose the key used to show descriptions, or right-click to clear the binding."])
+setOptionTooltip(bindingButton, L["Details key"], L["Choose the key used to show ability details, or right-click to clear the binding."])
 bindingButton:HookScript("OnShow", function(self)
     updateBindingText(self)
 end)

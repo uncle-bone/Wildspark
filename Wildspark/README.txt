@@ -1,3 +1,6 @@
+WildSpark 2.12.0
+2.12.0: Adds WildInfo creature details to NPC tooltips: armor and damage reduction, school and mechanic immunities, resistances, hunter pet family and higher rank alert, a Beside It details tooltip, Also in Instances and Key Hint options. Bundles aotc.gg 1.1.0-20261222 and Warcraft Logs US PvE snapshot 2026-12-23. Use /wia options or /wia dungeon; settings are in WildInfoCharDB.abilities.
+
 WildSpark 2.11.11
 2.11.11: Incorporates ForeverNPCAbilities into WildInfo with NPC ability tooltips, an instance ability browser, and all ability options inside the WildInfo tab. Adds ForeverDB cast conditions, descriptions, schools, ranges, cast times, cooldowns and costs, plus validated NpcAbilities links. Use /wia options or /wia dungeon; settings are in WildInfoCharDB.abilities.
 

@@ -186,6 +186,13 @@ function addon.DB()
     if type(db.dungeonShowNpcLevels) ~= "boolean" then db.dungeonShowNpcLevels = false end
     if type(db.dungeonShowNpcsWithNoAbilities) ~= "boolean" then db.dungeonShowNpcsWithNoAbilities = true end
     if db.hotkeyMode ~= "TOGGLE" then db.hotkeyMode = "HOLD" end
+    if type(db.showArmor) ~= "boolean" then db.showArmor = true end
+    if type(db.showImmunities) ~= "boolean" then db.showImmunities = true end
+    if type(db.showPetFamily) ~= "boolean" then db.showPetFamily = true end
+    if type(db.higherRankAlert) ~= "boolean" then db.higherRankAlert = true end
+    if type(db.alsoInInstances) ~= "boolean" then db.alsoInInstances = true end
+    if type(db.keyHint) ~= "boolean" then db.keyHint = true end
+    if db.detailsShow ~= "BESIDE_IT" then db.detailsShow = "IN_TOOLTIP" end
     if type(db.learned) ~= "table" then db.learned = {} end
     if type(db.details) ~= "table" then db.details = {} end
     if type(db.colors) ~= "table" then db.colors = {} end
@@ -661,6 +668,472 @@ local function getDescriptionKeyLabel()
     return key and formatBinding(key) or nil
 end
 
+local function getScoutData()
+    return WildInfoAbilitiesScoutData
+end
+
+local function formatNumber(value)
+    value = tonumber(value)
+    if not value then
+        return ""
+    end
+    value = math.floor(value + 0.5)
+    if type(BreakUpLargeNumbers) == "function" then
+        local ok, formatted = pcall(BreakUpLargeNumbers, value)
+        if ok and type(formatted) == "string" and formatted ~= "" then
+            return formatted
+        end
+    end
+    return tostring(value)
+end
+
+local function formatDecimal(value)
+    local text = string.format("%.1f", value)
+    if addon.isGerman then
+        text = text:gsub("%.", ",")
+    end
+    return text
+end
+
+local function getPlayerLevel()
+    if type(UnitLevel) == "function" then
+        local ok, level = pcall(UnitLevel, "player")
+        if ok and type(level) == "number" and level > 0 then
+            return level
+        end
+    end
+    return 60
+end
+
+local function getNpcLevel(npcID, context)
+    context = context or {}
+    if type(context.level) == "number" and context.level > 0 then
+        return context.level
+    end
+    local metadata = addon.InstanceNpcMetadata and addon.InstanceNpcMetadata[npcID]
+    if type(metadata) == "table" then
+        local maximum = tonumber(metadata[3]) or tonumber(metadata[2])
+        if maximum and maximum > 0 then
+            if maximum >= 9999 then
+                return 63
+            end
+            return maximum
+        end
+    end
+    local scout = getScoutData()
+    local beast = scout and scout.beasts and scout.beasts[npcID]
+    if type(beast) == "table" and tonumber(beast.maxLvl) then
+        return tonumber(beast.maxLvl)
+    end
+    return nil
+end
+
+local function isPlayerHunter()
+    if type(UnitClass) ~= "function" then
+        return false
+    end
+    local ok, _, englishClass, classID = pcall(UnitClass, "player")
+    return ok and (classID == 3 or englishClass == "HUNTER")
+end
+
+local mechanicEntries = {
+    {bit = 1, key = "Charm"},
+    {bit = 2, key = "Disoriented"},
+    {bit = 4, key = "Disarm"},
+    {bit = 8, key = "Distract"},
+    {bit = 16, key = "Fear"},
+    {bit = 32, key = "Fumble"},
+    {bit = 64, key = "Rooted"},
+    {bit = 128, key = "Pacified"},
+    {bit = 256, key = "Silence"},
+    {bit = 512, key = "Sleep"},
+    {bit = 1024, key = "Snare"},
+    {bit = 2048, key = "Stun"},
+    {bit = 4096, key = "Freeze"},
+    {bit = 8192, key = "Knockout"},
+    {bit = 16384, key = "Bleed"},
+    {bit = 32768, key = "Bandage"},
+    {bit = 65536, key = "Polymorph"},
+    {bit = 131072, key = "Banish"},
+    {bit = 262144, key = "Shield"},
+    {bit = 524288, key = "Shackle"},
+    {bit = 1048576, key = "Mounted"},
+    {bit = 2097152, key = "Infected"},
+    {bit = 4194304, key = "Turned"},
+    {bit = 8388608, key = "Horror"},
+    {bit = 16777216, key = "Invulnerability"},
+    {bit = 33554432, key = "Interrupt"},
+    {bit = 67108864, key = "Daze"},
+    {bit = 134217728, key = "Discovery"},
+    {bit = 268435456, key = "Immune Shield"},
+    {bit = 536870912, key = "Sapped"},
+}
+
+local function mechanicNamesFromMask(mask)
+    mask = tonumber(mask)
+    if not mask or mask == 0 then
+        return nil
+    end
+    local names = {}
+    for _, entry in ipairs(mechanicEntries) do
+        if mask % (entry.bit * 2) >= entry.bit then
+            names[#names + 1] = L[entry.key]
+        end
+    end
+    return #names > 0 and table.concat(names, ", ") or nil
+end
+
+local resistanceKeys = {"Holy", "Fire", "Nature", "Frost", "Shadow", "Arcane"}
+
+local function getResistanceTexts(stats)
+    local resistances, weaknesses = {}, {}
+    for index, key in ipairs(resistanceKeys) do
+        local value = tonumber(stats[3 + index]) or 0
+        if value > 0 then
+            resistances[#resistances + 1] = L[key] .. " " .. formatNumber(value)
+        elseif value < 0 then
+            weaknesses[#weaknesses + 1] = L[key] .. " -" .. formatNumber(-value)
+        end
+    end
+    return #resistances > 0 and table.concat(resistances, ", ") or nil,
+        #weaknesses > 0 and table.concat(weaknesses, ", ") or nil
+end
+
+local function getArmorLine(scout, stats, npcLevel)
+    local armor
+    local estimated = false
+    if type(stats) == "table" then
+        armor = tonumber(stats[1])
+    end
+    if not armor or armor <= 0 then
+        local armorByLevel = scout and scout.armorByLevel
+        if type(armorByLevel) ~= "table" then
+            return nil
+        end
+        local level = math.max(1, math.min(63, math.floor(tonumber(npcLevel) or 60)))
+        armor = tonumber(armorByLevel[level])
+        estimated = true
+    end
+    if not armor or armor <= 0 then
+        return nil
+    end
+    local reduction = armor / (armor + 400 + 85 * getPlayerLevel())
+    if reduction > 0.75 then
+        reduction = 0.75
+    end
+    local armorText = (estimated and "~" or "") .. formatNumber(armor)
+    local percent = formatDecimal(reduction * 100)
+    if estimated then
+        return string.format(L["Estimated armor: %s (%s%% damage reduction)"], armorText, percent)
+    end
+    return string.format(L["Armor: %s (%s%% damage reduction)"], armorText, percent)
+end
+
+local function getFamilyAbilityName(ability)
+    local first = ability.ranks and ability.ranks[1]
+    local spellID = first and first[1]
+    local localized = spellID and getLocalizedSpell(spellID)
+    if localized and localized.name and localized.name ~= "" then
+        return localized.name
+    end
+    local effectData = spellID and getSpellEffectData(spellID)
+    if effectData and effectData.name and effectData.name ~= "" then
+        return effectData.name
+    end
+    return ability.n or ""
+end
+
+local function getKnownPetSpellData()
+    local knownIDs, knownNames = {}, {}
+    local function record(name, spellID)
+        if type(name) == "string" and name ~= "" then
+            knownNames[string.lower(name)] = true
+        end
+        if type(spellID) == "number" then
+            knownIDs[spellID] = true
+        end
+    end
+
+    local bookType = type(BOOKTYPE_PET) ~= "nil" and BOOKTYPE_PET or "pet"
+    if type(GetSpellName) == "function" then
+        for index = 1, 64 do
+            local ok, name = pcall(GetSpellName, index, bookType)
+            if ok and name then
+                record(name)
+            elseif index > 12 then
+                break
+            end
+        end
+    end
+    local hasItemName = type(GetSpellBookItemName) == "function"
+    local hasItemInfo = type(GetSpellBookItemInfo) == "function"
+    if hasItemName or hasItemInfo then
+        for index = 1, 64 do
+            local found = false
+            if hasItemName then
+                local ok, name = pcall(GetSpellBookItemName, index, bookType)
+                if ok and name then
+                    record(name)
+                    found = true
+                end
+            end
+            if hasItemInfo then
+                local ok, _, spellID = pcall(GetSpellBookItemInfo, index, bookType)
+                if ok and type(spellID) == "number" then
+                    record(nil, spellID)
+                    found = true
+                end
+            end
+            if not found and index > 12 then
+                break
+            end
+        end
+    end
+    if C_SpellBook then
+        local banks = {}
+        if Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Pet then
+            banks[#banks + 1] = Enum.SpellBookSpellBank.Pet
+        end
+        banks[#banks + 1] = "pet"
+        for _, bank in ipairs(banks) do
+            for index = 1, 256 do
+                local name, info
+                if type(C_SpellBook.GetSpellBookItemName) == "function" then
+                    local ok, value = pcall(C_SpellBook.GetSpellBookItemName, index, bank)
+                    if ok then
+                        name = value
+                    end
+                end
+                if type(C_SpellBook.GetSpellBookItemInfo) == "function" then
+                    local ok, value = pcall(C_SpellBook.GetSpellBookItemInfo, index, bank)
+                    if ok then
+                        info = value
+                    end
+                end
+                if not name and not info then
+                    if index > 12 then
+                        break
+                    end
+                else
+                    local spellID = type(info) == "table"
+                        and (info.spellID or info.id)
+                        or (type(info) == "number" and info)
+                    record(name or (type(info) == "table" and info.name), spellID)
+                end
+            end
+        end
+    end
+    return knownIDs, knownNames
+end
+
+local function getHigherRankAlert(family, beast)
+    if type(UnitExists) ~= "function" then
+        return nil
+    end
+    local ok, hasPet = pcall(UnitExists, "pet")
+    if not ok or not hasPet then
+        return nil
+    end
+    local knownIDs, knownNames = getKnownPetSpellData()
+    if not next(knownIDs) and not next(knownNames) then
+        return nil
+    end
+    local beastLevel = tonumber(beast and beast.maxLvl) or 1
+    local parts = {}
+    for _, ability in ipairs(family.abilities or {}) do
+        local taughtIndex
+        for index, rank in ipairs(ability.ranks or {}) do
+            local level = tonumber(rank[2]) or 1
+            if level <= beastLevel then
+                taughtIndex = index
+            end
+        end
+        if taughtIndex then
+            local knownIndex = 0
+            for index, rank in ipairs(ability.ranks or {}) do
+                if knownIDs[rank[1]] then
+                    knownIndex = math.max(knownIndex, index)
+                end
+            end
+            if knownIndex == 0 then
+                local names = {ability.n and string.lower(ability.n) or ""}
+                local displayName = getFamilyAbilityName(ability)
+                if displayName ~= "" then
+                    names[#names + 1] = string.lower(displayName)
+                end
+                for _, candidate in ipairs(names) do
+                    if candidate ~= "" and knownNames[candidate] then
+                        knownIndex = 1
+                    end
+                end
+            end
+            if taughtIndex > knownIndex then
+                local part = getFamilyAbilityName(ability)
+                    .. " " .. string.format(L["Rank %d"], taughtIndex)
+                if knownIndex > 0 then
+                    part = part .. string.format(L[" (you know rank %d)"], knownIndex)
+                else
+                    part = part .. L[" (not known)"]
+                end
+                parts[#parts + 1] = part
+            end
+        end
+    end
+    if #parts > 0 then
+        return string.format(L["Higher rank available: %s"], table.concat(parts, ", "))
+    end
+    return nil
+end
+
+local function addScoutInformation(tooltip, npcID, context)
+    local scout = getScoutData()
+    if not scout then
+        return false
+    end
+    context = context or {}
+    local shown = false
+    local function addLine(text, r, g, b)
+        if type(text) == "string" and text ~= "" then
+            tooltip:AddLine(text, r or 1, g or 1, b or 1, true)
+            normalizeTooltipLineFont(tooltip, tooltip:NumLines())
+            shown = true
+        end
+    end
+    local isEnemy = context.isEnemy ~= false
+    local stats = scout.npcs and scout.npcs[npcID]
+    local npcLevel = getNpcLevel(npcID, context)
+    if isEnemy and database.showArmor ~= false then
+        addLine(getArmorLine(scout, stats, npcLevel), 1, 1, 1)
+    end
+    if isEnemy and database.showImmunities ~= false and type(stats) == "table" then
+        local schoolText = schoolNameFromMask(tonumber(stats[2]))
+        if schoolText then
+            addLine(string.format(L["School immunity: %s"], schoolText), 1, 1, 1)
+        end
+        local mechanicText = mechanicNamesFromMask(tonumber(stats[3]))
+        if mechanicText then
+            addLine(string.format(L["Mechanic immunity: %s"], mechanicText), 1, 1, 1)
+        end
+        local resistanceText, weaknessText = getResistanceTexts(stats)
+        if resistanceText then
+            addLine(string.format(L["Resistances: %s"], resistanceText), 1, 1, 1)
+        end
+        if weaknessText then
+            addLine(string.format(L["Weaknesses: %s"], weaknessText), 1, 1, 1)
+        end
+    end
+    local isHunter = context.isHunter
+    if isHunter == nil then
+        isHunter = isPlayerHunter()
+    end
+    local beast = isHunter and scout.beasts and scout.beasts[npcID] or nil
+    local familyID = isHunter and ((beast and tonumber(beast.fam))
+        or (type(stats) == "table" and tonumber(stats[10]))) or nil
+    local family = familyID and scout.families and scout.families[familyID]
+    if database.showPetFamily ~= false and isHunter and family then
+        local familyName = L[family.n] or family.n
+        if beast and tonumber(beast.spd) then
+            addLine(string.format(L["Pet family: %s (tameable, attack speed %s)"], familyName, formatDecimal(beast.spd)), 1, 1, 1)
+        elseif beast then
+            addLine(string.format(L["Pet family: %s (tameable)"], familyName), 1, 1, 1)
+        else
+            addLine(string.format(L["Pet family: %s"], familyName), 1, 1, 1)
+        end
+        local skills = {}
+        for _, ability in ipairs(family.abilities or {}) do
+            local abilityName = getFamilyAbilityName(ability)
+            if abilityName ~= "" then
+                skills[#skills + 1] = abilityName
+            end
+        end
+        if #skills > 0 then
+            addLine(string.format(L["Family skills: %s"], table.concat(skills, ", ")), 0.85, 0.85, 0.85)
+        end
+    end
+    if isHunter and beast and family and database.higherRankAlert ~= false then
+        local alert = getHigherRankAlert(family, beast)
+        if alert then
+            addLine(alert, 1, 0.55, 0.1)
+        end
+    end
+    return shown
+end
+
+local sideTooltip
+
+local function hideSideTooltip()
+    if sideTooltip then
+        sideTooltip:Hide()
+    end
+end
+
+local function getSideTooltip()
+    if not sideTooltip then
+        sideTooltip = CreateFrame("GameTooltip", "WildInfoAbilitiesSideTooltip", UIParent, "GameTooltipTemplate")
+        sideTooltip:SetFrameStrata("TOOLTIP")
+        sideTooltip:SetClampedToScreen(true)
+        sideTooltip:SetOwner(UIParent, "ANCHOR_NONE")
+        sideTooltip:Hide()
+    end
+    return sideTooltip
+end
+
+if GameTooltip:HasScript("OnHide") then
+    GameTooltip:HookScript("OnHide", hideSideTooltip)
+end
+if GameTooltip:HasScript("OnTooltipCleared") then
+    GameTooltip:HookScript("OnTooltipCleared", hideSideTooltip)
+end
+
+local function addSideAbilityDetails(side, ability, r, g, b)
+    local details = database.details
+    if not details then
+        return
+    end
+    local function detail(label, value, localize)
+        if type(value) ~= "string" or value == "" then
+            return
+        end
+        side:AddLine(label .. (localize and (addon.LocalizeDetail(value) or value) or value), r, g, b, true)
+        normalizeTooltipLineFont(side, side:NumLines())
+    end
+    if details.range then detail(L["Range: "], ability.range, true) end
+    if details.castTime then detail(L["Cast time: "], ability.castTime, true) end
+    if details.spellSchool then detail(L["Spell school: "], ability.spellSchool, false) end
+    if details.dispelType then detail(L["Dispel type: "], ability.dispelType, true) end
+    if details.cooldown then detail(L["Cooldown: "], ability.cooldown, true) end
+    if details.cost then detail(L["Cost: "], ability.cost, false) end
+    if details.castInfo then detail(L["Cast: "], ability.castInfo, false) end
+end
+
+local function showSideDetails(tooltip, abilities)
+    if type(abilities) ~= "table" or #abilities == 0 then
+        hideSideTooltip()
+        return
+    end
+    local side = getSideTooltip()
+    side:SetOwner(UIParent, "ANCHOR_NONE")
+    side:ClearAllPoints()
+    side:SetPoint("TOPLEFT", tooltip, "TOPRIGHT", 8, 0)
+    side:ClearLines()
+    side:AddLine(L["Ability details"], 1, 0.82, 0, true)
+    normalizeTooltipLineFont(side, side:NumLines())
+    local detailR, detailG, detailB = getAbilityColor("details")
+    local descriptionR, descriptionG, descriptionB = getAbilityColor("description")
+    for _, ability in ipairs(abilities) do
+        local nameColorKey = database.colorAbilityNames and getAbilityNameColorKey(ability) or "name"
+        local nameR, nameG, nameB = getAbilityColor(nameColorKey)
+        side:AddLine(ability.name, nameR, nameG, nameB, true)
+        normalizeTooltipLineFont(side, side:NumLines())
+        if ability.description and ability.description ~= "" then
+            side:AddLine(ability.description, descriptionR, descriptionG, descriptionB, true)
+            normalizeTooltipLineFont(side, side:NumLines())
+        end
+        addSideAbilityDetails(side, ability, detailR, detailG, detailB)
+    end
+    side:Show()
+end
+
 local function formatInlineDetail(value)
     local localized = addon.LocalizeDetail(value, true)
     if localized then
@@ -693,10 +1166,11 @@ local function addAbilityLine(tooltip, ability, keyActive)
     local details = database.details
     local showDetails = database.detailDisplayMode == "ALWAYS"
         or (database.detailDisplayMode == "KEY" and keyActive)
+    local suppressEmbeddedDetails = tooltip == GameTooltip and database.detailsShow == "BESIDE_IT"
     local detailR, detailG, detailB = getAbilityColor("details")
     local inlineDetails = {}
     local underneathDetails = {}
-    if details and showDetails then
+    if details and showDetails and not suppressEmbeddedDetails then
         if details.range and ability.range and ability.range ~= "" then
             if database.detailLayout == "INLINE" then
                 inlineDetails[#inlineDetails + 1] = formatInlineDetail(ability.range)
@@ -788,8 +1262,12 @@ local function addAbilityLine(tooltip, ability, keyActive)
 end
 
 local function addDescriptionKeyHint(tooltip, keyActive)
+    if database.keyHint == false then
+        return
+    end
     local detailsNeedKey = database.detailDisplayMode == "KEY"
-        and (database.details.range or database.details.castTime
+        and (database.detailsShow == "BESIDE_IT"
+            or database.details.range or database.details.castTime
             or database.details.spellSchool or database.details.dispelType
             or database.details.cooldown or database.details.cost
             or database.details.castInfo)
@@ -868,10 +1346,17 @@ local function appendAbilities(tooltip, tooltipData)
     end
 
     hideAbilityIconBorders(tooltip)
+    hideSideTooltip()
 
     local core = addonNS.WildInfoCore
     if (core and not core.IsActive()) or not database or not database.enabled then
         return
+    end
+    if database.alsoInInstances == false and type(IsInInstance) == "function" then
+        local inInstance = IsInInstance()
+        if inInstance then
+            return
+        end
     end
 
     local _, unit = tooltip:GetUnit()
@@ -895,13 +1380,15 @@ local function appendAbilities(tooltip, tooltipData)
         end
     end
 
+    local isEnemy = false
+    local isNeutral = false
+    local isFriendly = false
     if unit then
-        local isEnemy = UnitCanAttack("player", unit)
+        isEnemy = UnitCanAttack("player", unit)
         if isSecretValue(isEnemy) then
             restrictedVisibility()
             return
         end
-        local isNeutral = false
         if not isEnemy then
             local reaction = UnitReaction("player", unit)
             if isSecretValue(reaction) then
@@ -910,7 +1397,6 @@ local function appendAbilities(tooltip, tooltipData)
             end
             isNeutral = reaction == 4
         end
-        local isFriendly = false
         if not isNeutral then
             isFriendly = UnitIsFriend("player", unit)
             if isSecretValue(isFriendly) then
@@ -952,15 +1438,28 @@ local function appendAbilities(tooltip, tooltipData)
         return
     end
 
-    renderNpcAbilities(tooltip, npcID)
+    local unitLevel
+    if unit and type(UnitLevel) == "function" then
+        local ok, level = pcall(UnitLevel, unit)
+        if ok and type(level) == "number" and level > 0 then
+            unitLevel = level
+        end
+    end
+    local context = {
+        isEnemy = unit and isEnemy or (not unit),
+        level = unitLevel,
+        isHunter = isPlayerHunter(),
+    }
+    renderNpcAbilities(tooltip, npcID, nil, context)
 end
 
-renderNpcAbilities = function(tooltip, npcID, hideKnownAbilitiesLine)
+renderNpcAbilities = function(tooltip, npcID, hideKnownAbilitiesLine, context)
     database = type(database) == "table" and database
         or (type(addon.DB()) == "table" and addon.DB())
     if type(database) ~= "table" then
         database = {}
     end
+    context = context or {}
     local knownAbilities = {}
     local knownNames = {}
     local npcData = WildInfoAbilitiesNpcData and WildInfoAbilitiesNpcData[npcID]
@@ -1140,6 +1639,7 @@ renderNpcAbilities = function(tooltip, npcID, hideKnownAbilitiesLine)
         table.sort(knownAbilities, byID)
     end
 
+    local scoutContentShown = addScoutInformation(tooltip, npcID, context)
     local observedSpells = database.learned[npcID]
     local shownNames = {}
     local hasKnownAbilities = #knownAbilities > 0
@@ -1229,15 +1729,37 @@ renderNpcAbilities = function(tooltip, npcID, hideKnownAbilitiesLine)
         addDescriptionKeyHint(tooltip, state.descriptionKeyDown)
     end
 
-    if hasAbilities then
+    if tooltip == GameTooltip then
+        if hasAbilities and database.detailsShow == "BESIDE_IT" then
+            local showSide = database.detailDisplayMode == "ALWAYS"
+                or (database.detailDisplayMode == "KEY" and state.descriptionKeyDown)
+            if showSide then
+                local sideAbilities = {}
+                for _, ability in ipairs(knownAbilities) do
+                    sideAbilities[#sideAbilities + 1] = ability
+                end
+                for _, ability in ipairs(newObservedSpells) do
+                    sideAbilities[#sideAbilities + 1] = ability
+                end
+                showSideDetails(tooltip, sideAbilities)
+            else
+                hideSideTooltip()
+            end
+        else
+            hideSideTooltip()
+        end
+    end
+
+    local hasContent = hasAbilities or scoutContentShown
+    if hasContent then
         tooltip:Show()
     end
-    return hasAbilities
+    return hasContent
 end
 
-function addon.RenderNpcAbilities(tooltip, npcID, hideKnownAbilitiesLine)
+function addon.RenderNpcAbilities(tooltip, npcID, hideKnownAbilitiesLine, context)
     hideAbilityIconBorders(tooltip)
-    return renderNpcAbilities(tooltip, npcID, hideKnownAbilitiesLine)
+    return renderNpcAbilities(tooltip, npcID, hideKnownAbilitiesLine, context)
 end
 
 function addon.NpcHasAbilities(npcID)
