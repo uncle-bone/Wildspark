@@ -1,24 +1,35 @@
 # WildSpark
 
-> **[Download WildSpark 2.12.0 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.12.0/WildSpark-2.12.0.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.12.0))
+> **[Download WildSpark 2.13.0 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.13.0/WildSpark-2.13.0.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.13.0))
 
-**Latest stable release: 2.12.0 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. QuestDB, QuestieDB Forever 1.1.16 data, WildInfo's quest-drop, respawn and NPC-ability datasets (including armor, damage reduction, immunities, resistances and pet family details), WhereToGather Forever 1.0 gathering data, buff caster details adapted from NewBuffWhoDis, WildInfo's embedded WildGS 1.6.2 module (GearScoreForever core), WildInfo's aotc.gg ranking packages for US, EU, KR and TW (2026-12-22) and WildInfo's Warcraft Logs US PvE Forever rankings (snapshot 2026-12-23) are embedded and load automatically with WildSpark.
+**Latest stable release: 2.13.0 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. WildInfo's NPC-ability dataset (including armor, damage reduction, immunities, resistances and pet family details), WhereToGather Forever 1.0 gathering data, buff caster details adapted from NewBuffWhoDis, WildInfo's embedded WildGS 1.6.2 module (GearScoreForever core) and WildInfo's Warcraft Logs US PvE Forever rankings (snapshot 2026-12-23) are embedded and load automatically with WildSpark. The package is about 22 MB unpacked; the removed quest-drop, respawn, aotc.gg and QuestDB/QuestieDB data are no longer included.
 
-WildSpark is a modular WoW Forever utility suite for gathering highlights, quest-drop tooltips, player ranking tooltips, NPC abilities, buffs, WildFire camping, group finding, WildInfo respawn timers and the WildTarget boss box with minimap target and focus tracking. Version 2.12.0 adds WildInfo creature details to NPC tooltips: armor and damage reduction, school and mechanic immunities, resistances, hunter pet family information, a higher pet-ability rank alert, a separate "Beside It" details tooltip, instance gating and key hint controls. Warcraft Logs US PvE snapshot 2026-12-23 and aotc.gg 1.1.0-20261222 data are included.
+WildSpark is a modular WoW Forever utility suite for gathering highlights, player ranking tooltips, NPC abilities, buffs, WildFire camping, group finding and the WildTarget boss box with minimap target and focus tracking. Version 2.13.0 removes the WildInfo features that were unchecked and caused stutter: quest drop tooltips, respawn timers and aotc.gg ranking tooltips, with their data, options and code. It also includes Warcraft Logs US PvE snapshot 2026-12-23 (2026-12-23T16:37:08Z).
 
 Install the `WildSpark` folder from the ZIP into `Interface/AddOns`. The ZIP is built for WoW Forever 1.60.1. WildTarget is a module inside WildSpark, so there is still one addon folder and one line in the addon list. It includes minimap target and focus tracking adapted from Forever Minimap Target. Disable standalone Where You At and Where To Gather Forever when using the integrated copies. The WildMaps module is no longer in the active addon; its source and the minimap lens stay in the `archive` folder. The WildAuctions addon, the old dungeon atlas, WildGear and the old WildLayer tools are also kept in the `archive` folder of this repository for possible future work.
 
 ## Downloads
 
-Release: https://github.com/uncle-bone/Wildspark/releases/tag/v2.12.0
+Release: https://github.com/uncle-bone/Wildspark/releases/tag/v2.13.0
 
-Download: https://github.com/uncle-bone/Wildspark/releases/download/v2.12.0/WildSpark-2.12.0.zip
+Download: https://github.com/uncle-bone/Wildspark/releases/download/v2.13.0/WildSpark-2.13.0.zip
 
 All releases: https://github.com/uncle-bone/Wildspark/releases
 
 ## Links
 
 - Addon folder: [Wildspark/](Wildspark/)
+
+## What's new in 2.13.0
+
+- Remove the WildInfo features that were unchecked in the options and caused stutter: quest drop tooltips (Show quest drops, Show normal drops, Show rare quest drops), respawn timers (Show respawn times) and aotc.gg ranking tooltips (Show aotc.gg rankings, Honorable Kills, BG K/D, First to 60, Onyxia's Lair / Barrow Deeps / Hyjal Summit clear). Their options, settings and code are deleted.
+- Remove the bundled QuestDB, QuestieDB, quest drop, crowd rate, respawn and aotc.gg data packages. The unpacked addon goes from 156 MB to about 22 MB.
+- Remove 134,722 baked QuestieDB metadata lines from `WildSpark.toc` (17.5 MB to 7.7 KB), and remove the quest log, bag and item scans that ran on tooltip use and quest/bag events.
+- Keep the checked WildInfo features: Enable WildInfo, Show WildInfo on creature tooltips (now gates the NPC ability and creature detail tooltip hook), gathering sources on item tooltips, buff casters, debuff casters, casters on other units, the game caster line, player rankings, Warcraft Logs rankings, Best Avg %, per-spec Best Avg % and boss details on Shift.
+- Lower stutter in the remaining code: the NPC ability tooltip hook skips player units before the reaction checks, Warcraft Logs tooltip lines use precomputed zone totals, the WildGS nearby-inspect ticker exits early when both inspect options are off, and the Warcraft Logs module now builds player names itself.
+- Remove the aotc.gg and respawn GitHub workflows.
+- Bundled Warcraft Logs US PvE rankings: snapshot 2026-12-23T16:37:08Z (4,768 US PvE players, 17,588 boss rows). aotc.gg ranking data is no longer bundled.
+- Package checks passed; live in-game behavior was not tested.
 
 ## What's new in 2.12.0
 

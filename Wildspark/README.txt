@@ -1,3 +1,6 @@
+WildSpark 2.13.0
+2.13.0: Removes the unchecked WildInfo features (quest drops, respawn times, aotc.gg rankings) and their data to fix stutter, trims WildSpark.toc and the package from 156 MB to about 22 MB unpacked, and lowers remaining tooltip overhead. Bundles Warcraft Logs US PvE snapshot 2026-12-23T16:37:08Z (4,768 players, 17,588 boss rows).
+
 WildSpark 2.12.0
 2.12.0: Adds WildInfo creature details to NPC tooltips: armor and damage reduction, school and mechanic immunities, resistances, hunter pet family and higher rank alert, a Beside It details tooltip, Also in Instances and Key Hint options. Bundles aotc.gg 1.1.0-20261222 and Warcraft Logs US PvE snapshot 2026-12-23. Use /wia options or /wia dungeon; settings are in WildInfoCharDB.abilities.
 

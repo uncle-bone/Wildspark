@@ -1352,6 +1352,10 @@ local function appendAbilities(tooltip, tooltipData)
     if (core and not core.IsActive()) or not database or not database.enabled then
         return
     end
+    -- The WildInfo "Show WildInfo on creature tooltips" option gates this hook.
+    if core and core.db and core.db.tooltip == false then
+        return
+    end
     if database.alsoInInstances == false and type(IsInInstance) == "function" then
         local inInstance = IsInInstance()
         if inInstance then
@@ -1378,6 +1382,28 @@ local function appendAbilities(tooltip, tooltipData)
         if not exists then
             unit = nil
         end
+    end
+
+    -- Resolve the NPC ID first: player units carry no NPC abilities, so skip
+    -- them before the reaction and visibility checks.
+    local tooltipGUID = tooltipData and tooltipData.guid
+    local npcID = getNpcIDFromGUID(tooltipGUID)
+    if not npcID and unit then
+        local isPlayer = UnitIsPlayer and UnitIsPlayer(unit)
+        if not isSecretValue(isPlayer) and isPlayer == true then
+            return
+        end
+        npcID = getNpcID(unit)
+    end
+    if not npcID then
+        if state.debugEnabled then
+            local reason = isSecretValue(tooltipGUID)
+                and "NPC identity is restricted"
+                or "unable to resolve NPC ID"
+            tooltip:AddLine("WildInfo abilities debug: " .. reason, 0.5, 0.8, 1, true)
+            tooltip:Show()
+        end
+        return
     end
 
     local isEnemy = false
@@ -1417,22 +1443,6 @@ local function appendAbilities(tooltip, tooltipData)
     then
         if state.debugEnabled then
             tooltip:AddLine("WildInfo abilities debug: cannot apply unit visibility filters", 0.5, 0.8, 1, true)
-            tooltip:Show()
-        end
-        return
-    end
-
-    local tooltipGUID = tooltipData and tooltipData.guid
-    local npcID = getNpcIDFromGUID(tooltipGUID)
-    if not npcID and unit then
-        npcID = getNpcID(unit)
-    end
-    if not npcID then
-        if state.debugEnabled then
-            local reason = isSecretValue(tooltipGUID)
-                and "NPC identity is restricted"
-                or "unable to resolve NPC ID"
-            tooltip:AddLine("WildInfo abilities debug: " .. reason, 0.5, 0.8, 1, true)
             tooltip:Show()
         end
         return

@@ -1,3 +1,12 @@
+WildSpark 2.13.0
+- Remove the unchecked WildInfo features and their code, options, settings and data: quest drop tooltips (quest drops, normal drops, rare quest drops), respawn timers and aotc.gg ranking tooltips (aotc.gg rankings, Honorable Kills, BG K/D, First to 60, Onyxia's Lair / Barrow Deeps / Hyjal Summit clear).
+- Remove the bundled QuestDB, QuestieDB, quest drop, crowd rate, respawn and aotc.gg data packages and their license files. The unpacked addon goes from 156 MB to about 22 MB.
+- Remove 134,722 baked QuestieDB metadata lines from WildSpark.toc (17.5 MB to 7.7 KB) and the quest log, bag and item scans that ran on tooltip use and quest/bag events.
+- Keep the checked WildInfo features: Enable WildInfo, Show WildInfo on creature tooltips (now gates the NPC ability and creature detail tooltip hook), gathering sources, buff casters, debuff casters, casters on other units, game caster line, player rankings, Warcraft Logs rankings, Best Avg %, per-spec Best Avg % and boss details on Shift.
+- Lower remaining stutter: skip player units early in the NPC ability tooltip hook, precompute Warcraft Logs zone totals, exit the WildGS nearby-inspect ticker early when both inspect options are off, and build player names in the Warcraft Logs module.
+- Remove the aotc.gg and respawn GitHub workflows.
+- Bundled Warcraft Logs US PvE rankings: snapshot 2026-12-23T16:37:08Z (4,768 US PvE players, 17,588 boss rows). aotc.gg ranking data is no longer bundled.
+- Package checks passed; live in-game behavior was not tested.
 WildSpark 2.12.0
 - Add creature details to WildInfo NPC tooltips: armor and damage reduction from cMaNGOS classic-db (10,384 creature rows) with Wago.Tools ExpectedStat level estimates, school/mechanic immunities, and six resistances or weaknesses.
 - Add hunter pet family details for 583 tameable beasts and 19 family skill chains from ForeverDB.net pet data, plus a higher-rank alert when a nearby beast teaches a higher rank than the current pet knows.

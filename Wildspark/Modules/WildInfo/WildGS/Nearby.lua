@@ -29,8 +29,10 @@ end
 
 local function Tick()
   if not NS.Enabled() then return end
+  local db = NS.DB()
+  if not db or (not db.autoInspect and not db.inspectNearby) then return end
   if InCombatLockdown() or NS.InspectedElsewhere(QUIET) then return end
-  local db, now = NS.DB(), GetTime()
+  local now = GetTime()
   -- le joueur survolé d'abord : sa demande a pu tomber entre deux inspections
   if db.autoInspect and NS.GUID("mouseover") and NS.RequestInspect("mouseover") then return end
   if not db.inspectNearby or now - last < GAP then return end

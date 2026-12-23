@@ -28,6 +28,73 @@ local function readable(value)
   return value
 end
 
+-- Names -----------------------------------------------------------------------
+
+-- Forever names are regionally unique and have a surname: UnitName returns the
+-- first name and the surname apart ("Ana", "Vel" for "Ana Vel"). Other clients
+-- return the name and the realm apart; the realm is not shown in tooltips.
+local function surnameSeparator()
+  local consts = Constants and Constants.CharacterNameSeparatorConsts
+  local separator = consts and readable(consts.CHARACTERNAME_SURNAME_SEPARATOR)
+  if type(separator) == "string" and separator ~= "" then
+    return separator
+  end
+  return " "
+end
+
+local function regionalNames()
+  return RegionalUniqueNamesEnabled ~= nil and readable(RegionalUniqueNamesEnabled()) == true
+end
+
+local function nonEmpty(value)
+  value = readable(value)
+  if type(value) == "string" and value ~= "" then
+    return value
+  end
+  return nil
+end
+
+local function withoutRealm(name)
+  name = nonEmpty(name)
+  return name and nonEmpty((name:gsub("%-.*$", "")))
+end
+
+local function joined(name, second)
+  name = withoutRealm(name)
+  second = nonEmpty(second)
+  if not name or not second or not regionalNames() then
+    return name
+  end
+  local separator = surnameSeparator()
+  if name:find(separator, 1, true) then
+    return name
+  end
+  return name .. separator .. second
+end
+
+local function fullName(unit)
+  if not unit then
+    return nil
+  end
+  local util = NameUtil and NameUtil.GetUnmodifiedUnitFullName
+  if util then
+    local ok, whole = pcall(util, unit)
+    whole = ok and withoutRealm(whole) or nil
+    if whole then
+      return whole
+    end
+  end
+  if UnitNameUnmodified then
+    local whole = joined(UnitNameUnmodified(unit))
+    if whole then
+      return whole
+    end
+  end
+  return joined(UnitName(unit))
+end
+
+R.FullName = fullName
+
 local function wclData()
   local data = addonNS.WildInfoWclData
   return type(data) == "table" and type(data.players) == "table" and data or nil
@@ -41,6 +108,7 @@ local function prepare()
   state.encounters = {}
   state.zones = {}
   state.zoneOrder = {}
+  state.zoneTotals = {}
   for _, zone in ipairs(data.zones or {}) do
     local id, name = zone[1], zone[2]
     state.zones[id] = { id = id, name = name }
@@ -49,6 +117,7 @@ local function prepare()
   for _, encounter in ipairs(data.encounters or {}) do
     local id, zoneId, name = encounter[1], encounter[2], encounter[3]
     state.encounters[id] = { id = id, zone = zoneId, name = name }
+    state.zoneTotals[zoneId] = (state.zoneTotals[zoneId] or 0) + 1
   end
   state.prepared = true
   return data
@@ -157,10 +226,6 @@ end
 
 local function buildLines(player, data, info)
   local groups = {}
-  local zoneTotals = {}
-  for _, encounter in ipairs(data.encounters or {}) do
-    zoneTotals[encounter[2]] = (zoneTotals[encounter[2]] or 0) + 1
-  end
   local order = {}
   for _, row in ipairs(player.rows or {}) do
     local encounterId, parse, worldRank, classRank, specRank, total, specIdx = row[1], row[2], row[3], row[4], row[5], row[6], row[7]
@@ -226,7 +291,7 @@ local function buildLines(player, data, info)
   for _, group in ipairs(order) do
     local zone = state.zones[group.zoneId]
     local zoneName = zone and zone.name or "Forever"
-    local zoneCount = zoneTotals[group.zoneId] or #group.rows
+    local zoneCount = state.zoneTotals[group.zoneId] or #group.rows
     if Wcl.LineShown("bestavg") then
       local hex = Text.percentileColor(group.average)
       lines[#lines + 1] = {

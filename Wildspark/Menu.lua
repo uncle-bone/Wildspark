@@ -986,10 +986,6 @@ local function CreateMenu()
 		AddCheckbox(column, "WILDINFO_ENABLED", info.IsEnabled, info.SetEnabled)
 		AddCheckbox(column, "WILDINFO_TOOLTIP", info.IsTooltipEnabled, info.SetTooltipEnabled)
 		AddCheckbox(column, "WILDINFO_GATHER_SOURCES", info.GetGatherSourcesEnabled, info.SetGatherSourcesEnabled)
-		AddCheckbox(column, "WILDINFO_QUEST_DROPS", info.GetQuestDropsEnabled, info.SetQuestDropsEnabled)
-		AddCheckbox(column, "WILDINFO_NORMAL_DROPS", info.GetNormalDropsEnabled, info.SetNormalDropsEnabled)
-		AddCheckbox(column, "WILDINFO_RARE", info.GetShowRare, info.SetShowRare)
-		AddCheckbox(column, "WILDINFO_RESPAWN", info.GetRespawnEnabled, info.SetRespawnEnabled)
 		AddCheckbox(column, "WILDINFO_BUFF_CASTERS", info.GetBuffCastersEnabled, info.SetBuffCastersEnabled)
 		AddCheckbox(column, "WILDINFO_BUFF_CASTER_DEBUFFS", info.GetBuffCasterDebuffs, info.SetBuffCasterDebuffs)
 		AddCheckbox(column, "WILDINFO_BUFF_CASTER_OTHERS", info.GetBuffCasterOthers, info.SetBuffCasterOthers)
@@ -1004,35 +1000,12 @@ local function CreateMenu()
 		rankNote:SetJustifyH("LEFT")
 		rankNote:SetWordWrap(true)
 		local function SetRankNote()
-			rankNote:SetText(L.WILDINFO_RANKINGS_NOTE:format(info.GetRankingsDataDate(), info.GetWclDataDate()))
+			rankNote:SetText(L.WILDINFO_RANKINGS_NOTE:format(info.GetWclDataDate()))
 		end
 		captions[#captions + 1] = SetRankNote
 		SetRankNote()
 		column.y = column.y - rankNote:GetStringHeight() - 12
 		AddCheckbox(column, "WILDINFO_RANKINGS_ENABLED", info.GetRankingsEnabled, info.SetRankingsEnabled)
-		AddCheckbox(column, "WILDINFO_RANKINGS_AOTC", info.GetAotcEnabled, info.SetAotcEnabled)
-		AddCheckbox(column, "WILDINFO_AOTC_HK", function() return info.GetAotcLineShown("hk") end,
-			function(value) info.SetAotcLineShown("hk", value) end)
-		AddCheckbox(column, "WILDINFO_AOTC_KD", function() return info.GetAotcLineShown("kd") end,
-			function(value) info.SetAotcLineShown("kd", value) end)
-		AddCheckbox(column, "WILDINFO_AOTC_FT", function() return info.GetAotcLineShown("ft") end,
-			function(value) info.SetAotcLineShown("ft", value) end)
-		local raidLabels = {
-			["Onyxia's Lair"] = "WILDINFO_AOTC_RAID_ONYXIA",
-			["Barrow Deeps"] = "WILDINFO_AOTC_RAID_BARROW",
-			["Hyjal Summit"] = "WILDINFO_AOTC_RAID_HYJAL",
-		}
-		for _, name in ipairs(info.GetAotcRaidNames()) do
-			local key = "raid:" .. name
-			local label = raidLabels[name]
-			if label then
-				AddCheckbox(column, label, function() return info.GetAotcLineShown(key) end,
-					function(value) info.SetAotcLineShown(key, value) end)
-			else
-				AddCheckbox(column, name, function() return info.GetAotcLineShown(key) end,
-					function(value) info.SetAotcLineShown(key, value) end, true)
-			end
-		end
 		AddCheckbox(column, "WILDINFO_RANKINGS_WCL", info.GetWclEnabled, info.SetWclEnabled)
 		AddCheckbox(column, "WILDINFO_WCL_BESTAVG", function() return info.GetWclLineShown("bestavg") end,
 			function(value) info.SetWclLineShown("bestavg", value) end)

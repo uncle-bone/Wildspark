@@ -112,14 +112,9 @@ local function HookLines(lines)
 		lines[#lines + 1] = "  WildInfo: not loaded"
 		return
 	end
-	lines[#lines + 1] = "  WildInfo tooltip hook  : " .. tostring(core.tooltipHook or "?")
-	lines[#lines + 1] = "  WildInfo index         : " .. tostring(ns.questIndexState or "?")
-	lines[#lines + 1] = "  WildInfo player state  : " .. (ns.playerStateReady and "ready" or "not ready")
 	lines[#lines + 1] = "  WildInfo settings      : tooltip " .. Flag(core.db and core.db.tooltip)
-		.. ", quest drops " .. Flag(core.db and core.db.showQuestDrops)
-		.. ", normal drops " .. Flag(core.db and core.db.showNormalDrops)
 		.. ", rankings " .. Flag(core.db and core.db.rankings)
-		.. ", aotc.gg " .. Flag(core.db and core.db.rankingsAotc)
+		.. ", Warcraft Logs " .. Flag(core.db and core.db.rankingsWcl)
 	lines[#lines + 1] = "  WildInfo errors        : " .. tostring(core.errorCount or 0)
 		.. " (last: " .. tostring(core.lastError or "none") .. ")"
 	local gs = addonNS.WildGS
@@ -135,37 +130,20 @@ local function HookLines(lines)
 		local version = flb.Version()
 		lines[#lines + 1] = "  ForeverLevelingBiS API: " .. (version and ("v" .. version) or "not installed")
 	end
-	local aotc, wcl = addonNS.WildInfoAotc, addonNS.WildInfoWcl
-	if (aotc and aotc.lastError) or (wcl and wcl.lastError) then
-		lines[#lines + 1] = "  Rankings errors      : aotc.gg " .. tostring(aotc and aotc.lastError or "none")
-			.. ", WCL " .. tostring(wcl and wcl.lastError or "none")
+	local wcl = addonNS.WildInfoWcl
+	if wcl and wcl.lastError then
+		lines[#lines + 1] = "  Rankings errors      : WCL " .. tostring(wcl.lastError)
 	end
 	lines[#lines + 1] = "  Debug output           : " .. Flag(ns.db and ns.db.debug) .. " (/ws debug)"
 end
 
 local function DataLines(lines)
-	local core = ns.WildInfoCore
-	local stats = type(ns.InfoStats) == "function" and ns.InfoStats() or nil
-	if type(stats) ~= "table" then
-		stats = {
-			items = Count(core and core.Items),
-			quests = Count(core and core.Quests),
-			drops = Count(core and core.Drops),
-			questItemDropsByNpc = Count(core and core.questItemDropsByNpc),
-		}
-	end
+	local info = ns.WildInfo
 	lines[#lines + 1] = "WildInfo data"
-	lines[#lines + 1] = ("  items %s, quests %s, mobs with drops %s, quest links %s, respawn rows %s"):format(
-		tostring(stats.items), tostring(stats.quests), tostring(stats.drops),
-		tostring(stats.questItemDropsByNpc), tostring(stats.respawnRows or "?")
-	)
-	local version = core and core.DataVersion
-	if type(version) == "table" then
-		lines[#lines + 1] = ("  QuestieDB %s (%s), generated %s"):format(
-			tostring(version.questie or "?"), tostring(version.questieDate or "?"),
-			tostring(version.generated or "?")
-		)
-	end
+	local abilitiesDate = info and info.GetAbilitiesDataDate and info.GetAbilitiesDataDate() or "unknown"
+	lines[#lines + 1] = "  Abilities data: " .. tostring(abilitiesDate)
+	local wclDate = info and info.GetWclDataDate and info.GetWclDataDate() or "unknown"
+	lines[#lines + 1] = "  Warcraft Logs snapshot: " .. tostring(wclDate)
 end
 
 local function EventLines(lines)
