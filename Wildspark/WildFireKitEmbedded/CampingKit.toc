@@ -1,5 +1,5 @@
 ## Interface: 16001
-## Title: WildFire Kit
+## Title: WildFire
 ## Notes: A tent button with your campfire, camp objects, sleeping bag and food & drink slots around it. Timers for camp benefits and Well Fed.
 ## Author: Doug Mansell
 ## X-License: All Rights Reserved

@@ -1,3 +1,8 @@
+WildSpark 2.14.1
+- Rename the embedded camping kit from Camping Kit to WildFire in chat announcements, the kit print prefix, tooltips, menus, map filters, camp search and settings. Announcements now start with "WildFire:".
+- Keep Camping Kit sharing compatibility: WildFire still uses the CampingKit addon-message prefix, CK... zone and lookup channels, CampingKitNet cleanup and Happy Camper relay, and still receives camps from Camping Kit users. Chat pins skip both "WildFire:" and "Camping Kit:" announcements. Saved settings and keybindings stay the same.
+- Bundled Warcraft Logs US PvE rankings: snapshot 2026-12-23T16:37:08Z (4,768 US PvE players, 17,588 boss rows). aotc.gg ranking data is not bundled; only the WildGS GearScore lookup table uses the aotc.gg snapshot.
+- Package checks passed; live in-game behavior was not tested.
 WildSpark 2.14.0
 - Add a bundled GearScore database for level-60 players from the aotc.gg addon data snapshot 2026-12-22T13:05:14.745Z: 1,112,185 players with GearScore (US 446,499; EU 599,398; KR 45,496; TW 20,792), stored as compact base-92 fingerprint tables (5.7 MB file, no player names).
 - Show database scores in the Group Finder rows and hover panel, player tooltips and /gs group. Lookups use a cached hash + binary search with no loop over players; the file loads once and has no timers.

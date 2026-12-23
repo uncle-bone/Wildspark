@@ -368,7 +368,7 @@ end
 local function Status()
     local Net, Look = ns.CampNet, L()
     if not Net.Enabled() then
-        return "Turn on Share camps with other Camping Kit users in the kit's settings to look on other layers."
+        return "Turn on Share camps with other WildFire users in the kit's settings to look on other layers."
     end
     if #Look.PickedList() == 0 then return "Pick what you're looking for." end
     local info = Look.SearchInfo()

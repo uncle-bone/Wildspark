@@ -1365,7 +1365,7 @@ Camp.CHANNELS = {
 Camp.CUSTOM_MAX = 150
 Camp.TOKENS = {
     { "fire", "The campfire's name." },
-    { "pin", "A map pin link to the camp, for players without Camping Kit." },
+    { "pin", "A map pin link to the camp, for players without WildFire." },
     { "count", "How full the camp is, like 3/5." },
     { "objects", "What's at the camp. Shortened from the end if the message gets too long for chat." },
     { "looking", "What you're looking for (set in This campfire...)." },
@@ -1405,7 +1405,7 @@ local function Fit(build, names)
 end
 
 local function KitMessage(p)
-    local head = "Camping Kit: " .. p.fire .. (p.pin and (" at " .. p.pin) or "")
+    local head = "WildFire: " .. p.fire .. (p.pin and (" at " .. p.pin) or "")
     local tail = camp.fire and (" (" .. p.count .. ")") or ""
     if camp.full then tail = tail .. " Full." end
     if Camp.IsViolet() then tail = tail .. " Violet Flames: 2-hour benefits." end
@@ -1502,7 +1502,7 @@ function Camp.AnnounceTip(kit)
     local names = {}
     for _, c in ipairs(Ticked(kit)) do names[#names + 1] = c.short end
     local where = #names > 0 and table.concat(names, ", ") or "nowhere yet (none ticked)"
-    GameTooltip:AddLine("Posts the campfire and what's at it, with a map pin link for players without Camping Kit. Kit users on your layer see the camp on their map already.", 1, 1, 1, true)
+    GameTooltip:AddLine("Posts the campfire and what's at it, with a map pin link for players without WildFire. WildFire users on your layer see the camp on their map already.", 1, 1, 1, true)
     GameTooltip:AddLine("Posts in: " .. where, 1, 0.82, 0)
     GameTooltip:AddLine("Right-click: announce settings", 0.6, 0.6, 0.6)
 end

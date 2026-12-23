@@ -3228,7 +3228,7 @@ end
 -- addon's own minimap button steps aside while this one is there.
 ---------------------------------------------------------------------------
 
-local NAMES = { fak = "First Aid Kit", ck = "Camping Kit", fk = "Fishing Kit" }
+local NAMES = { fak = "First Aid Kit", ck = "WildFire", fk = "Fishing Kit" }
 
 function D.SharedMinimap() return Installed() >= 2 end
 

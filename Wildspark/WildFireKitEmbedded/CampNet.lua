@@ -1,7 +1,7 @@
 local addonName, ns = ...
 
 ---------------------------------------------------------------------------
--- Sharing camps with other Camping Kit users.
+-- Sharing camps with other WildFire and Camping Kit users (same Camping Kit channels).
 --
 -- While you're at a camp, the kit tells other kit users where it is and
 -- what's at it, over a hidden chat channel of its own (addon messages only,
@@ -43,7 +43,7 @@ local U = Core.U
 local Net = {}
 ns.CampNet = Net
 
-local PREFIX = "CampingKit"
+local PREFIX = "CampingKit" -- kept for Camping Kit compatibility: shared channels and message prefix
 -- The one channel every kit user shared up to 1.10. Left on login now:
 -- with thousands of users it was full, and most of what it carried was
 -- other zones' and layers' camps the map never shows.

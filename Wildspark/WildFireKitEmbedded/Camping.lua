@@ -1,7 +1,7 @@
 local addonName, ns = ...
 
 ---------------------------------------------------------------------------
--- Camping Kit: a tent that opens into your camping gear.
+-- WildFire: a tent that opens into your camping gear.
 --
 -- Over the tent: five "your pick" slots (food, drink or a weapon buff).
 -- Under it: the Camp Benefits and Well Fed timers with the sleeping bag
@@ -1469,7 +1469,7 @@ end
 ns.kit = Core.NewKit({
     addon = addonName,
     key = "ck",
-    name = "Camping Kit",
+    name = "WildFire",
     settingsTitle = "WildFire Settings",
     prefix = "CampingKit",
     color = "e0a040",
@@ -1861,7 +1861,7 @@ ns.kit = Core.NewKit({
         S.Header("Announcing")
         S.Subheader("The announce button")
         S.Checkbox(db, "campAnnounce", "Show the announce button",
-            "The chat bubble by the camp's slots. Click it to post the camp, with a map pin link for players without Camping Kit; right-click it to come back here. This campfire... has an Announce button either way.",
+            "The chat bubble by the camp's slots. Click it to post the camp, with a map pin link for players without WildFire; right-click it to come back here. This campfire... has an Announce button either way.",
             true, refresh)
         S.Subheader("Post in")
         for _, c in ipairs(ns.Camp.CHANNELS) do
@@ -1890,12 +1890,12 @@ ns.kit = Core.NewKit({
         end
         S.Header("Camps on the map")
         S.Subheader("Where camps come from")
-        S.Checkbox(db, "campShare", "Share camps with other Camping Kit users",
-            "While you're at a camp, other Camping Kit users on your layer see it on their map, with what's at it, and you see theirs. Sent over a hidden channel of the kit's own; nothing shows in chat. Off: you don't send or see other players' camps.",
+        S.Checkbox(db, "campShare", "Share camps with other WildFire users",
+            "While you're at a camp, other WildFire users on your layer see it on their map, with what's at it, and you see theirs. Sent over the same hidden channels as Camping Kit, so Camping Kit users share with you too; nothing shows in chat. Off: you don't send or see other players' camps.",
             true, function() ns.CampNet.Apply() end)
         S.Only(function() return db.campShare ~= false end)
-        S.Checkbox(db, "campLookupHelp", "Help kit users on other layers find camps",
-            "Find a camp (the tent's right-click menu) looks for camps with a Loom, a Laboratory and so on, on every layer of your zone. Two Camping Kit users on each layer answer for the camps on their map. When it's you, the kit is in one more hidden channel, and a player looking may whisper you for an invite to your layer. Off: it's never you. You can still look yourself.",
+        S.Checkbox(db, "campLookupHelp", "Help WildFire users on other layers find camps",
+            "Find a camp (the tent's right-click menu) looks for camps with a Loom, a Laboratory and so on, on every layer of your zone. Two WildFire or Camping Kit users on each layer answer for the camps on their map. When it's you, the kit is in one more hidden channel, and a player looking may whisper you for an invite to your layer. Off: it's never you. You can still look yourself.",
             true, function() ns.CampNet.Apply() end)
         S.Checkbox(db, "campOthers", "Show camps from other addons and chat",
             "Adds camps from other camping addons, and map pins players post about a camp in chat. The kit doesn't join another addon's channel or send anything there: kit users who also have that addon installed pass on its camps in their zone and on their layer to the rest of the kit users there (you do too, if you have it). Chat posts stay on your map. Faded means it can't tell if that camp is on your layer, or it was only posted in chat or roughly placed.",

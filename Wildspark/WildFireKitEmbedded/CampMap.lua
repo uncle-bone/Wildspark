@@ -387,7 +387,7 @@ local function HookFilterMenu()
     local function Add(tag, key, find)
         Menu.ModifyMenu(tag, function(_, root)
             root:CreateDivider()
-            root:CreateTitle("Camping Kit")
+            root:CreateTitle("WildFire")
             root:CreateCheckbox("Camps", function() return Settings()[key] ~= false end, function()
                 local kit = ns.kit
                 if not kit then return end

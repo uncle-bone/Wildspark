@@ -303,7 +303,8 @@ local function OnChat(text, sender)
     local words = text:gsub("|H.-|h.-|h", " ")
     local lower = words:lower()
     -- Kit users' own announcements come over the kit's channel; a request isn't a fire.
-    if text:find("^Camping Kit:") or lower:find("seeking", 1, true) or not AboutACamp(lower) then return end
+    -- (WildFire posts "WildFire:"; "Camping Kit:" is kept for older posts and Camping Kit users.)
+    if text:find("^WildFire:") or text:find("^Camping Kit:") or lower:find("seeking", 1, true) or not AboutACamp(lower) then return end
     local name = Short(sender)
     if name == UnitName("player") or Ignored(name) then return end
     map, px, py = tonumber(map), tonumber(px) / 10000, tonumber(py) / 10000
