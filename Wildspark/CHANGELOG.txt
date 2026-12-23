@@ -1,3 +1,9 @@
+WildSpark 2.11.11
+- Incorporate ForeverNPCAbilities 1.10.1 into WildInfo as the WildInfoAbilities submodule: NPC ability tooltips, instance ability browser, options and instance layout controls are inside the WildInfo tab with no standalone addon entry, minimap button or settings category. Settings are stored in WildInfoCharDB.abilities.
+- Add ForeverDB.net build 1.60.1.71542 data for 5,411 NPCs and 5,979 spells: cast conditions and repeat timers, descriptions, schools, ranges, cast times, cooldowns and costs. Cast-condition details are on by default. Add 1,518 new NPCs and 2,848 links validated from NpcAbilities 1.2.1 (spell ID and name must both match ForeverDB).
+- Keep /wia, /wildinfoabilities and /fna commands; /wia options opens the WildInfo tab and /wia dungeon opens the instance ability browser.
+- Warcraft Logs US PvE snapshot 2026-12-22 (2026-12-22T20:52:15Z; 3,315 US PvE players, 10,791 boss rows, 55 manual players) is included.
+- Package checks passed; live in-game behavior was not tested.
 WildSpark 2.11.10
 - Fix stale minimap gathering markers: markers of the gathered profession now fade immediately when a loot window closes, and held markers for inactive alternate tracking expire after 20 seconds.
 - Reject invalid item icon values, including numeric 0, when resolving herb and ore icons so the icon falls back to the atlas or Trade_Herbalism instead of drawing an invisible icon.

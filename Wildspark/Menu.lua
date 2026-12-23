@@ -1063,6 +1063,41 @@ local function CreateMenu()
 			content:SetHeight(math.max(height, topHeight + GAP + 64))
 			scroll:UpdateScrollChildRect()
 		end
+
+		local abilitiesCardY = -(topHeight + GAP + gearCard.parent:GetHeight() + GAP)
+		local abilitiesCard = NewCard(content, 0, abilitiesCardY, contentWidth, 100)
+		local abilitiesNote = abilitiesCard.parent:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+		abilitiesNote:SetPoint("TOPLEFT", abilitiesCard.x, abilitiesCard.y)
+		abilitiesNote:SetWidth(abilitiesCard.width)
+		abilitiesNote:SetJustifyH("LEFT")
+		abilitiesNote:SetWordWrap(true)
+		abilitiesNote:SetText(L.WILDINFO_ABILITIES_NOTE:format(info.GetAbilitiesDataDate()))
+		abilitiesCard.y = abilitiesCard.y - abilitiesNote:GetStringHeight() - 8
+		local openAbilities = AddButton(abilitiesCard.parent, "WILDINFO_ABILITIES_OPEN", function()
+			info.OpenAbilitiesWindow()
+		end, 210)
+		openAbilities:SetPoint("TOPLEFT", abilitiesCard.x, abilitiesCard.y)
+		abilitiesCard.y = abilitiesCard.y - 22 - 12
+		local abilities = ns.WildInfoAbilities
+		if abilities and info.BuildAbilitiesPanel then
+			local panelTop = -abilitiesCard.y
+			local function ResizeAbilities(h)
+				h = tonumber(h) or 1
+				local cardHeight = panelTop + h + 14
+				abilitiesCard.parent:SetHeight(cardHeight)
+				local below = -abilitiesCardY + cardHeight + 4
+				content:SetHeight(math.max(height, below))
+				scroll:UpdateScrollChildRect()
+			end
+			local panel = info.BuildAbilitiesPanel(abilitiesCard.parent, abilitiesCard.width, ResizeAbilities)
+			if panel then
+				panel:SetPoint("TOPLEFT", abilitiesCard.parent, "TOPLEFT", abilitiesCard.x, abilitiesCard.y)
+				ResizeAbilities(panel:GetHeight())
+			else
+				abilitiesCard.parent:SetHeight(panelTop + 40)
+				ResizeAbilities(40)
+			end
+		end
 	end
 
 	page = pages.lootrolls

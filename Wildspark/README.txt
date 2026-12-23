@@ -1,3 +1,6 @@
+WildSpark 2.11.11
+2.11.11: Incorporates ForeverNPCAbilities into WildInfo with NPC ability tooltips, an instance ability browser, and all ability options inside the WildInfo tab. Adds ForeverDB cast conditions, descriptions, schools, ranges, cast times, cooldowns and costs, plus validated NpcAbilities links. Use /wia options or /wia dungeon; settings are in WildInfoCharDB.abilities.
+
 WildSpark 2.11.10
 2.11.10: Fixes stale herb and ore minimap markers after gathering or while alternate tracking is off, and rejects invalid item icons so marker icons fall back cleanly.
 
@@ -118,13 +121,21 @@ spell. Clicking a spell button buffs the named player. Shift-drag a visible
 button to move the group. The default and reset position is screen center.
 WildBuffs casts only when you press a button or its keybind.
 WildInfo
-WildInfo shows quest drop chances, Classic reference respawn times, player
-rankings and buff casters. The WildInfo tab has switches for buff casters,
-debuff casters, casters on other units and the game's caster line. While buff
-casters are on, WildInfo turns on the game setting that draws caster names on
-every aura tooltip, so it also works with custom aura bars and unit frames such
-as EllesmereUI; it restores the old setting when turned off. Use
+WildInfo shows quest drop chances, Classic reference respawn times, NPC
+abilities, player rankings and buff casters. The WildInfo tab has switches for
+buff casters, debuff casters, casters on other units and the game's caster line.
+While buff casters are on, WildInfo turns on the game setting that draws caster
+names on every aura tooltip, so it also works with custom aura bars and unit
+frames such as EllesmereUI; it restores the old setting when turned off. Use
 `/wildinfo caster status|debug|scan|last` for diagnostics.
+
+NPC abilities come from ForeverNPCAbilities 1.10.1, enriched with ForeverDB
+build 1.60.1.71542 cast conditions, descriptions, schools, ranges, cast times,
+cooldowns and costs and validated NpcAbilities links. Ability options and the
+instance ability browser button are in the WildInfo tab; settings are stored in
+WildInfoCharDB.abilities. Use `/wia` (or `/wildinfoabilities`, `/fna`) with
+status, debug, on, off, toggle, dungeon or options. `/wia options` opens the
+WildInfo tab and `/wia dungeon` opens the instance ability browser.
 
 Gathering sources on crafting material tooltips come from WhereToGather Forever
 1.0 by Spiolex (Jack Thallon). The WildInfo tab option
@@ -135,7 +146,7 @@ includes Forever mining materials and zone updates from QuestieDB Forever
 Warcraft Logs US PvE rankings cover Onyxia's Lair, Hyjal Summit and Barrow
 Deeps for US PvE (Normal) players. The hourly GitHub updater refreshes
 overall per-boss pages and rotating class/spec slices; the bundled snapshot
-is dated 2026-12-22 (2,786 players, 8,510 boss rows). QuestieDB Forever 1.1.16
+is dated 2026-12-22 (3,315 players, 10,791 boss rows). QuestieDB Forever 1.1.16
 and aotc.gg rankings from 2026-12-22 are also embedded.
 
 WildGroups

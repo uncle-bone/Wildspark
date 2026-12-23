@@ -255,3 +255,22 @@ function module.BuildGearScorePanel(parent, width, onSizeChanged)
     local gs = addonNS.WildGS
     return gs ~= nil and gs.BuildOptionsPanel ~= nil and gs.BuildOptionsPanel(parent, width, onSizeChanged) or nil
 end
+
+function module.GetAbilitiesDataDate()
+    local overlay = addonNS.WildInfoAbilitiesOverlay or _G.WildInfoAbilitiesOverlay
+    return overlay ~= nil and overlay.dataDate or "unknown"
+end
+
+function module.OpenAbilitiesWindow()
+    local abilities = addonNS.WildInfoAbilities
+    if abilities and abilities.ShowDungeonWindow then
+        abilities.ShowDungeonWindow()
+        return true
+    end
+    return false
+end
+
+function module.BuildAbilitiesPanel(parent, width, onSizeChanged)
+    local abilities = addonNS.WildInfoAbilities
+    return abilities ~= nil and abilities.BuildOptionsPanel ~= nil and abilities.BuildOptionsPanel(parent, width, onSizeChanged) or nil
+end

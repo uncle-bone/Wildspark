@@ -513,6 +513,16 @@ function ns.ReleaseData()
     ns.questIndexState = "released"
     addonNS.WildInfoAotcData, addonNS.WildInfoWclData = nil, nil
     addonNS.WildInfoCrowdDropRates, addonNS.WildInfoRespawnDB = nil, nil
+    addonNS.WildInfoAbilitiesNpcData, addonNS.WildInfoAbilitiesSpellData, addonNS.WildInfoAbilitiesSpellSchools = nil, nil, nil
+    addonNS.WildInfoAbilitiesWagoDescriptions, addonNS.WildInfoAbilitiesWagoExtraDetails, addonNS.WildInfoAbilitiesOverlay = nil, nil, nil
+    _G.WildInfoAbilitiesNpcData, _G.WildInfoAbilitiesSpellData, _G.WildInfoAbilitiesSpellSchools = nil, nil, nil
+    _G.WildInfoAbilitiesWagoDescriptions, _G.WildInfoAbilitiesWagoExtraDetails, _G.WildInfoAbilitiesOverlay = nil, nil, nil
+    local abilities = addonNS.WildInfoAbilities
+    if abilities then
+        abilities.Abilities = nil
+        abilities.InstanceNpcMetadata = nil
+        if abilities.HideDungeonWindow then pcall(abilities.HideDungeonWindow) end
+    end
     local stub = _G.LibStub
     if stub then
         if stub.libs then

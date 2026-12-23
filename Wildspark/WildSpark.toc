@@ -8,10 +8,11 @@
 ## Notes-esES: Hace brillar filones, hierbas, objetos de misión y cofres, muestra hierbas y filones en el minimapa, y añade los tooltips de botín y reaparición de WildInfo, WildBuffs, el campamento WildFire, WildGroups, WildRolls y una página de autodiagnóstico (/ws diag).
 ## Notes-esMX: Hace brillar filones, hierbas, objetos de misión y cofres, muestra hierbas y filones en el minimapa, y añade los tooltips de botín y reaparición de WildInfo, WildBuffs, el campamento WildFire, WildGroups, WildRolls y una página de autodiagnóstico (/ws diag).
 ## Notes-ruRU: Подсвечивает руду, травы, предметы заданий и сундуки, показывает травы и руду на миникарте и добавляет подсказки WildInfo о добыче и возрождении, WildBuffs, лагеря WildFire, WildGroups, WildRolls и страницу самопроверки (/ws diag).
-## Version: 2.11.10
+## Version: 2.11.11
 ## X-WildGS-Version: 1.6.2
 ## X-WildInfo-Aotc-Version: 1.1.0-20261222
 ## X-WildInfo-Wcl-Version: 1.0.0
+## X-WildInfo-Abilities-Version: 1.10.1
 ## X-WildTarget-Version: 1.0.0
 ## X-WildFireKit-Version: 1.12.2
 ## X-WildRolls-Version: 1.3.13
@@ -134893,6 +134894,23 @@ Modules\WildInfo\Tooltip.lua
 Modules\WildInfo\WildInfoModule.lua
 Modules\WildInfo\CasterInfo.lua
 Modules\WildInfo\WhereToGather.lua
+Modules\WildInfo\Abilities\Locales.lua
+Modules\WildInfo\Abilities\Locales\DE.lua
+Modules\WildInfo\Abilities\Database\runtime\wowhead_npc_abilities.lua
+Modules\WildInfo\Abilities\Database\runtime\EN_spell_metadata.lua
+Modules\WildInfo\Abilities\Database\runtime\spell_details.lua
+Modules\WildInfo\Abilities\Database\runtime\DE_spell_metadata.lua
+Modules\WildInfo\Abilities\Database\runtime\EN_spell_descriptions.lua
+Modules\WildInfo\Abilities\Database\runtime\DE_spell_descriptions.lua
+Modules\WildInfo\Abilities\Database\runtime\wago_extra_details.lua
+Modules\WildInfo\Abilities\Database\runtime\npc_spells.lua
+Modules\WildInfo\Abilities\Database\runtime\instance_npc_metadata.lua
+Modules\WildInfo\Abilities\Database\runtime\foreverdb_overlay.lua
+Modules\WildInfo\Abilities\Commands.lua
+Modules\WildInfo\Abilities\Core.lua
+Modules\WildInfo\Abilities\InstanceNpcDisplay.lua
+Modules\WildInfo\Abilities\Options.lua
+Modules\WildInfo\Abilities\DungeonWindow.lua
 
 Libs\QuestDB\libs\LibStub\LibStub.lua
 Libs\QuestDB\LibQuestDB-1.0.lua
