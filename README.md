@@ -1,24 +1,33 @@
 # WildSpark
 
-> **[Download WildSpark 2.14.1 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.14.1/WildSpark-2.14.1.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.14.1))
+> **[Download WildSpark 2.14.2 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.14.2/WildSpark-2.14.2.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.14.2))
 
-**Latest stable release: 2.14.1 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. WildInfo's NPC-ability dataset (including armor, damage reduction, immunities, resistances and pet family details), WhereToGather Forever 1.0 gathering data, buff caster details adapted from NewBuffWhoDis, WildInfo's embedded WildGS 1.6.3 module (GearScoreForever core, with a bundled level-60 GearScore database from aotc.gg snapshot 2026-12-22) and WildInfo's Warcraft Logs US PvE Forever rankings (snapshot 2026-12-23) are embedded and load automatically with WildSpark. The package is about 28 MB unpacked; the removed quest-drop, respawn, aotc.gg and QuestDB/QuestieDB data are no longer included.
+**Latest stable release: 2.14.2 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. WildInfo's NPC-ability dataset (including armor, damage reduction, immunities, resistances and pet family details), WhereToGather Forever 1.0 gathering data, buff caster details adapted from NewBuffWhoDis, WildInfo's embedded WildGS 1.6.3 module (GearScoreForever core, with a bundled level-60 GearScore database from aotc.gg snapshot 2026-12-22) and WildInfo's Warcraft Logs US PvE Forever rankings (snapshot 2026-12-24) are embedded and load automatically with WildSpark. The package is about 28 MB unpacked; the removed quest-drop, respawn, aotc.gg and QuestDB/QuestieDB data are no longer included.
 
-WildSpark is a modular WoW Forever utility suite for gathering highlights, player ranking tooltips, NPC abilities, buffs, WildFire camping, group finding and the WildTarget boss box with minimap target and focus tracking. Version 2.14.1 renames the embedded camping kit from Camping Kit to WildFire in chat, tooltips, options and menus, while it keeps sharing camps over the same Camping Kit channels and keeps existing saved settings and keybindings. Version 2.14.0 adds a bundled level-60 GearScore database (aotc.gg snapshot 2026-12-22, 1,112,185 players, US/EU/KR/TW) with automatic local updates from newer inspections and shared scores, and syncs WildGS with GearScore Forever 1.6.3 (history curve removed). It also includes Warcraft Logs US PvE snapshot 2026-12-23 (2026-12-23T16:37:08Z).
+WildSpark is a modular WoW Forever utility suite for gathering highlights, player ranking tooltips, NPC abilities, buffs, WildFire camping, group finding and the WildTarget boss box with minimap target and focus tracking. Version 2.14.2 fixes WildTarget boss marks staying after the weekly raid reset and adds `/ws target clear`. Version 2.14.1 renames the embedded camping kit from Camping Kit to WildFire in chat, tooltips, options and menus, while it keeps sharing camps over the same Camping Kit channels and keeps existing saved settings and keybindings. Version 2.14.0 adds a bundled level-60 GearScore database (aotc.gg snapshot 2026-12-22, 1,112,185 players, US/EU/KR/TW) with automatic local updates from newer inspections and shared scores, and syncs WildGS with GearScore Forever 1.6.3 (history curve removed). It also includes Warcraft Logs US PvE snapshot 2026-12-24 (2026-12-24T02:37:05Z).
 
 Install the `WildSpark` folder from the ZIP into `Interface/AddOns`. The ZIP is built for WoW Forever 1.60.1. WildTarget is a module inside WildSpark, so there is still one addon folder and one line in the addon list. It includes minimap target and focus tracking adapted from Forever Minimap Target. Disable standalone Where You At and Where To Gather Forever when using the integrated copies. The WildMaps module is no longer in the active addon; its source and the minimap lens stay in the `archive` folder. The WildAuctions addon, the old dungeon atlas, WildGear and the old WildLayer tools are also kept in the `archive` folder of this repository for possible future work.
 
 ## Downloads
 
-Release: https://github.com/uncle-bone/Wildspark/releases/tag/v2.14.1
+Release: https://github.com/uncle-bone/Wildspark/releases/tag/v2.14.2
 
-Download: https://github.com/uncle-bone/Wildspark/releases/download/v2.14.1/WildSpark-2.14.1.zip
+Download: https://github.com/uncle-bone/Wildspark/releases/download/v2.14.2/WildSpark-2.14.2.zip
 
 All releases: https://github.com/uncle-bone/Wildspark/releases
 
 ## Links
 
 - Addon folder: [Wildspark/](Wildspark/)
+
+## What's new in 2.14.2
+
+- Fix WildTarget boss marks staying after the weekly raid reset. Each saved kill now stores its time, and kills older than the last weekly reset for your realm region are dropped when you enter the dungeon or reload: Americas Tuesday 15:00 UTC, Europe Wednesday 04:00 UTC, Korea and Taiwan Wednesday 23:00 UTC.
+- Old saved marks from earlier versions have no kill time, so they are cleared once on the first load after this update.
+- If the weekly reset passes while you stay logged in, WildTarget clears the marks on its next dungeon check.
+- Add `/ws target clear` to remove the boss marks of the dungeon you are in, or all saved marks of the character outside a dungeon.
+- Bundled Warcraft Logs US PvE rankings: snapshot 2026-12-24T02:37:05Z (5,164 US PvE players, 21,971 boss rows). aotc.gg ranking data is not bundled; only the WildGS GearScore lookup table uses the aotc.gg snapshot.
+- Package checks passed; live in-game behavior was not tested.
 
 ## What's new in 2.14.1
 

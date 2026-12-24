@@ -75,7 +75,48 @@ end
 
 -- Saved boss kills ---------------------------------------------------------------
 -- Kills stay in saved variables for this character, so the box keeps them after
--- a reload or after leaving and entering the same dungeon visit again.
+-- a reload or after leaving and entering the same dungeon visit again. Each kill
+-- stores the time it happened. WoW Forever resets raids once a week at a fixed
+-- UTC time for the realm's region, so kills older than the last reset are dropped.
+local DAY = 86400
+local WEEK = 7 * DAY
+
+-- Weekly reset by region: day of the week (Monday = 0) and seconds into that
+-- UTC day. Americas: Tuesday 15:00 UTC. Europe: Wednesday 04:00 UTC. Korea and
+-- Taiwan: Thursday 08:00 KST and 07:00 CST, both Wednesday 23:00 UTC.
+local RESET_US = { day = 1, sec = 15 * 3600 }
+local RESET_EU = { day = 2, sec = 4 * 3600 }
+local RESET_ASIA = { day = 2, sec = 23 * 3600 }
+
+local function clientRegion()
+  if type(GetCurrentRegion) == "function" then
+    local ok, region = pcall(GetCurrentRegion)
+    region = ok and plain(region) or nil
+    if region == 1 then return "us" end
+    if region == 2 then return "kr" end
+    if region == 3 then return "eu" end
+    if region == 4 then return "tw" end
+  end
+  local locale = GetLocale and GetLocale() or "enUS"
+  if locale == "koKR" then return "kr" end
+  if locale == "zhCN" or locale == "zhTW" then return "tw" end
+  if locale == "enGB" or locale == "deDE" or locale == "frFR" or locale == "esES"
+    or locale == "itIT" or locale == "ptPT" or locale == "ruRU" then return "eu" end
+  return "us"
+end
+
+-- Start of the current raid week (epoch seconds in UTC) for this realm.
+local function weeklyResetStart(now)
+  local region = clientRegion()
+  local reset = RESET_US
+  if region == "eu" then reset = RESET_EU elseif region == "kr" or region == "tw" then reset = RESET_ASIA end
+  local days = math.floor(now / DAY)
+  local weekday = (days + 3) % 7 -- Monday = 0; 1 January 1970 was a Thursday
+  local start = days * DAY - ((weekday - reset.day + 7) % 7) * DAY + reset.sec
+  if start > now then start = start - WEEK end
+  return start
+end
+
 local function playerKey()
   local name = UnitName and plain(UnitName("player")) or nil
   local realm = GetRealmName and plain(GetRealmName()) or nil
@@ -104,13 +145,21 @@ local function loadProgress()
   local mine = savedProgress(false)
   local out = {}
   if type(mine) ~= "table" then return out end
+  local now = time and time() or nil
+  local weekStart = now and weeklyResetStart(now) or nil
   for dkey, kills in pairs(mine) do
     if type(dkey) == "string" and type(kills) == "table" then
       local copy = {}
       for name, dead in pairs(kills) do
-        if type(name) == "string" and dead then copy[name] = true end
+        if type(name) == "string" and type(dead) == "number" and weekStart and dead >= weekStart then
+          copy[name] = true
+        else
+          -- Old saves stored true with no time, and kills from an earlier raid
+          -- week are gone after the reset.
+          kills[name] = nil
+        end
       end
-      if next(copy) then out[dkey] = copy end
+      if next(copy) then out[dkey] = copy else mine[dkey] = nil end
     end
   end
   return out
@@ -122,7 +171,7 @@ local function persistKill(dungeonKey, bossName, dead)
   local kills = mine[dungeonKey]
   if dead then
     if type(kills) ~= "table" then kills = {}; mine[dungeonKey] = kills end
-    kills[bossName] = true
+    kills[bossName] = (time and time()) or true
   elseif type(kills) == "table" then
     kills[bossName] = nil
     if next(kills) == nil then mine[dungeonKey] = nil end
@@ -590,13 +639,20 @@ check = function()
   end
   local _, _, name = getInstance()
   local visitKey = instanceID and ("inst:" .. instanceID) or ("name:" .. normalise(name))
+  local thisWeek = time and weeklyResetStart(time()) or nil
   if state.visitKey ~= visitKey then
     state.visitKey = visitKey
     state.instID = instanceID
     state.kills, state.wingScore, state.wingSeen = loadProgress(), {}, {}
+    state.weekStart = thisWeek
     state.manual, state.pendingWing, state.closed = nil, nil, false
     state.active = nil
     registerInner(true)
+  elseif thisWeek and state.weekStart and thisWeek ~= state.weekStart then
+    -- The weekly reset passed while the player stayed logged in inside the dungeon.
+    state.weekStart = thisWeek
+    state.kills = loadProgress()
+    if state.active and not state.closed and DT.UI then DT.UI.Refresh() end
   end
   state.candidates = cands
   local d = pickCandidate(cands)
@@ -799,6 +855,18 @@ function DT.Command(input)
     db().pos = nil
     if DT.UI then DT.UI.ResetPosition() end
     msg("Position reset.")
+  elseif cmd == "clear" then
+    state.kills = {}
+    if not state.test then
+      local mine = savedProgress(false)
+      if type(mine) == "table" then
+        if state.active then mine[state.active.key] = nil else
+          for k in pairs(mine) do mine[k] = nil end
+        end
+      end
+    end
+    if DT.UI then DT.UI.Refresh() end
+    msg(state.active and ("Boss marks cleared for " .. state.active.name .. ".") or "Boss marks cleared.")
   elseif cmd == "help" then
     msg("/ws target - show or hide the box in this visit")
     msg("/ws target test - show a sample dungeon outside a dungeon")
@@ -807,6 +875,7 @@ function DT.Command(input)
     msg("/ws target test off - stop the test")
     msg("/ws target lock or /ws target unlock - stop or allow moving the box")
     msg("/ws target reset - put the box back at its default place")
+    msg("/ws target clear - remove the boss marks here, or all saved marks outside a dungeon")
   elseif cmd == "test" or cmd:find("^test ") then
     local arg2 = cmd:match("^test%s+(.-)%s*$")
     if arg2 == "off" then

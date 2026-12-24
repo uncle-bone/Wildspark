@@ -1,3 +1,9 @@
+WildSpark 2.14.2
+- Fix WildTarget boss marks staying after the weekly raid reset: each saved kill now stores its time, and kills older than the last weekly reset are dropped when you enter the dungeon or reload. Reset times follow the realm region: Americas Tuesday 15:00 UTC, Europe Wednesday 04:00 UTC, Korea and Taiwan Wednesday 23:00 UTC.
+- Clear old saved marks that have no kill time on the first load after this update.
+- Add /ws target clear to remove the boss marks of the dungeon you are in, or all saved marks of the character outside a dungeon.
+- Bundled Warcraft Logs US PvE rankings: snapshot 2026-12-24T02:37:05Z (5,164 US PvE players, 21,971 boss rows). aotc.gg ranking data is not bundled; only the WildGS GearScore lookup table uses the aotc.gg snapshot.
+- Package checks passed; live in-game behavior was not tested.
 WildSpark 2.14.1
 - Rename the embedded camping kit from Camping Kit to WildFire in chat announcements, the kit print prefix, tooltips, menus, map filters, camp search and settings. Announcements now start with "WildFire:".
 - Keep Camping Kit sharing compatibility: WildFire still uses the CampingKit addon-message prefix, CK... zone and lookup channels, CampingKitNet cleanup and Happy Camper relay, and still receives camps from Camping Kit users. Chat pins skip both "WildFire:" and "Camping Kit:" announcements. Saved settings and keybindings stay the same.
