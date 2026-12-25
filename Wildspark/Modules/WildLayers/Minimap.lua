@@ -31,6 +31,8 @@ function MapButton.Sync()
     if on then Icon:Show(NAME) else Icon:Hide(NAME) end
   elseif on then
     -- broker displays like HidingBar list every launcher that exists, so it exists only once the button is wanted
-    Icon:Register(NAME, LibStub("LibDataBroker-1.1"):NewDataObject(NAME, LAUNCHER), db)
+    local LDB = LibStub("LibDataBroker-1.1")
+    local obj = LDB:GetDataObjectByName(NAME) or LDB:NewDataObject(NAME, LAUNCHER)
+    Icon:Register(NAME, obj, db)
   end
 end

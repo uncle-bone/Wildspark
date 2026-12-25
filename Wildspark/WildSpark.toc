@@ -1,5 +1,5 @@
 ## Interface: 11509, 16001
-## OptionalDeps: Questie, Blizzard_UnitFrame, ForeverLevelingBiS
+## OptionalDeps: Questie, Blizzard_UnitFrame, ForeverLevelingBiS, EllesmereUI
 ## Title: WildSpark
 ## Author: Uncle Bone
 ## Notes: Glow for ore, herbs, quest objects and chests, herbs and veins on the minimap, plus WildInfo NPC ability tooltips, WildBuffs, WildFire camping, WildGroups, WildLayers, WildRolls and a self-check page (/ws diag).
@@ -8,7 +8,7 @@
 ## Notes-esES: Hace brillar filones, hierbas, objetos de misión y cofres, muestra hierbas y filones en el minimapa, y añade los tooltips de habilidades de PNJ de WildInfo, WildBuffs, el campamento WildFire, WildGroups, WildLayers, WildRolls y una página de autodiagnóstico (/ws diag).
 ## Notes-esMX: Hace brillar filones, hierbas, objetos de misión y cofres, muestra hierbas y filones en el minimapa, y añade los tooltips de habilidades de PNJ de WildInfo, WildBuffs, el campamento WildFire, WildGroups, WildLayers, WildRolls y una página de autodiagnóstico (/ws diag).
 ## Notes-ruRU: Подсвечивает руду, травы, предметы заданий и сундуки, показывает травы и руду на миникарте и добавляет подсказки WildInfo о способностях NPC, WildBuffs, лагеря WildFire, WildGroups, WildLayers, WildRolls и страницу самопроверки (/ws diag).
-## Version: 2.15.2
+## Version: 2.15.3
 ## X-WildGS-Version: 1.6.4
 ## X-WildInfo-Wcl-Version: 1.0.1
 ## X-WildInfo-Abilities-Version: 1.11.0
@@ -180,4 +180,5 @@ Modules\WildInfo\Abilities\Core.lua
 Modules\WildInfo\Abilities\InstanceNpcDisplay.lua
 Modules\WildInfo\Abilities\Options.lua
 Modules\WildInfo\Abilities\DungeonWindow.lua
+Integrations.lua
 

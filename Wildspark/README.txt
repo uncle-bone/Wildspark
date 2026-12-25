@@ -1,3 +1,6 @@
+WildSpark 2.15.3
+2.15.3: Adds optional Naowh Forever and EllesmereUI compatibility for WildSpark and all modules: LibDataBroker launchers for the Naowh Forever Top Bar, the Naowh minimap button flyout and EllesmereUI DataBars broker blocks, plus a WildSpark section with module switches and page buttons in the EllesmereUI options panel. WildSpark keeps its own window look and saved settings. Bundles Warcraft Logs US PvE snapshot 2026-12-25T17:43:45Z (8,706 players, 36,962 boss rows).
+
 WildSpark 2.15.2
 2.15.2: Redesigns the WildLayers box and its panels with a WildSpark look (dark violet, gold-bronze border, WildLayers mark, violet/cyan/pink accent bar, gold Swap button) and keeps the same information and controls. Updates WildGS to GearScore Forever 1.6.4 with the talent tooltip name fix. Bundles Warcraft Logs US PvE snapshot 2026-12-25T17:43:45Z (8,706 players, 36,962 boss rows).
 
