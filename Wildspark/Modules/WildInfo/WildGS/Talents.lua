@@ -344,8 +344,11 @@ local function ShowTooltip(button)
   if not n then return end
   GameTooltip:SetOwner(button, "ANCHOR_RIGHT")
   local shownRank = math.max(1, n.rank)
-  local ok = GameTooltip.SetTraitEntry and pcall(GameTooltip.SetTraitEntry, GameTooltip, n.entryID, shownRank)
-  if not ok or GameTooltip:NumLines() == 0 then
+  -- Talent data has no name: like the game, put the title first and then add
+  -- the description (SetTraitEntry would erase the title). GearScore Forever 1.6.4.
+  GameTooltip:SetText(n.name, 1, 1, 1)
+  local ok = GameTooltip.AppendInfo and pcall(GameTooltip.AppendInfo, GameTooltip, "GetTraitEntry", n.entryID, shownRank)
+  if not ok or GameTooltip:NumLines() <= 1 then
     if n.spellID and GameTooltip.SetSpellByID then
       pcall(GameTooltip.SetSpellByID, GameTooltip, n.spellID)
     end

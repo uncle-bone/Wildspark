@@ -1,3 +1,6 @@
+WildSpark 2.15.2
+2.15.2: Redesigns the WildLayers box and its panels with a WildSpark look (dark violet, gold-bronze border, WildLayers mark, violet/cyan/pink accent bar, gold Swap button) and keeps the same information and controls. Updates WildGS to GearScore Forever 1.6.4 with the talent tooltip name fix. Bundles Warcraft Logs US PvE snapshot 2026-12-25T17:43:45Z (8,706 players, 36,962 boss rows).
+
 WildSpark 2.15.1
 2.15.1: Fixes WildLayers login errors by loading the WildLayers network and stats files after its core file, and fixes the duplicate WildLayers keybinding header warning. Bundles Warcraft Logs US PvE snapshot 2026-12-25T17:43:45Z (8,706 players, 36,962 boss rows).
 

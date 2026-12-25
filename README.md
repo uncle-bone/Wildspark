@@ -1,24 +1,34 @@
 # WildSpark
 
-> **[Download WildSpark 2.15.1 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.15.1/WildSpark-2.15.1.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.15.1))
+> **[Download WildSpark 2.15.2 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.15.2/WildSpark-2.15.2.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.15.2))
 
-**Latest stable release: 2.15.1 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. WildInfo's NPC-ability dataset (including armor, damage reduction, immunities, resistances and pet family details), WhereToGather Forever 1.0 gathering data, buff caster details adapted from NewBuffWhoDis, WildInfo's embedded WildGS 1.6.3 module (GearScoreForever core, with a bundled level-60 GearScore database from aotc.gg snapshot 2026-12-22) WildLayers (Layer Anarchy v0.2.7 by srhinos, with the author's permission) and WildInfo's Warcraft Logs US PvE Forever rankings (snapshot 2026-12-25, 8,706 players) are embedded and load automatically with WildSpark. The package is about 28 MB unpacked; the removed quest-drop, respawn, aotc.gg and QuestDB/QuestieDB data are no longer included.
+**Latest stable release: 2.15.2 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. WildInfo's NPC-ability dataset (including armor, damage reduction, immunities, resistances and pet family details), WhereToGather Forever 1.0 gathering data, buff caster details adapted from NewBuffWhoDis, WildInfo's embedded WildGS 1.6.4 module (GearScoreForever core, with a bundled level-60 GearScore database from aotc.gg snapshot 2026-12-22) WildLayers (Layer Anarchy v0.2.7 by srhinos, with the author's permission) and WildInfo's Warcraft Logs US PvE Forever rankings (snapshot 2026-12-25, 8,706 players) are embedded and load automatically with WildSpark. The package is about 28 MB unpacked; the removed quest-drop, respawn, aotc.gg and QuestDB/QuestieDB data are no longer included.
 
-WildSpark is a modular WoW Forever utility suite for gathering highlights, player ranking tooltips, NPC abilities, buffs, WildFire camping, group finding, layer swapping, and the WildTarget boss box with minimap target and focus tracking. Version 2.15.1 fixes WildLayers startup errors and the duplicate keybinding header warning. Version 2.15.0 adds the WildLayers module (Layer Anarchy v0.2.7, renamed and embedded), new module tab icons from the WildSpark artwork, WildGroups 4.2.0, and WildTarget Reset and Shift-click controls for boss marks. It includes Warcraft Logs US PvE snapshot 2026-12-25T17:43:45Z. Version 2.14.1 renames the embedded camping kit from Camping Kit to WildFire in chat, tooltips, options and menus, while it keeps sharing camps over the same Camping Kit channels and keeps existing saved settings and keybindings. Version 2.14.0 adds a bundled level-60 GearScore database (aotc.gg snapshot 2026-12-22, 1,112,185 players, US/EU/KR/TW) with automatic local updates from newer inspections and shared scores, and syncs WildGS with GearScore Forever 1.6.3 (history curve removed). It also includes Warcraft Logs US PvE snapshot 2026-12-24 (2026-12-24T02:37:05Z).
+WildSpark is a modular WoW Forever utility suite for gathering highlights, player ranking tooltips, NPC abilities, buffs, WildFire camping, group finding, layer swapping, and the WildTarget boss box with minimap target and focus tracking. Version 2.15.2 redesigns the WildLayers box and panels with a WildSpark look and updates WildGS to GearScore Forever 1.6.4. Version 2.15.1 fixes WildLayers startup errors and the duplicate keybinding header warning. Version 2.15.0 adds the WildLayers module (Layer Anarchy v0.2.7, renamed and embedded), new module tab icons from the WildSpark artwork, WildGroups 4.2.0, and WildTarget Reset and Shift-click controls for boss marks. It includes Warcraft Logs US PvE snapshot 2026-12-25T17:43:45Z. Version 2.14.1 renames the embedded camping kit from Camping Kit to WildFire in chat, tooltips, options and menus, while it keeps sharing camps over the same Camping Kit channels and keeps existing saved settings and keybindings. Version 2.14.0 adds a bundled level-60 GearScore database (aotc.gg snapshot 2026-12-22, 1,112,185 players, US/EU/KR/TW) with automatic local updates from newer inspections and shared scores, and syncs WildGS with GearScore Forever 1.6.3 (history curve removed). It also includes Warcraft Logs US PvE snapshot 2026-12-24 (2026-12-24T02:37:05Z).
 
 Install the `WildSpark` folder from the ZIP into `Interface/AddOns`. The ZIP is built for WoW Forever 1.60.1. WildTarget and WildLayers are modules inside WildSpark, so there is still one addon folder and one line in the addon list. Remove a standalone Layer Anarchy copy or turn one of the two off; WildLayers also turns itself off while another layer addon is loaded. It includes minimap target and focus tracking adapted from Forever Minimap Target. Disable standalone Where You At and Where To Gather Forever when using the integrated copies. The WildMaps module is no longer in the active addon; its source and the minimap lens stay in the `archive` folder. The WildAuctions addon, the old dungeon atlas, WildGear and the old WildLayer tools are also kept in the `archive` folder of this repository for possible future work.
 
 ## Downloads
 
-Release: https://github.com/uncle-bone/Wildspark/releases/tag/v2.15.1
+Release: https://github.com/uncle-bone/Wildspark/releases/tag/v2.15.2
 
-Download: https://github.com/uncle-bone/Wildspark/releases/download/v2.15.1/WildSpark-2.15.1.zip
+Download: https://github.com/uncle-bone/Wildspark/releases/download/v2.15.2/WildSpark-2.15.2.zip
 
 All releases: https://github.com/uncle-bone/Wildspark/releases
 
 ## Links
 
 - Addon folder: [Wildspark/](Wildspark/)
+
+## What's new in 2.15.2
+
+- Redesign the WildLayers box and its panels with a WildSpark look: dark violet background, gold-bronze border, the WildLayers mark in the box corner and every panel header, and a small violet, cyan and pink accent bar from the WildLayers mark. Swap is now the gold button; On/Off switches, sliders, tabs and section titles follow the same style. All the same information, buttons, options, panels and behavior are kept.
+
+- Update WildGS to GearScore Forever 1.6.4, taken from the local AddOns folder after the CurseForge package could not be downloaded. The talent tooltip now shows the talent name above its description.
+
+- Bundled Warcraft Logs US PvE rankings: snapshot 2026-12-25T17:43:45Z (8,706 US PvE players, 36,962 boss rows). aotc.gg ranking tooltips are not bundled; only the WildGS GearScore lookup table uses the aotc.gg snapshot.
+
+- Package checks passed; live in-game behavior was not tested.
 
 ## What's new in 2.15.1
 
@@ -559,7 +569,7 @@ Download the ZIP, extract it, and place the included `WildSpark` folder in the F
 
 ## Third-party notices
 
-WildSpark retains license and attribution files for its embedded components in their respective folders. The original Camping Kit artwork is excluded; WildFire uses replacement artwork with its own license notice. WildInfo is included and modified with permission from the Questionable Drops author. Its data combines QuestieDB Forever, QuestDropRates, QuestDB, Wowhead, and existing WildSpark rows. WildGS 1.6.2 (based on GearScoreForever by Daeler) is embedded as a WildInfo submodule; its options are in the WildInfo tab and its settings are in `WildInfoCharDB.gearScore`. Respawn estimates use local and peer-shared observations first, then a clearly labeled Classic respawn reference table for ordinary NPCs and rares. Reference times are not verified for WoW Forever.
+WildSpark retains license and attribution files for its embedded components in their respective folders. The original Camping Kit artwork is excluded; WildFire uses replacement artwork with its own license notice. WildInfo is included and modified with permission from the Questionable Drops author. Its data combines QuestieDB Forever, QuestDropRates, QuestDB, Wowhead, and existing WildSpark rows. WildGS 1.6.4 (based on GearScoreForever by Daeler) is embedded as a WildInfo submodule; its options are in the WildInfo tab and its settings are in `WildInfoCharDB.gearScore`. Respawn estimates use local and peer-shared observations first, then a clearly labeled Classic respawn reference table for ordinary NPCs and rares. Reference times are not verified for WoW Forever.
 
 WildInfo's buff caster details adapt NewBuffWhoDis v1.0.0 by DairyManilow with permission under the MIT License; its copyright and license notice are included in `Wildspark/Modules/WildInfo/CasterInfo-LICENSE.txt`. On WoW Forever, WildInfo turns on the game's `tooltipShowAuraCasterNames` setting while buff caster details are on so the game draws caster names on engine aura tooltips, including custom aura bars; it restores the previous value when turned off.
 

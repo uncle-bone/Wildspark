@@ -15,7 +15,7 @@ local NS = addonNS.WildGS or {}
 addonNS.WildGS = NS
 
 NS.ADDON_NAME = "WildSpark"
-NS.VERSION = "1.6.3"
+NS.VERSION = "1.6.4"
 
 -- =========================================================
 -- 1. SETTINGS (inside WildInfoCharDB.gearScore)

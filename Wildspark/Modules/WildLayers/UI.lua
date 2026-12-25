@@ -7,11 +7,14 @@ LA.UI = UI
 local WHITE = "Interface\\Buttons\\WHITE8x8"
 local MEDIA = "Interface\\AddOns\\WildSpark\\Modules\\WildLayers\\Media\\"
 local ICON = { layers = MEDIA .. "layers", cog = MEDIA .. "cog", minus = MEDIA .. "minus" }
+-- WildSpark's own WildLayers mark, used on the box, the drawers and the minimized bar
+local WILD_ICON = "Interface\\AddOns\\WildSpark\\Media\\Icons\\WildLayers"
 local LATIN = { enUS = true, enGB = true, deDE = true, frFR = true, esES = true, esMX = true, ptBR = true, itIT = true }
 local FONT = STANDARD_TEXT_FONT
 local NARROW = LATIN[GetLocale()] and "Fonts\\ARIALN.TTF" or STANDARD_TEXT_FONT
 
 local W, PAD, GAP, ROW, HOST_W, ANCHORED_W = 244, 8, 4, 22, 72, 10
+local BADGE_W = 22
 local LINE1_TOP, LINE1_H, LINE_GAP, LINE2_H, ROW_GAP = 8, 18, 3, 15, 9
 local BASE_H = LINE1_TOP + LINE1_H + LINE_GAP + LINE2_H + ROW_GAP + ROW + PAD
 local GLYPH_BTN, GLYPH_INSET, BUTTON_INSET, DEFAULT_Y = 18, 3, 3, 200
@@ -52,14 +55,17 @@ local function rgb(hex, a)
 end
 
 local C = {
-  bg = rgb("1d1e22"), hudBg = rgb("121316", 0.86), btn = rgb("3a3c42"), btnEdge = rgb("5c5f66"),
-  hover = { 1, 1, 1, 0.07 }, text = rgb("e6e6e6"), white = rgb("f2f2f2"), bright = rgb("ffffff"),
-  note = rgb("d9d9d9"), dim = rgb("76787e"), value = rgb("cfcfcf"), muted = rgb("8d8f95"), faint = rgb("5c5f66"),
-  gold = rgb("e8cc6a"), green = rgb("5fd88a"), amber = rgb("f0a64a"), grey = rgb("9a9a9a"), soft = rgb("b9b9b4"),
-  shadow = { 0, 0, 0, 0.8 }, goldHot = rgb("ffe38a"), rule = rgb("2b2c31"), busy = rgb("5fd88a", 0.08), well = rgb("141518"),
+  bg = rgb("14111f"), panel = rgb("14111f"), headBg = rgb("221b37", 0.96), hudBg = rgb("100d1a", 0.92),
+  btn = rgb("241f3a"), btnEdge = rgb("5b4c85"), hover = { 1, 1, 1, 0.09 },
+  text = rgb("ece8f7"), white = rgb("f7f4ff"), bright = rgb("ffffff"),
+  note = rgb("ded9ec"), dim = rgb("7b7491"), value = rgb("d6d0e6"), muted = rgb("9c95b4"), faint = rgb("57506e"),
+  gold = rgb("ffd140"), green = rgb("5fd88a"), amber = rgb("f0a64a"), grey = rgb("a8a1bd"), soft = rgb("c7c0db"),
+  shadow = { 0, 0, 0, 0.85 }, goldHot = rgb("ffe89a"), rule = rgb("2e2845"), busy = rgb("5fd88a", 0.10), well = rgb("0d0b16"),
+  edge = rgb("a8813e"), badgeText = rgb("1b152b"),
+  violet = rgb("8b5cf6"), cyan = rgb("35c8f0"), pink = rgb("f0488a"),
 }
 local TONE = { idle = C.soft, swap = C.green, fail = C.amber, off = C.dim, warn = C.amber }
-local BORDER = { neutral = rgb("4a4c52"), swap = rgb("3fbf6a"), fail = rgb("e0912e") }
+local BORDER = { neutral = C.edge, swap = rgb("3fbf6a"), fail = rgb("e0912e") }
 local GLYPH = { neutral = C.gold, swap = C.green, fail = C.amber }
 local NOTE_EDGE = { warn = BORDER.fail, fail = BORDER.fail, swap = BORDER.swap }
 
@@ -126,7 +132,8 @@ local function solid(parent, layer, c, sub)
 end
 
 local function skin(f, bg, edge)
-  solid(f, "BACKGROUND", bg, BG_SUBLEVEL):SetAllPoints()
+  f.fill = solid(f, "BACKGROUND", bg, BG_SUBLEVEL)
+  f.fill:SetAllPoints()
   local e = {}
   for i = 1, 4 do e[i] = solid(f, "BORDER", edge) end
   e[1]:SetPoint("TOPLEFT"); e[1]:SetPoint("TOPRIGHT")
@@ -141,6 +148,21 @@ local function setEdge(f, c)
   if f.edge == c then return end
   f.edge = c
   for i = 1, 4 do f.edges[i]:SetVertexColor(c[1], c[2], c[3], c[4]) end
+end
+
+-- Three dashes along the top edge, in the violet, cyan and pink of the WildLayers mark.
+local function accentBar(parent)
+  local bar = CreateFrame("Frame", nil, parent)
+  bar:SetPoint("TOPLEFT", 1, -1)
+  bar:SetSize(64, 2)
+  local colors = { C.violet, C.cyan, C.pink }
+  for i = 1, 3 do
+    local seg = solid(bar, "ARTWORK", colors[i])
+    seg:SetSize(18, 2)
+    seg:SetPoint("LEFT", (i - 1) * 23, 0)
+  end
+  bar:SetFrameLevel((parent:GetFrameLevel() or 1) + 1)
+  return bar
 end
 
 local function pixel(f)
@@ -197,12 +219,13 @@ local function barsGlyph(parent)
   return g
 end
 
-local function button(parent, w, h)
+local function button(parent, w, h, primary)
   local b = CreateFrame("Button", nil, parent)
   b:SetSize(w, h)
-  skin(b, C.btn, C.btnEdge)
+  skin(b, primary and C.gold or C.btn, primary and C.goldHot or C.btnEdge)
   solid(b, "HIGHLIGHT", C.hover):SetAllPoints()
-  b.label = fontString(b, FONT, SIZE.button, C.text)
+  b.primary = primary
+  b.label = fontString(b, FONT, SIZE.button, primary and C.badgeText or C.text)
   b.label:SetJustifyH("CENTER")
   b.label:SetPoint("LEFT", BUTTON_INSET, 0)
   b.label:SetPoint("RIGHT", -BUTTON_INSET, 0)
@@ -349,7 +372,10 @@ local function syncOptions()
   for _, r in ipairs(rows) do
     local on = LA.Setting(r.key) and true or false
     setText(r.pill.label, on and "On" or "Off")
-    tint(r.pill.label, on and C.bright or C.grey)
+    tint(r.pill.label, on and C.badgeText or C.grey)
+    local fill = on and C.gold or C.btn
+    r.pill.fill:SetVertexColor(fill[1], fill[2], fill[3], fill[4])
+    setEdge(r.pill, on and C.goldHot or C.btnEdge)
   end
   for _, sl in ipairs(sliders) do
     local v = LA.Setting(sl.key)
@@ -406,6 +432,7 @@ local function label(r, font, size, c, text)
   local fs = fontString(r, font, size, c)
   fs:SetPoint("LEFT", ROW_INSET, 0)
   setText(fs, text)
+  return fs
 end
 
 local function optionRow(list, i, text, key, tip)
@@ -465,7 +492,7 @@ local function sliderRow(list, i, text, key, lo, hi, step, fmt, tip)
   local thumb = sl:GetThumbTexture()
   thumb:SetDrawLayer("OVERLAY")
   thumb:SetSize(THUMB_W, THUMB_H)
-  thumb:SetVertexColor(C.white[1], C.white[2], C.white[3], 1)
+  thumb:SetVertexColor(C.goldHot[1], C.goldHot[2], C.goldHot[3], 1)
   local fill = solid(sl, "ARTWORK", C.gold)
   fill:SetHeight(TRACK_H)
   fill:SetPoint("LEFT", track, "LEFT")
@@ -497,12 +524,24 @@ local function drawer(name, title, onHide, parent)
   d:SetClampedToScreen(true)
   d:Hide()
   d:SetFrameLevel(parent:GetFrameLevel() + DRAWER_LEVEL)
-  skin(d, C.bg, BORDER.neutral)
+  skin(d, C.panel, BORDER.neutral)
+  accentBar(d)
   tinsert(UISpecialFrames, name)
   d:SetScript("OnHide", onHide)
   d.head = CreateFrame("Frame", nil, d)
   d.head:SetHeight(HEAD_H)
-  label(d.head, FONT, SIZE.title, C.value, title)
+  solid(d.head, "BACKGROUND", C.headBg):SetAllPoints()
+  local rule = solid(d.head, "ARTWORK", C.rule)
+  rule:SetPoint("BOTTOMLEFT"); rule:SetPoint("BOTTOMRIGHT"); rule:SetHeight(1)
+  hairs[#hairs + 1] = rule
+  d.mark = d.head:CreateTexture(nil, "ARTWORK")
+  d.mark:SetTexture(WILD_ICON)
+  d.mark:SetSize(15, 15)
+  d.mark:SetPoint("LEFT", 3, 0)
+  d.mark:SetTexCoord(0.05, 0.95, 0.05, 0.95)
+  local titleText = label(d.head, FONT, SIZE.title, C.gold, title)
+  titleText:ClearAllPoints()
+  titleText:SetPoint("LEFT", 22, 0)
   d.close = glyphButton(d.head, function() d:Hide() end, icon(CLOSE_SIZE, ICON.minus, CROSS))
   d.close:SetPoint("RIGHT")
   d.body = CreateFrame("Frame", nil, d)
@@ -638,7 +677,7 @@ local function segment(head, right)
     local b = CreateFrame("Button", nil, seg)
     b:SetSize(w[3], SEG_H - 2 * SEG_INSET)
     b:SetPoint("LEFT", x, 0)
-    b.picked = solid(b, "BACKGROUND", C.btn)
+    b.picked = solid(b, "BACKGROUND", C.gold)
     b.picked:SetAllPoints()
     solid(b, "HIGHLIGHT", C.hover):SetAllPoints()
     b.label = fontString(b, NARROW, SIZE.seg, C.grey)
@@ -690,10 +729,13 @@ local function gridRow(body, y, line, n)
   gridRows[#gridRows + 1] = r
 end
 
-local function section(body, y, title, lines)
+local function section(body, y, title, lines, accent)
   local r = row(body, y, SECTION_H)
+  local mark = solid(r, "ARTWORK", accent or C.violet)
+  mark:SetSize(2, 9)
+  mark:SetPoint("BOTTOMLEFT", ROW_INSET, SECTION_BASE + 1)
   local fs = fontString(r, NARROW, SIZE.caption, C.muted)
-  fs:SetPoint("BOTTOMLEFT", ROW_INSET, SECTION_BASE)
+  fs:SetPoint("BOTTOMLEFT", ROW_INSET + 6, SECTION_BASE)
   setText(fs, title)
   y = y + SECTION_H
   local n
@@ -714,7 +756,7 @@ local function syncSegment()
   for _, b in ipairs(segs) do
     local on = b.value == window
     b.picked:SetShown(on)
-    tint(b.label, on and C.white or C.grey)
+    tint(b.label, on and C.badgeText or C.grey)
   end
 end
 
@@ -738,7 +780,7 @@ local function buildNetwork()
   segment(d.head, d.close)
   local y = buildTable(d.body)
   y = section(d.body, y, "YOUR SWAPS", SWAPS)
-  fitDrawer(d, section(d.body, y, "HOSTING", HOSTING))
+  fitDrawer(d, section(d.body, y, "HOSTING", HOSTING, C.cyan))
   d.sync = syncNetwork
   d:SetScript("OnShow", function() LA.Stats.Watch(true) end)
   d:HookScript("OnHide", function() LA.Stats.Watch(false) end)
@@ -746,7 +788,7 @@ end
 
 function layers.Title(parent)
   local t = CreateFrame("Button", nil, parent)
-  t:SetPoint("TOPLEFT", PAD, -LINE1_TOP)
+  t:SetPoint("TOPLEFT", PAD + BADGE_W, -LINE1_TOP)
   t:SetHeight(LINE1_H)
   t.chevron = fontString(t, NARROW, SIZE.chevron, C.grey)
   t.chevron:SetPoint("LEFT")
@@ -886,7 +928,7 @@ local function buildNote()
   note:SetPoint("RIGHT", box, "RIGHT", -PAD, 0)
   note:SetHeight(1)
   note:Hide()
-  local div = solid(note, "ARTWORK", C.btn)
+  local div = solid(note, "ARTWORK", C.rule)
   div:SetPoint("TOPLEFT"); div:SetPoint("TOPRIGHT")
   hairs[#hairs + 1] = div
   note.text = fontString(note, NARROW, SIZE.note, C.note)
@@ -901,6 +943,12 @@ local function buildBox()
   box:SetSize(W, BASE_H)
   draggable(box)
   skin(box, C.bg, BORDER.neutral)
+  accentBar(box)
+  box.badge = box:CreateTexture(nil, "ARTWORK")
+  box.badge:SetTexture(WILD_ICON)
+  box.badge:SetSize(19, 19)
+  box.badge:SetPoint("TOPLEFT", PAD - 2, -(LINE1_TOP - 2))
+  box.badge:SetTexCoord(0.04, 0.96, 0.04, 0.96)
 
   local mini = glyphButton(box, function()
     closeDrawer()
@@ -926,7 +974,7 @@ local function buildBox()
   help:SetPoint("BOTTOMLEFT", PAD, PAD)
   help:SetScript("OnClick", LA.ToggleHelp)
 
-  local swap = button(box, ANCHORED_W, ROW)
+  local swap = button(box, ANCHORED_W, ROW, true)
   swap:SetPoint("TOPLEFT", help, "TOPRIGHT", GAP, 0)
   swap:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", -PAD, PAD)
   swap:SetScript("OnClick", LA.SwapClick)
@@ -995,8 +1043,20 @@ end
 -- the box and the minimized bar carry the same Swap button
 local function drawSwap(swap, v)
   local changed = setText(swap.label, v.swapText)
-  setEdge(swap, v.swapWarn and BORDER.fail or C.btnEdge)
   local on = v.swapEnabled
+  if swap.primary then
+    -- Swap is the one gold button: the action players reach for most
+    local fill = (on or not v.swapWarn) and C.gold or C.btn
+    swap.fill:SetVertexColor(fill[1], fill[2], fill[3], fill[4])
+    setEdge(swap, v.swapWarn and BORDER.fail or (on and C.goldHot or C.btnEdge))
+    if swap.on ~= on then
+      swap.on = on
+      swap:SetEnabled(on)
+      tint(swap.label, on and C.badgeText or C.dim)
+    end
+    return changed
+  end
+  setEdge(swap, v.swapWarn and BORDER.fail or C.btnEdge)
   if swap.on ~= on then
     swap.on = on
     swap:SetEnabled(on)
@@ -1011,7 +1071,8 @@ local function drawBox(v)
   tint(box.line2, TONE[v.tone])
   setEdge(box, BORDER[v.border])
   setText(box.help.label, v.help and "Host: On" or "Host: Off")
-  tint(box.help.label, v.help and C.bright or C.text)
+  tint(box.help.label, v.help and C.gold or C.text)
+  setEdge(box.help, v.help and C.edge or C.btnEdge)
   drawSwap(box.swap, v)
   drawNotice(v.notice)
 end
@@ -1025,13 +1086,13 @@ local function buildHud()
     if not self.moved then LA.SetSetting("minimized", false) end
   end)
   skin(hud, C.hudBg, BORDER.neutral)
-  hud.glyph = glyph(hud, HUD_GLYPH, ICON.layers, GLYPH.neutral)
+  hud.glyph = glyph(hud, HUD_GLYPH, WILD_ICON, C.bright)
   hud.glyph:SetPoint("LEFT", HUD_GLYPH_X, 0)
   hud.t1 = fontString(hud, FONT, SIZE.hud, C.white)
   hud.t1:SetPoint("LEFT", HUD_TEXT_X, 0)
   hud.t2 = fontString(hud, NARROW, SIZE.hud, TONE.idle)
   hud.t2:SetPoint("LEFT", hud.t1, "RIGHT", 0, 0)
-  local swap = button(hud, HUD_SWAP.W, HUD_SWAP.H)
+  local swap = button(hud, HUD_SWAP.W, HUD_SWAP.H, true)
   swap:SetPoint("RIGHT", -HUD_SWAP.INSET, 0)
   swap:SetScript("OnClick", LA.SwapClick)
   hud.swap = swap
@@ -1054,7 +1115,7 @@ local function drawHud(v)
   if a or b or c then fitHud() end
   tint(hud.t2, TONE[v.tone])
   setEdge(hud, BORDER[v.border])
-  paint(hud.glyph, GLYPH[v.border])
+
 end
 
 function pad.Leave()
