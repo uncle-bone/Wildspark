@@ -2,7 +2,7 @@
 --
 -- DATA ONLY: the English names of the Group Finder's dungeons and raids, by
 -- activity ID. The Invite whisper's %dungeon_en% sends these on a client in
--- another language (LFGF.InviteWhisperMessage, core/main.lua), so a player can
+-- another language (LFGF.InviteWhisperMessage, core/whispertext.lua), so a player can
 -- invite in English whatever their game's language.
 --
 -- WHY A TABLE: no Blizzard API answers an English name on a non-English

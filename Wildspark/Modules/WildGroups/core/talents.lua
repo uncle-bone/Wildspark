@@ -2,8 +2,9 @@
 --
 -- THE PLAYER'S OWN TALENT POINTS, PER TREE, FOR THE ACTIVE SPEC. Read when the
 -- window opens (core/window.lua, OnShow) and kept in LFGF.talentPoints, which
--- the Ask to Join whisper's %talents% turns into a word (LFGF.TalentRole, called
--- from LFGF.AskToJoinMessage in core/main.lua). See
+-- the Ask to Join whisper's %talents% and %talents_client% turn into a word
+-- (LFGF.TalentRole and LFGF.TalentTreeName, called from LFGF.AskToJoinMessage
+-- in core/whispertext.lua). See
 -- .claude/rules/player-talents.md.
 --
 -- ON FOREVER THIS IS C_Traits, NOT THE CLASSIC TALENT API. GetTalentInfo(tab, i)
@@ -47,8 +48,8 @@ local LFGF = root.WildGroups
 --- never set up, or talent data not loaded yet just after login), or a build
 --- the client knows no tree for.
 ---
---- NAMES ARE DISPLAY TEXT, localised by the client. Anything that decides by
---- tree keys on position or groupID instead -- as %talents% does.
+--- NAMES ARE DISPLAY TEXT, localised by the client: %talents_client% sends one.
+--- Anything that decides by tree keys on position or groupID instead.
 ---
 --- A group the client gives no count for reads 0: Blizzard's own header shows
 --- "0" in that case too (:320-321).
@@ -121,27 +122,37 @@ LFGF.TALENT_TREE_ROLES = {
 	DRUID = { "balance", "feral", "resto" },
 }
 
---- The word for the tree with the most points spent, or "" when there is
---- nothing to go on. `trees` is what ReadTalentPoints answers (sorted, so the
---- first index is the leftmost tree).
----
---- A tie goes to the LEFTMOST tied tree: only a strictly larger count
---- replaces the leader. No points spent, no talent data, a class without
---- words, or a winning tree past the class's last word: "" -- the author's
---- choice, so the rest of the whisper is sent as usual.
-function LFGF.TalentRole(classFilename, trees)
-	local words = classFilename and LFGF.TALENT_TREE_ROLES[classFilename]
-	if words == nil or trees == nil then
-		return ""
-	end
-
+--- The POSITION of the tree with the most points spent, or nil with no talent
+--- data or no points spent. `trees` is what ReadTalentPoints answers (sorted,
+--- so the first index is the leftmost tree). A tie goes to the LEFTMOST tied
+--- tree: only a strictly larger count replaces the leader. The one choice
+--- behind %talents% and %talents_client%, so both name the same tree.
+local function MainTreePosition(trees)
 	local best, bestSpent = nil, 0
-	for position, tree in ipairs(trees) do
+	for position, tree in ipairs(trees or {}) do
 		if tree.spent > bestSpent then
 			best, bestSpent = position, tree.spent
 		end
 	end
-	return best and words[best] or ""
+	return best
+end
+
+--- %talents%: the author's word for the main tree (MainTreePosition), or ""
+--- when there is nothing to go on. No points spent, no talent data, a class
+--- without words, or a winning tree past the class's last word: "" -- the
+--- author's choice, so the rest of the whisper is sent as usual.
+function LFGF.TalentRole(classFilename, trees)
+	local words = classFilename and LFGF.TALENT_TREE_ROLES[classFilename]
+	local best = MainTreePosition(trees)
+	return words and best and words[best] or ""
+end
+
+--- %talents_client%: the main tree's name as the client's talent window shows
+--- it (displayInfo.displayName, Blizzard_ClassTalentsFrame.lua:333), in the
+--- client's language, or "" when there is nothing to go on.
+function LFGF.TalentTreeName(trees)
+	local best = MainTreePosition(trees)
+	return best and trees[best].name or ""
 end
 
 --- Read the points and keep them in LFGF.talentPoints, replacing whatever the

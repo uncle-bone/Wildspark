@@ -836,6 +836,42 @@ function DT.StopTest()
   check()
 end
 
+-- reset buttons on the box -------------------------------------------------------
+-- Clear every boss death mark of the dungeon or raid you are in, and of its wings.
+function DT.ResetDungeon()
+  local d = state.active
+  if not d then
+    msg("The box shows only in dungeons and raids.")
+    return
+  end
+  local targets = { d }
+  for _, c in ipairs(state.candidates or {}) do
+    if c ~= d then targets[#targets + 1] = c end
+  end
+  for _, x in ipairs(targets) do
+    state.kills[x.key] = nil
+    clearSavedDungeon(x.key)
+  end
+  if DT.UI then DT.UI.Refresh() end
+  msg("Boss marks reset for " .. (d.name or "this dungeon") .. ".")
+end
+
+-- Shift-click a boss tile: clear that boss's death mark.
+function DT.ClearBoss(dungeon, boss)
+  if not (dungeon and boss) then return end
+  local kills = state.kills[dungeon.key]
+  if kills then kills[boss.name] = nil end
+  if not state.test then
+    local mine = savedProgress(false)
+    if type(mine) == "table" and type(mine[dungeon.key]) == "table" then
+      mine[dungeon.key][boss.name] = nil
+      if next(mine[dungeon.key]) == nil then mine[dungeon.key] = nil end
+    end
+  end
+  if DT.UI then DT.UI.Refresh() end
+  msg(boss.name .. ": death mark cleared.")
+end
+
 -- slash commands -----------------------------------------------------------------
 -- WildSpark calls this from its own /ws command: /ws target ...
 function DT.Command(input)

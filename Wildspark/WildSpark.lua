@@ -2368,6 +2368,7 @@ local function ShowHelp()
 	print("  /wildspark buffs - open the WildBuffs settings")
 	print("  /wildspark diag - opens the self-check page")
 	print("  /wildspark target - show or hide the WildTarget boss box; /wildspark target help lists all subcommands")
+	print("  /wildspark layers - open the WildLayers options; /wildspark layers help lists all subcommands (/wl also works)")
 end
 
 -- Chaque commande re�oit son argument, et le nombre qu'il repr�sente s'il en est un. Celle
@@ -2695,6 +2696,11 @@ end
 
 function COMMANDS.target(arg)
 	if ns.WildTarget and ns.WildTarget.Command then return ns.WildTarget.Command(arg) end
+end
+
+function COMMANDS.layers(arg)
+	if ns.WildLayers and ns.WildLayers.Command then return ns.WildLayers.Command(arg) end
+	Print("WildLayers is not available.")
 end
 
 -- Ce � quoi le nom d'un objet est compar� pour le reconna�tre comme objet de qu�te

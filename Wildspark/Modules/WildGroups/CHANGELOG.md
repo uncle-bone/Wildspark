@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.2.0
+
+- New: %class_client%, %talents_client% and %role_client% for your Ask to Join message. They are your class, your main talent tree and your roles in your game's client language, for example "Warrior", "Arms" and "Tank/Damage" on an English client. %class%, %talents% and %role% still send English.
+- Changed: the ? beside the Ask to Join message now says which words are in English and which are in your game's client language.
+- Changed: the Ask to Join and Invite messages have shorter tooltips. The ? beside each one lists every placeholder.
+- New: those two tooltips also show an example of your message as the other player would read it, with Scholomance as the dungeon.
+
 ## 4.1.0
 
 - New: "View Warcraft Logs" in the right-click menu of the LFG list, the Whispers tab and the Player ratings tab, right under View character armory. It opens a popup with a link to that player's page on Warcraft Logs, ready to copy with Ctrl+C.

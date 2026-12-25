@@ -16,8 +16,8 @@
 --
 -- NOT HERE, by the author's decisions: the whisper text sent to other players
 -- (the two default messages, the class and talent words, the "or" joiner; all
--- in core/main.lua and core/talents.lua), which stays English whatever the
--- pack; the %class%-style placeholders; the name "WildGroups"; and anything
+-- in core/db.lua, core/whispertext.lua and core/talents.lua), which stays
+-- English whatever the pack; the %class%-style placeholders; the name "WildGroups"; and anything
 -- the game itself names -- dungeons, zones, categories, playstyles.
 local addonName, root = ...
 local LFGF = root.WildGroups
@@ -77,18 +77,26 @@ local L = {
 	SETTINGS_ASK_TO_JOIN_AUTO_WHISPER_TOOLTIP = "When on, Ask to Join whispers the group leader your message. "
 		.. "When off, it prints the leader's name as a link in chat, so you can whisper your own message.",
 	SETTINGS_ASK_TO_JOIN_MESSAGE_LABEL = "Message",
-	SETTINGS_ASK_TO_JOIN_MESSAGE_TOOLTIP = "%class% and %level% become your class and level. %talents% becomes your active talent tree: the one you have spent the most points in. %role% becomes the roles you selected in Blizzard's Group Finder. "
-		.. "%dungeon% becomes the dungeon you are trying to join, in your game's client language. "
-		.. "%dungeon_en% becomes the dungeon you are trying to join, in English. "
+	-- The two Message tooltips say what the box is for and name one placeholder;
+	-- the "?" beside each lists them all, so a new one changes neither.
+	SETTINGS_ASK_TO_JOIN_MESSAGE_TOOLTIP = "The message sent to the group leader. "
+		.. "Placeholders are marked with %%, for example %class% becomes your class. "
+		.. "Hover the ? icon to see all available placeholders. "
+		.. "Leave it empty to type your own each time. "
 		.. "Up to 200 characters. Saved for this character.",
 	-- The "?" beside each message box: a title, then one bulleted line per
 	-- keyword, "<keyword> - <description>". Only the description is here: the
 	-- keyword, its colour and the bullet are added by core/settings.lua.
 	SETTINGS_PLACEHOLDERS_TITLE = "Placeholders",
-	SETTINGS_PLACEHOLDER_CLASS = "your class",
+	SETTINGS_PLACEHOLDER_CLASS = "your class, in English",
+	SETTINGS_PLACEHOLDER_CLASS_CLIENT = "your class, in your game's client language",
 	SETTINGS_PLACEHOLDER_LEVEL = "your level",
-	SETTINGS_PLACEHOLDER_TALENTS = "your main talent tree: the one with the most points",
-	SETTINGS_PLACEHOLDER_ROLE = "the roles you selected in Blizzard's Group Finder",
+	SETTINGS_PLACEHOLDER_TALENTS = "your main talent tree, the one with the most points, in English",
+	SETTINGS_PLACEHOLDER_TALENTS_CLIENT = "your main talent tree, the one with the most points, "
+		.. "in your game's client language",
+	SETTINGS_PLACEHOLDER_ROLE = "the roles you selected in Blizzard's Group Finder, in English",
+	SETTINGS_PLACEHOLDER_ROLE_CLIENT = "the roles you selected in Blizzard's Group Finder, "
+		.. "in your game's client language",
 	-- Ask to Join's %dungeon% and %dungeon_en%: the GROUP's activities, not the
 	-- player's own listing (the two SETTINGS_PLACEHOLDER_DUNGEON keys are Invite's).
 	SETTINGS_PLACEHOLDER_GROUP_DUNGEON = "the dungeon you are trying to join, in your game's client language",
@@ -101,11 +109,10 @@ local L = {
 	SETTINGS_INVITE_AUTO_WHISPER_TOOLTIP = "When on, inviting a player from the players list also "
 		.. "whispers them your message. When off, it only invites.",
 	SETTINGS_INVITE_MESSAGE_LABEL = "Message",
-	SETTINGS_INVITE_MESSAGE_TOOLTIP = "%dungeon% becomes the dungeon of your listing in your game's "
-		.. "client language, or all of them if it has several (\"Deadmines, Wailing Caverns or Shadowfang Keep\"). "
-		.. "With no listing, it becomes the activities selected in the activity filter. "
-		.. "%dungeon_en% becomes the dungeons of your listing in English, "
-		.. "or with no listing, the activities selected in the activity filter. "
+	SETTINGS_INVITE_MESSAGE_TOOLTIP = "The message sent to players you invite. "
+		.. "Placeholders are marked with %%, for example %dungeon% becomes the dungeon of your listing. "
+		.. "Hover the ? icon to see all available placeholders. "
+		.. "Leave it empty to invite without a whisper. "
 		.. "Up to 200 characters. Saved for this character.",
 	-- The last row of Whispers (.claude/rules/whisper-addition.md, decisions
 	-- W12-W16): shows the Filters tab's two Add to whispers boxes.
@@ -692,6 +699,8 @@ local L = {
 	INVITE_ADDITION_PLACEHOLDER = "Add to Invite whisper",
 	ASK_TO_JOIN_ADDITION_TOOLTIP = "Temporary text added to the end of your Ask to Join whisper.",
 	INVITE_ADDITION_TOOLTIP = "Temporary text added to the end of your Invite whisper.",
+	-- Also the last line of the two Message tooltips on the settings page,
+	-- where %s is the message as the whisper would read.
 	WHISPER_ADDITION_EXAMPLE_FORMAT = 'For example: "%s"',
 	-- Read by code, L["LANGUAGE_NAME_" .. string.upper(code)]: one per locale
 	-- the WowLocale structure holds (LFGListInfoDocumentation.lua:1045-1060).

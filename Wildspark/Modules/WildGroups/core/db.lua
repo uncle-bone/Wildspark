@@ -59,9 +59,10 @@ LFGF.SAVED_KEYS = {
 	-- Ask to Join: whisper the leader with the message, or print a chat link.
 	{ key = "askToJoinAutoWhisper", scope = CHARACTER, variable = "LFGFOREVER_ASK_TO_JOIN_AUTO_WHISPER",
 		type = "boolean", default = true },
-	-- The Ask to Join whisper, PER CHARACTER since 0.11.0. Six placeholders are
-	-- filled in when the button is clicked (LFGF.AskToJoinMessage, core/main.lua):
-	-- %class%, %level%, %talents%, %role%, and the group's %dungeon% and
+	-- The Ask to Join whisper, PER CHARACTER. Its placeholders are
+	-- filled in when the button is clicked (LFGF.AskToJoinMessage, core/whispertext.lua):
+	-- %class%, %level%, %talents%, %role%, the client-language %class_client%,
+	-- %talents_client% and %role_client%, and the group's %dungeon% and
 	-- %dungeon_en%, rather than string.format's %s and %d, because the player
 	-- edits this text and a stray % must not be read as a format directive. No
 	-- addon tag: the leader reads a greeting from a player, not an advert. %role%
@@ -78,7 +79,7 @@ LFGF.SAVED_KEYS = {
 		type = "boolean", default = true },
 	-- The Invite whisper, per character from the start, %dungeon% filled in from
 	-- the player's own listing or the ticked activities (LFGF.InviteWhisperMessage,
-	-- core/main.lua; .claude/rules/invite-whisper.md). The wording is the author's.
+	-- core/whispertext.lua; .claude/rules/invite-whisper.md). The wording is the author's.
 	-- The default names them in English (%dungeon_en%), by the author's decision:
 	-- Forever is mostly English-speaking. core/settings.lua moves a character
 	-- still holding the older "%dungeon%" default to this one

@@ -41,7 +41,7 @@
 --     first settled look; turned ON in a group read whole, at once;
 --   * WHILE ON, THE + BUTTON'S WHISPER ENDS WITH THE LOOT RULES (2026-12-01):
 --     the players list's + button whispers %loot_rules%'s short form after
---     its message, which core/main.lua puts together (LFGF.InviteWhispers);
+--     its message, which core/whispertext.lua puts together (LFGF.InviteWhispers);
 --     never a whisper of its own.
 -- .claude/rules/raid-manager.md, "Auto-respond" and "The loot rules on an
 -- invite"

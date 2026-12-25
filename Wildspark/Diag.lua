@@ -88,6 +88,7 @@ local function ModuleLines(lines)
 		{ "WildInfo", nil, info, "IsEnabled" },
 		{ "WildGS", Meta("X-WildGS-Version"), ns.WildGS, "GetOption" },
 		{ "WildTarget", Meta("X-WildTarget-Version"), target, "Command" },
+		{ "WildLayers", Meta("X-WildLayers-Version"), ns.WildLayers, "IsEnabled" },
 		{ "WildBuffs", nil, buffs, "OpenOptions" },
 		{ "WildFire Kit", Meta("X-WildFireKit-Version"), kit, "OpenSettings" },
 		{ "WildLayer", nil, layer, "GetName" },

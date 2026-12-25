@@ -218,9 +218,9 @@ local function BuildContentPanels(content)
 	list:UseFilters(filter:CurrentFilters())
 
 	-- Both whispers read the activities ticked in the filter panel
-	-- (core/main.lua): the invite whisper names them when the player has no
+	-- (core/whispertext.lua): the invite whisper names them when the player has no
 	-- listing, and Ask to Join names the group's ticked ones. The list panel's
-	-- buttons ask main.lua, and main.lua asks the filter panel through this,
+	-- buttons ask whispertext.lua, which asks the filter panel through this,
 	-- so the two panels still never learn of each other. Read at click time,
 	-- so a tick counts before any Search.
 	LFGF.SetActivityFilterSource(function() return filter:SelectedActivityIDs() end)

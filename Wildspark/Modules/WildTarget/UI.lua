@@ -204,8 +204,21 @@ local function build()
   frame.title:SetWordWrap(false)
   frame.title:SetTextColor(COLOR_GOLD[1], COLOR_GOLD[2], COLOR_GOLD[3])
 
+  frame.reset = addHeaderButton("reset", "Reset", function()
+    DT.ResetDungeon()
+  end)
+  frame.reset:ClearAllPoints()
+  frame.reset:SetSize(34, 16)
+  frame.reset:SetPoint("TOPRIGHT", -20, -3)
+  frame.reset:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:AddLine("Reset boss marks", 0.95, 0.95, 0.93)
+    GameTooltip:AddLine("Clear every boss death mark for this dungeon or raid.", 0.72, 0.68, 0.80, true)
+    GameTooltip:Show()
+  end)
+
   frame.count = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  frame.count:SetPoint("TOPRIGHT", -22, -5)
+  frame.count:SetPoint("TOPRIGHT", frame.reset, "TOPLEFT", -4, -2)
   frame.count:SetJustifyH("RIGHT")
   frame.count:SetTextColor(0.62, 0.78, 0.62)
 
@@ -315,7 +328,7 @@ function UI.Refresh()
   local countW = frame.count:GetStringWidth() or 24
   frame.title:ClearAllPoints()
   frame.title:SetPoint("TOPLEFT", leftX, -5)
-  frame.title:SetWidth(math.max(12, (W - 22 - countW - 6) - leftX))
+  frame.title:SetWidth(math.max(12, (W - 58 - countW - 6) - leftX))
 
   local y0 = -(HEAD + TOPGAP)
   for i, b in ipairs(bosses) do
@@ -445,6 +458,7 @@ local function bossTip(self)
   local kind = b.rare and "Rare boss" or (b.optional and "Optional boss" or "Boss")
   if dead then kind = kind .. " - defeated" end
   GameTooltip:AddLine(kind, 0.72, 0.68, 0.80)
+  GameTooltip:AddLine("Shift-click: clear the death mark.", 0.72, 0.68, 0.80, true)
   if dead then
     if b.rare or b.optional then
       GameTooltip:AddLine("Left-click: target the corpse.", 0.95, 0.95, 0.93)
@@ -500,6 +514,80 @@ local function hideTargets(from)
   end
 end
 
+-- Shift-click clear ------------------------------------------------------------------
+-- Plain buttons laid over the boss tiles while Shift is held, so a Shift-click
+-- clears that boss's death mark instead of targeting it. They stay hidden in
+-- combat, where only the secure target buttons work.
+local shiftClicks, shiftDriver, shiftAge
+
+local function shiftButton(i)
+  if not shiftClicks then shiftClicks = {} end
+  local b = shiftClicks[i]
+  if b then return b end
+  b = CreateFrame("Button", nil, UIParent)
+  b:RegisterForClicks("LeftButtonUp")
+  b:SetScript("OnClick", function(self)
+    local boss, dungeon = self.dtBoss, self.dtDungeon
+    if boss and dungeon and not inCombat() then DT.ClearBoss(dungeon, boss) end
+  end)
+  b:SetScript("OnEnter", bossTip)
+  b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  b:SetScript("OnHide", function() GameTooltip:Hide() end)
+  shiftClicks[i] = b
+  return b
+end
+
+local function hideShiftClicks()
+  for _, b in ipairs(shiftClicks or {}) do
+    if b:IsShown() then b:Hide() end
+    b.bb, b.boss, b.dtBoss, b.dtDungeon = nil, nil, nil, nil
+  end
+end
+
+local function updateShiftClicks()
+  if not (frame and frame:IsShown() and DT.state.active) or inCombat() or not IsShiftKeyDown() then
+    hideShiftClicks()
+    return
+  end
+  local us = UIParent:GetEffectiveScale() or 1
+  local n = 0
+  for _, bb in ipairs(tiles) do
+    local b = bb:IsShown() and bb.boss
+    local cx, cy = bb:GetCenter()
+    if b and cx then
+      n = n + 1
+      local sb = shiftButton(n)
+      sb.bb, sb.boss = bb, b
+      sb.dtBoss, sb.dtDungeon = b, DT.state.active
+      local fs = (bb:GetEffectiveScale() or 1) / us
+      sb:ClearAllPoints()
+      sb:SetPoint("CENTER", UIParent, "BOTTOMLEFT", cx * fs, cy * fs)
+      sb:SetSize((bb:GetWidth() or TILE) * fs, (bb:GetHeight() or TILE) * fs)
+      sb:SetFrameStrata(frame:GetFrameStrata() or "MEDIUM")
+      sb:SetFrameLevel((frame:GetFrameLevel() or 1) + 22)
+      if not sb:IsShown() then sb:Show() end
+    end
+  end
+  for i = n + 1, #(shiftClicks or {}) do
+    local sb = shiftClicks[i]
+    if sb:IsShown() then sb:Hide() end
+    sb.bb, sb.boss, sb.dtBoss, sb.dtDungeon = nil, nil, nil, nil
+  end
+end
+
+local function ensureShiftDriver()
+  if shiftDriver then return shiftDriver end
+  shiftDriver = CreateFrame("Frame", nil, UIParent)
+  shiftDriver:Hide()
+  shiftDriver:SetScript("OnUpdate", function(_, elapsed)
+    shiftAge = (shiftAge or 0) + (elapsed or 0)
+    if shiftAge < 0.05 then return end
+    shiftAge = 0
+    updateShiftClicks()
+  end)
+  return shiftDriver
+end
+
 function UI.Sync()
   if inCombat() then return end
   if not (frame and frame:IsShown() and DT.state.active) then
@@ -545,6 +633,7 @@ function UI.Show()
   if not DT.IsEnabled() or not DT.state.active then return end
   if not frame then build() end
   if not frame:IsShown() then frame:Show() end
+  ensureShiftDriver():Show()
   UI.Refresh()
 end
 
@@ -553,6 +642,8 @@ function UI.Hide()
     if markPop and not inCombat() then markPop:Hide() end
     frame:Hide()
   end
+  hideShiftClicks()
+  if shiftDriver then shiftDriver:Hide() end
   GameTooltip:Hide()
   UI.Sync()
 end

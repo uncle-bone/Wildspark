@@ -1,3 +1,6 @@
+WildSpark 2.15.0
+2.15.0: Adds the WildLayers module (Layer Anarchy v0.2.7 by srhinos, with permission), with its own tab, settings, minimap button and /wl commands; saved data is in WildLayersDB. Replaces the module tab icons and minimap button with the new WildSpark artwork. Adds a Reset button to the WildTarget panel to clear all boss marks of the current dungeon or raid, and Shift-click on a boss tile to clear its death mark. Updates WildGroups to LFG Forever 4.2.0 with client-language placeholders and message preview tooltips. Bundles Warcraft Logs US PvE snapshot 2026-12-25T17:43:45Z (8,706 players, 36,962 boss rows).
+
 WildSpark 2.14.2
 2.14.2: Fixes WildTarget boss marks staying after the weekly raid reset. Each saved kill now stores its time, and kills older than the last weekly reset for your realm region are dropped on load. Old saved marks without a time are cleared once. Adds /ws target clear. Bundles Warcraft Logs US PvE snapshot 2026-12-24T02:37:05Z (5,164 players, 21,971 boss rows).
 

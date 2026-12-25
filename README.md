@@ -1,24 +1,40 @@
 # WildSpark
 
-> **[Download WildSpark 2.14.2 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.14.2/WildSpark-2.14.2.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.14.2))
+> **[Download WildSpark 2.15.0 - Latest Stable](https://github.com/uncle-bone/Wildspark/releases/download/v2.15.0/WildSpark-2.15.0.zip)** ([release notes](https://github.com/uncle-bone/Wildspark/releases/tag/v2.15.0))
 
-**Latest stable release: 2.14.2 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. WildInfo's NPC-ability dataset (including armor, damage reduction, immunities, resistances and pet family details), WhereToGather Forever 1.0 gathering data, buff caster details adapted from NewBuffWhoDis, WildInfo's embedded WildGS 1.6.3 module (GearScoreForever core, with a bundled level-60 GearScore database from aotc.gg snapshot 2026-12-22) and WildInfo's Warcraft Logs US PvE Forever rankings (snapshot 2026-12-24) are embedded and load automatically with WildSpark. The package is about 28 MB unpacked; the removed quest-drop, respawn, aotc.gg and QuestDB/QuestieDB data are no longer included.
+**Latest stable release: 2.15.0 for WoW Forever 1.60.1.** The package contains one install folder, `WildSpark`. WildInfo's NPC-ability dataset (including armor, damage reduction, immunities, resistances and pet family details), WhereToGather Forever 1.0 gathering data, buff caster details adapted from NewBuffWhoDis, WildInfo's embedded WildGS 1.6.3 module (GearScoreForever core, with a bundled level-60 GearScore database from aotc.gg snapshot 2026-12-22) WildLayers (Layer Anarchy v0.2.7 by srhinos, with the author's permission) and WildInfo's Warcraft Logs US PvE Forever rankings (snapshot 2026-12-25, 8,706 players) are embedded and load automatically with WildSpark. The package is about 28 MB unpacked; the removed quest-drop, respawn, aotc.gg and QuestDB/QuestieDB data are no longer included.
 
-WildSpark is a modular WoW Forever utility suite for gathering highlights, player ranking tooltips, NPC abilities, buffs, WildFire camping, group finding and the WildTarget boss box with minimap target and focus tracking. Version 2.14.2 fixes WildTarget boss marks staying after the weekly raid reset and adds `/ws target clear`. Version 2.14.1 renames the embedded camping kit from Camping Kit to WildFire in chat, tooltips, options and menus, while it keeps sharing camps over the same Camping Kit channels and keeps existing saved settings and keybindings. Version 2.14.0 adds a bundled level-60 GearScore database (aotc.gg snapshot 2026-12-22, 1,112,185 players, US/EU/KR/TW) with automatic local updates from newer inspections and shared scores, and syncs WildGS with GearScore Forever 1.6.3 (history curve removed). It also includes Warcraft Logs US PvE snapshot 2026-12-24 (2026-12-24T02:37:05Z).
+WildSpark is a modular WoW Forever utility suite for gathering highlights, player ranking tooltips, NPC abilities, buffs, WildFire camping, group finding, layer swapping, and the WildTarget boss box with minimap target and focus tracking. Version 2.15.0 adds the WildLayers module (Layer Anarchy v0.2.7, renamed and embedded), new module tab icons from the WildSpark artwork, WildGroups 4.2.0, and WildTarget Reset and Shift-click controls for boss marks. It includes Warcraft Logs US PvE snapshot 2026-12-25T17:43:45Z. Version 2.14.1 renames the embedded camping kit from Camping Kit to WildFire in chat, tooltips, options and menus, while it keeps sharing camps over the same Camping Kit channels and keeps existing saved settings and keybindings. Version 2.14.0 adds a bundled level-60 GearScore database (aotc.gg snapshot 2026-12-22, 1,112,185 players, US/EU/KR/TW) with automatic local updates from newer inspections and shared scores, and syncs WildGS with GearScore Forever 1.6.3 (history curve removed). It also includes Warcraft Logs US PvE snapshot 2026-12-24 (2026-12-24T02:37:05Z).
 
-Install the `WildSpark` folder from the ZIP into `Interface/AddOns`. The ZIP is built for WoW Forever 1.60.1. WildTarget is a module inside WildSpark, so there is still one addon folder and one line in the addon list. It includes minimap target and focus tracking adapted from Forever Minimap Target. Disable standalone Where You At and Where To Gather Forever when using the integrated copies. The WildMaps module is no longer in the active addon; its source and the minimap lens stay in the `archive` folder. The WildAuctions addon, the old dungeon atlas, WildGear and the old WildLayer tools are also kept in the `archive` folder of this repository for possible future work.
+Install the `WildSpark` folder from the ZIP into `Interface/AddOns`. The ZIP is built for WoW Forever 1.60.1. WildTarget and WildLayers are modules inside WildSpark, so there is still one addon folder and one line in the addon list. Remove a standalone Layer Anarchy copy or turn one of the two off; WildLayers also turns itself off while another layer addon is loaded. It includes minimap target and focus tracking adapted from Forever Minimap Target. Disable standalone Where You At and Where To Gather Forever when using the integrated copies. The WildMaps module is no longer in the active addon; its source and the minimap lens stay in the `archive` folder. The WildAuctions addon, the old dungeon atlas, WildGear and the old WildLayer tools are also kept in the `archive` folder of this repository for possible future work.
 
 ## Downloads
 
-Release: https://github.com/uncle-bone/Wildspark/releases/tag/v2.14.2
+Release: https://github.com/uncle-bone/Wildspark/releases/tag/v2.15.0
 
-Download: https://github.com/uncle-bone/Wildspark/releases/download/v2.14.2/WildSpark-2.14.2.zip
+Download: https://github.com/uncle-bone/Wildspark/releases/download/v2.15.0/WildSpark-2.15.0.zip
 
 All releases: https://github.com/uncle-bone/Wildspark/releases
 
 ## Links
 
 - Addon folder: [Wildspark/](Wildspark/)
+
+## What's new in 2.15.0
+
+- Add the WildLayers module: Layer Anarchy v0.2.7 by srhinos, with the author's permission, now lives inside WildSpark as WildLayers. It has its own tab and settings: Enable WildLayers, Host for others, Accept invites automatically, Leave the host's group automatically, Safe mode, Sound when moved, Minimap button, Open options, Layers here and Swap layer. The box, its options and network drawers, the layer list, the minimap button and the statistics stay. It uses the same layer networks (LayerSwap, VoidNet, AutoLayer and Layer Hop), so it works with other layer addons. Data is saved in WildLayersDB. Commands: /wl and /wildlayers (old /la and /layeranarchy still work), plus /ws layers. Keybindings are in the WildLayers section. Turning WildLayers off stops swaps, hosting, channels and the box; saved settings stay.
+
+- Replace the module tab icons and the minimap button with the new WildSpark artwork (WildBuffs, WildGroups, WildInfo, WildLayers, WildRolls, WildTarget and WildSpark). The PNG files were converted to 128x128 TGA for the WoW client.
+
+- Add WildTarget panel controls: a Reset button in the title bar clears every boss death mark of the dungeon or raid you are in, and of its wings. Shift-click a boss tile clears that boss's death mark. Tooltips show the new hints. Test mode clears only the test view.
+
+- Update WildGroups to upstream LFG Forever 4.2.0 (Dec 24, 2026): new %class_client%, %talents_client% and %role_client% placeholders for Ask to Join in your game's client language, while %class%, %talents% and %role% stay English. The ? beside each message lists every placeholder, the Ask to Join and Invite message tooltips are shorter, and both tooltips show an example of your message as the other player would read it (Scholomance). Upstream moved the whisper text into core/whispertext.lua; WildSpark includes it.
+
+- Check the embedded modules and other sources: Camping Kit 1.12.2 (Dec 17), ForeverLootRollMover 1.3.13 (Dec 21), Forever NPC Abilities 1.10.1 (Dec 18; embedded abilities data 1.11.0), NpcAbilities 1.2.1, Where To Gather Forever 1.0 (Nov 22), Where You At 1.0.0, Forever Minimap Target 1.1.0, NewBuffWhoDis 1.0.0, Classic Bestiary 2.0.20261215, ForeverLevelingBiS API v9 and Layer Anarchy 0.2.7 are current. GearScore Forever 1.6.4 (Dec 25, 2026) is newer than the embedded WildGS 1.6.3, but its package could not be downloaded, so WildGS stays at 1.6.3.
+
+- Bundled Warcraft Logs US PvE rankings: snapshot 2026-12-25T17:43:45Z (8,706 US PvE players, 36,962 boss rows). aotc.gg ranking tooltips are not bundled; only the WildGS GearScore lookup table uses the aotc.gg snapshot.
+
+- Package checks passed; live in-game behavior was not tested.
 
 ## What's new in 2.14.2
 
@@ -542,6 +558,8 @@ WildInfo's gathering source lines adapt WhereToGather Forever 1.0 by Spiolex (Ja
 WildGroups's leader zone display on Blizzard's Looking For Group browse rows adapts Where You At 1.0.0 by samfoxy; the adapted file is `Wildspark/Modules/WildGroups/core/whereyouat.lua`. WildGroups's own listing rows show the zone in `core/listpanel.lua`.
 
 WildTarget's minimap target and focus tracking adapts Forever Minimap Target v1.0.1 by Ashtar Senior under GPL-3.0-or-later; its attribution and license are included in `Wildspark/Modules/WildTarget/ForeverMinimapTarget-ATTRIBUTION.md` and `Wildspark/Modules/WildTarget/ForeverMinimapTarget-LICENSE.txt`.
+
+WildLayers adapts Layer Anarchy v0.2.7 by srhinos under GPL-3.0, included with the author's permission. Its source lives in `Wildspark/Modules/WildLayers/`, with the GPL-3.0 license and attribution in `Wildspark/Modules/WildLayers/LICENSE` and `Wildspark/Modules/WildLayers/NOTICE.md`. Saved data uses `WildLayersDB`. The layer network protocol prefixes stay unchanged so WildLayers works with other layer addons.
 
 WildInfo's player ranking code and embedded US/EU/KR/TW data are adapted from the aotc.gg addon 1.1.0-20261222 (https://www.aotc.gg/forever). See `Wildspark/Modules/WildInfo/NOTICE.md` and `Wildspark/Modules/WildInfo/Rankings/`. Archon Tooltip is not embedded because its current package only contains retail Midnight data and no WoW Forever support.
 

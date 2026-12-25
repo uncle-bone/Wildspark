@@ -505,7 +505,7 @@ end
 -- the Playstyle dropdown's right end, the Invite box the same under
 -- Languages; a grey hint in each says which whisper it ends. What the player
 -- types is added to the end of that whisper only (LFGF.SetWhisperAddition,
--- core/main.lua), held in memory only: /reload and logout empty both, and so
+-- core/whispertext.lua), held in memory only: /reload and logout empty both, and so
 -- do Reset filters and Blizzard's Defaults (ClearWhisperAdditions, called
 -- from core/filterpanel.lua). They are NO FILTER: not in FilterSnapshot, so
 -- neither the saved Filters tab nor My filters hold them, and the collapsed

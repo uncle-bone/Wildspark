@@ -126,9 +126,10 @@ local askedParties = {}
 
 -- THE WHISPER IS A SETTING NOW: "Auto-whisper on Ask to Join" and its message,
 -- under Options -> AddOns -> WildGroups (core/settings.lua). The text, with
--- its placeholders (%class%, %level%, %talents%, %role%, and the group's
+-- its placeholders (%class%, %level%, %talents%, %role%, the client-language
+-- %class_client%, %talents_client% and %role_client%, and the group's
 -- %dungeon% and %dungeon_en%) filled in, comes from LFGF.AskToJoinMessage in
--- core/main.lua at CLICK time.
+-- core/whispertext.lua at CLICK time.
 
 -- THE BUTTON SHAPE AND THE ACTION COOLDOWN NOW LIVE IN core/main.lua, because
 -- core/whisperlog.lua puts the same plus on an incoming whisper. Sharing the
@@ -215,7 +216,7 @@ end
 ---
 --- THEN THE WHISPER (.claude/rules/invite-whisper.md):
 --- after Blizzard's invite, the click whispers the player each of
---- LFGF.InviteWhispers() (core/main.lua), in order: none for invite only,
+--- LFGF.InviteWhispers() (core/whispertext.lua), in order: none for invite only,
 --- else the message -- "Hey! Want to join Deadmines?" -- with the Invite
 --- box's text after it while Auto-respond (Raid manager: ON / OFF) is OFF,
 --- and with the loot rules in its place while ON, in a second whisper when
@@ -281,7 +282,7 @@ end
 ---     the row was drawn (a result update redraws the row), so %dungeon%
 ---     names what the row shows; through Readable, because the field carries
 ---     no NeverSecret (LFGListInfoDocumentation.lua:983) -- an unreadable list
----     is nil, which main.lua fills in as "";
+---     is nil, which whispertext.lua fills in as "";
 ---   * it returns nil (checkbox off, or an empty message), or LFGF.Whisper
 ---     refuses the text (over 255 bytes, which the client would answer with a
 ---     Lua error) -> LFGF.OpenWhisper(leaderName): WildGroups's whisper popup

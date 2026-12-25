@@ -22,6 +22,7 @@ end
 
 local MEDIA = "Interface\\AddOns\\" .. ADDON_NAME .. "\\Media\\"
 local ICONS = "Interface\\Icons\\"
+local MODULE_ICONS = "Interface\\AddOns\\" .. ADDON_NAME .. "\\Media\\Icons\\"
 local FALLBACK_ICON = "Interface\\Cooldown\\star4"
 
 local WIDTH, HEIGHT = 728, 640
@@ -51,7 +52,7 @@ local WILDTARGET_ICON = "INV_Misc_Head_Dragon_01"
 local NODES_HEIGHT = 320      -- hauteur des deux panneaux de la page de la minimap
 
 -- Titre de chaque page sous la barre de titre ; celle des objets compose le sien (LookTitle)
-local PAGE_TITLES = { nodes = "NODES_PAGE", settings = "SETTINGS", buffs = "BUFFS_TAB", camping = "CAMPING_TAB", groups = "WILDGROUPS_TAB", info = "WILDINFO_TAB", target = "WILDTARGET_TAB", lootrolls = "WILDLOOTROLLS_TAB" }
+local PAGE_TITLES = { nodes = "NODES_PAGE", settings = "SETTINGS", buffs = "BUFFS_TAB", camping = "CAMPING_TAB", groups = "WILDGROUPS_TAB", info = "WILDINFO_TAB", target = "WILDTARGET_TAB", layers = "WILDLAYERS_TAB", lootrolls = "WILDLOOTROLLS_TAB" }
 
 -- Choix d'un réglage : { valeur, nom du texte } ; ou { valeur, nil, libellé } quand le libellé
 -- ne se traduit pas
@@ -758,12 +759,13 @@ local function CreateMenu()
 	local list = { { "look", Skin.PORTRAIT, "HEADER_OBJECTS" } }
 	if ns.UpdateNodes then list[#list + 1] = { "nodes", ICONS .. NODES_ICON, "NODES_PAGE" } end
 	list[#list + 1] = { "settings", ICONS .. SETTINGS_ICON, "SETTINGS" }
-	if _G.WildBuffs then list[#list + 1] = { "buffs", ICONS .. "Spell_Holy_GreaterHeal", "BUFFS_TAB" } end
+	if _G.WildBuffs then list[#list + 1] = { "buffs", MODULE_ICONS .. "WildBuffs", "BUFFS_TAB" } end
 	if ns.kit then list[#list + 1] = { "camping", MEDIA .. "WildFireIcon", "CAMPING_TAB" } end
-	if ns.WildGroups then list[#list + 1] = { "groups", ICONS .. "INV_SideTab_GroupFinder_c60", "WILDGROUPS_TAB" } end
-	if ns.WildInfo then list[#list + 1] = { "info", MEDIA .. "icon.tga", "WILDINFO_TAB" } end
-	if ns.WildTarget then list[#list + 1] = { "target", ICONS .. WILDTARGET_ICON, "WILDTARGET_TAB" } end
-	if ns.WildLootRolls then list[#list + 1] = { "lootrolls", ICONS .. "INV_Misc_Dice_02", "WILDLOOTROLLS_TAB" } end
+	if ns.WildGroups then list[#list + 1] = { "groups", MODULE_ICONS .. "WildGroups", "WILDGROUPS_TAB" } end
+	if ns.WildInfo then list[#list + 1] = { "info", MODULE_ICONS .. "WildInfo", "WILDINFO_TAB" } end
+	if ns.WildTarget then list[#list + 1] = { "target", MODULE_ICONS .. "WildTarget", "WILDTARGET_TAB" } end
+	if ns.WildLayers then list[#list + 1] = { "layers", MODULE_ICONS .. "WildLayers", "WILDLAYERS_TAB" } end
+	if ns.WildLootRolls then list[#list + 1] = { "lootrolls", MODULE_ICONS .. "WildRolls", "WILDLOOTROLLS_TAB" } end
 	frame.tabs = {}
 	local tab_top, tab_bottom = 58, 12
 	local tab_size, tab_gap = 40, 3
@@ -1165,6 +1167,47 @@ local function CreateMenu()
 		end)
 	end
 
+	page = pages.layers
+	if page and ns.WildLayers then
+		local layersMod = ns.WildLayers
+		column = NewCard(page, 0, 0, page:GetWidth(), height, "WILDLAYERS_TAB")
+		local note = column.parent:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+		note:SetPoint("TOPLEFT", column.x, column.y)
+		note:SetWidth(column.width)
+		note:SetJustifyH("LEFT")
+		note:SetWordWrap(true)
+		note:SetText(L.WILDLAYERS_NOTE)
+		column.y = column.y - note:GetStringHeight() - 12
+		AddCheckbox(column, "WILDLAYERS_ENABLED", layersMod.IsEnabled, layersMod.SetEnabled)
+		AddCheckbox(column, "WILDLAYERS_HOST", function() return layersMod.Setting("help") end, function(on)
+			layersMod.SetSetting("help", on)
+		end)
+		AddCheckbox(column, "WILDLAYERS_AUTO", function() return layersMod.Setting("auto") end, function(on)
+			layersMod.SetSetting("auto", on)
+		end)
+		AddCheckbox(column, "WILDLAYERS_AUTOLEAVE", function() return layersMod.Setting("autoLeave") end, function(on)
+			layersMod.SetSetting("autoLeave", on)
+		end)
+		AddCheckbox(column, "WILDLAYERS_SAFE", function() return layersMod.Setting("safeMode") end, function(on)
+			layersMod.SetSetting("safeMode", on)
+		end)
+		AddCheckbox(column, "WILDLAYERS_SOUND", function() return layersMod.Setting("sound") end, function(on)
+			layersMod.SetSetting("sound", on)
+		end)
+		AddCheckbox(column, "WILDLAYERS_MINIMAP", function() return layersMod.Setting("minimap") end, function(on)
+			layersMod.SetSetting("minimap", on)
+		end)
+		local options = AddButton(column.parent, "WILDLAYERS_OPTIONS", function() layersMod.OpenOptions() end, 200)
+		options:SetPoint("TOPLEFT", column.x, column.y - 4)
+		column.y = column.y - 34
+		local openList = AddButton(column.parent, "WILDLAYERS_OPEN_LIST", function() layersMod.OpenLayers() end, 200)
+		openList:SetPoint("TOPLEFT", column.x, column.y - 4)
+		column.y = column.y - 34
+		local swap = AddButton(column.parent, "WILDLAYERS_SWAP", function() layersMod.SwapClick() end, 200)
+		swap:SetPoint("TOPLEFT", column.x, column.y - 4)
+		column.y = column.y - 34
+	end
+
 	-- Page de la minimap : à gauche les icônes des filons et des plantes ; à droite l'alternance des
 	-- deux pistages, pour qui a les deux métiers. Rien n'y explique les couleurs des anneaux : une
 	-- légende y était, que le joueur a fait retirer.
@@ -1502,7 +1545,7 @@ local function CreateMinimapButton()
 	background:SetSize(20, 20)
 	background:SetPoint("TOPLEFT", 7, -5)
 	local icon = button:CreateTexture(nil, "ARTWORK")
-	if icon:SetTexture(MEDIA .. "icon.tga") == false then icon:SetTexture(FALLBACK_ICON) end
+	if icon:SetTexture(MODULE_ICONS .. "WildSpark.tga") == false then icon:SetTexture(FALLBACK_ICON) end
 	icon:SetSize(17, 17)
 	icon:SetPoint("TOPLEFT", 7, -6)
 	button.icon = icon

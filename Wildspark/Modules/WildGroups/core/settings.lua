@@ -73,7 +73,7 @@ local WHISPER_LOG_SIZE_TOOLTIP = L.SETTINGS_WHISPER_LOG_SIZE_TOOLTIP
 -------------------------------------------------------
 -- A checkbox, and under it the message it sends. ON by default, keeping what
 -- Ask to Join has always done. Off -- or on with an empty message -- Ask to Join
--- prints a clickable name in chat instead (LFGF.AskToJoinMessage, main.lua).
+-- prints a clickable name in chat instead (LFGF.AskToJoinMessage, whispertext.lua).
 local AUTO_WHISPER_LABEL = L.SETTINGS_ASK_TO_JOIN_AUTO_WHISPER_LABEL
 local AUTO_WHISPER_TOOLTIP = L.SETTINGS_ASK_TO_JOIN_AUTO_WHISPER_TOOLTIP
 
@@ -87,9 +87,12 @@ local MESSAGE_TOOLTIP = L.SETTINGS_ASK_TO_JOIN_MESSAGE_TOOLTIP
 -- What the row's "?" lists: each placeholder and what it becomes, in order.
 local MESSAGE_PLACEHOLDERS = {
 	{ "%class%", L.SETTINGS_PLACEHOLDER_CLASS },
+	{ "%class_client%", L.SETTINGS_PLACEHOLDER_CLASS_CLIENT },
 	{ "%level%", L.SETTINGS_PLACEHOLDER_LEVEL },
 	{ "%talents%", L.SETTINGS_PLACEHOLDER_TALENTS },
+	{ "%talents_client%", L.SETTINGS_PLACEHOLDER_TALENTS_CLIENT },
 	{ "%role%", L.SETTINGS_PLACEHOLDER_ROLE },
+	{ "%role_client%", L.SETTINGS_PLACEHOLDER_ROLE_CLIENT },
 	{ "%dungeon%", L.SETTINGS_PLACEHOLDER_GROUP_DUNGEON },
 	{ "%dungeon_en%", L.SETTINGS_PLACEHOLDER_GROUP_DUNGEON_EN },
 }
@@ -114,7 +117,7 @@ local ASK_TO_JOIN_OLD_DEFAULT_MESSAGES = {
 ---------- Auto-whisper on Invite
 -------------------------------------------------------
 -- Since 0.12.0-dev.1 (.claude/rules/invite-whisper.md): the players list's
--- invite button also whispers the player (LFGF.InviteWhisperMessage, main.lua).
+-- invite button also whispers the player (LFGF.InviteWhisperMessage, whispertext.lua).
 -- The same shape as Ask to Join, right under it: the checkbox account-wide and
 -- ON by default, the message its child row, saved PER CHARACTER from the start
 -- -- so, unlike Ask to Join's, there is no account-wide message to copy, and
@@ -237,15 +240,25 @@ function MessageRow:Init(initializer)
 	self.Text:SetText(initializer:GetName())
 	self.Text:SetPoint("LEFT", self, "LEFT", indent + LABEL_INSET, 0)
 	self.Text:SetPoint("RIGHT", self, "CENTER", -85, 0)
+	-- Under it, the message as the whisper would read (data.preview), read at
+	-- each hover: the Add to whispers boxes' example line, gold with the
+	-- message in white. Every | is doubled, so the text shows as typed.
+	local setting = self.data.setting
+	local preview = self.data.preview
 	self.Tooltip:SetTooltipFunc(function()
 		Settings.InitTooltip(initializer:GetName(), initializer:GetTooltip())
+		local example = preview(setting:GetValue())
+		if example then
+			GameTooltip_AddBlankLineToTooltip(SettingsTooltip)
+			GameTooltip_AddNormalLine(SettingsTooltip, L.WHISPER_ADDITION_EXAMPLE_FORMAT:format(
+				HIGHLIGHT_FONT_COLOR:WrapTextInColorCode((example:gsub("|", "||")))))
+		end
 	end)
 
 	-- Follow the checkbox above (:315-321) and the setting itself (:503-506).
 	if parentSetting then
 		self.cbrHandles:SetOnValueChangedCallback(parentSetting:GetVariable(), OnParentSettingChanged, self)
 	end
-	local setting = self.data.setting
 	self.cbrHandles:SetOnValueChangedCallback(setting:GetVariable(), OnSettingChanged, self)
 	self.EditBox:SetText(setting:GetValue() or "")
 
@@ -659,7 +672,7 @@ EventUtil.ContinueOnAddOnLoaded(addonName, function()
 	Settings.CreateCheckbox(category, autoWhisper, AUTO_WHISPER_TOOLTIP)
 
 	-- THIS CHARACTER ALWAYS LEAVES THIS BLOCK WITH A MESSAGE, so
-	-- LFGF.AskToJoinMessage (core/main.lua) reads LFGForeverCharDB and nothing
+	-- LFGF.AskToJoinMessage (core/whispertext.lua) reads LFGForeverCharDB and nothing
 	-- else, with no default of its own. A character with none yet (nil) gets
 	-- the default; a message the character emptied is kept, because it is not
 	-- nil. The only other rewrite is an exact older default
@@ -688,6 +701,7 @@ EventUtil.ContinueOnAddOnLoaded(addonName, function()
 	local message = RegisterSetting(category, "askToJoinMessage", MESSAGE_LABEL)
 	local messageData = Settings.CreateSettingInitializerData(message, nil, MESSAGE_TOOLTIP)  -- :331
 	messageData.placeholders = MESSAGE_PLACEHOLDERS   -- read by MessageRow:Init
+	messageData.preview = LFGF.AskToJoinPreview       -- read by MessageRow:Init
 	messageData.parentSetting = autoWhisper           -- read by MessageRow:Init / EvaluateState
 	layout:AddInitializer(Settings.CreateSettingInitializer(MESSAGE_ROW_TEMPLATE, messageData))  -- :346
 
@@ -712,6 +726,7 @@ EventUtil.ContinueOnAddOnLoaded(addonName, function()
 	local inviteMessageData = Settings.CreateSettingInitializerData(inviteMessage, nil,
 		INVITE_MESSAGE_TOOLTIP)
 	inviteMessageData.placeholders = INVITE_MESSAGE_PLACEHOLDERS
+	inviteMessageData.preview = LFGF.InvitePreview
 	inviteMessageData.parentSetting = inviteAutoWhisper
 	layout:AddInitializer(Settings.CreateSettingInitializer(MESSAGE_ROW_TEMPLATE, inviteMessageData))
 
