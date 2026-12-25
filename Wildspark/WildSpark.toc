@@ -8,7 +8,7 @@
 ## Notes-esES: Hace brillar filones, hierbas, objetos de misión y cofres, muestra hierbas y filones en el minimapa, y añade los tooltips de habilidades de PNJ de WildInfo, WildBuffs, el campamento WildFire, WildGroups, WildLayers, WildRolls y una página de autodiagnóstico (/ws diag).
 ## Notes-esMX: Hace brillar filones, hierbas, objetos de misión y cofres, muestra hierbas y filones en el minimapa, y añade los tooltips de habilidades de PNJ de WildInfo, WildBuffs, el campamento WildFire, WildGroups, WildLayers, WildRolls y una página de autodiagnóstico (/ws diag).
 ## Notes-ruRU: Подсвечивает руду, травы, предметы заданий и сундуки, показывает травы и руду на миникарте и добавляет подсказки WildInfo о способностях NPC, WildBuffs, лагеря WildFire, WildGroups, WildLayers, WildRolls и страницу самопроверки (/ws diag).
-## Version: 2.15.0
+## Version: 2.15.1
 ## X-WildGS-Version: 1.6.3
 ## X-WildInfo-Wcl-Version: 1.0.1
 ## X-WildInfo-Abilities-Version: 1.11.0
@@ -58,15 +58,15 @@ Modules\WildTarget\Core.lua
 Modules\WildTarget\UI.lua
 Modules\WildTarget\TargetTracking.lua
 Modules\WildLayers\Bootstrap.lua
-Modules\WildLayers\Net_LayerSwap.lua
-Modules\WildLayers\Net_AutoLayer.lua
-Modules\WildLayers\Net_VoidNet.lua
-Modules\WildLayers\Net_FLH.lua
+Modules\WildLayers\Core.lua
 Modules\WildLayers\Layers.lua
 Modules\WildLayers\Stats.lua
 Modules\WildLayers\Host.lua
 Modules\WildLayers\Swap.lua
-Modules\WildLayers\Core.lua
+Modules\WildLayers\Net_LayerSwap.lua
+Modules\WildLayers\Net_AutoLayer.lua
+Modules\WildLayers\Net_VoidNet.lua
+Modules\WildLayers\Net_FLH.lua
 Modules\WildLayers\UI.lua
 Modules\WildLayers\Minimap.lua
 Menu.lua

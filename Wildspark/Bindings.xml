@@ -14,7 +14,7 @@
 	<Binding name="CLICK CampingKitSlot_sit:LeftButton" category="ADDONS"/>
 	<Binding name="LFGFOREVER_TOGGLE" category="BINDING_HEADER_LFGFOREVER">LFGForever_ToggleWindow()</Binding>
 	<Binding name="CLICK LFGForeverSearchKeyButton:LeftButton" category="BINDING_HEADER_LFGFOREVER"/>
-	<Binding name="WILDLAYERS_SWAP" header="BINDING_HEADER_WILDLAYERS" category="ADDONS">WildLayers_Swap()</Binding>
-	<Binding name="WILDLAYERS_TOGGLE" header="BINDING_HEADER_WILDLAYERS" category="ADDONS">WildLayers_Toggle()</Binding>
-	<Binding name="WILDLAYERS_FOCUS" header="BINDING_HEADER_WILDLAYERS" category="ADDONS">WildLayers_Focus()</Binding>
+	<Binding name="WILDLAYERS_SWAP" category="BINDING_HEADER_WILDLAYERS">WildLayers_Swap()</Binding>
+	<Binding name="WILDLAYERS_TOGGLE" category="BINDING_HEADER_WILDLAYERS">WildLayers_Toggle()</Binding>
+	<Binding name="WILDLAYERS_FOCUS" category="BINDING_HEADER_WILDLAYERS">WildLayers_Focus()</Binding>
 </Bindings>

@@ -1,3 +1,6 @@
+WildSpark 2.15.1
+2.15.1: Fixes WildLayers login errors by loading the WildLayers network and stats files after its core file, and fixes the duplicate WildLayers keybinding header warning. Bundles Warcraft Logs US PvE snapshot 2026-12-25T17:43:45Z (8,706 players, 36,962 boss rows).
+
 WildSpark 2.15.0
 2.15.0: Adds the WildLayers module (Layer Anarchy v0.2.7 by srhinos, with permission), with its own tab, settings, minimap button and /wl commands; saved data is in WildLayersDB. Replaces the module tab icons and minimap button with the new WildSpark artwork. Adds a Reset button to the WildTarget panel to clear all boss marks of the current dungeon or raid, and Shift-click on a boss tile to clear its death mark. Updates WildGroups to LFG Forever 4.2.0 with client-language placeholders and message preview tooltips. Bundles Warcraft Logs US PvE snapshot 2026-12-25T17:43:45Z (8,706 players, 36,962 boss rows).
 
