@@ -1,3 +1,6 @@
+WildSpark 2.15.4
+2.15.4: Fixes WildLayers loading twice when the standalone Layer Anarchy addon is also installed. WildLayers now detects a loaded LayerAnarchy addon, turns itself off at login with a notice, and offers to disable LayerAnarchy. Remove the Layer Anarchy addon folder or turn it off in the addon list to run WildLayers inside WildSpark. Bundles Warcraft Logs US PvE snapshot 2026-12-25T17:43:45Z (8,706 players, 36,962 boss rows).
+
 WildSpark 2.15.3
 2.15.3: Adds optional Naowh Forever and EllesmereUI compatibility for WildSpark and all modules: LibDataBroker launchers for the Naowh Forever Top Bar, the Naowh minimap button flyout and EllesmereUI DataBars broker blocks, plus a WildSpark section with module switches and page buttons in the EllesmereUI options panel. WildSpark keeps its own window look and saved settings. Bundles Warcraft Logs US PvE snapshot 2026-12-25T17:43:45Z (8,706 players, 36,962 boss rows).
 

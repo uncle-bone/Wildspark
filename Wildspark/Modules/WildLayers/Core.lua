@@ -9,7 +9,7 @@ local DEFAULTS = {
 }
 local UNDEFAULTED = { point = true }
 local OTHERS = {
-  "LayerSwap", "BuloLayerForever", "ForeverLayers", "AutoLayer", "LayerHopForAutoLayer",
+  "LayerAnarchy", "LayerSwap", "BuloLayerForever", "ForeverLayers", "AutoLayer", "LayerHopForAutoLayer",
   "ForeverLayerHop", "VoidLayer", "VoidSweep", "VoidQuest", "VoidGather", "VoidBounty", "VoidDungeon", "VoidMap", "VoidHonor",
   "ChangeLayer", "LayerHop", "MerrinxUI_LayerHop", "Meshly", "MyLayerTracker",
 }
