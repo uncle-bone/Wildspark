@@ -1,3 +1,9 @@
+WildSpark 2.15.6
+- Fix the duplicate WildLayers command list printed at login: the embedded /ws layers wrapper had replaced the function that registers extra /wl commands, so the diag layers and diag pad registrations printed the command list at startup. /ws layers <command>, /wl diag layers and /wl diag pad now work.
+- Strengthen the standalone layer-addon check: WildLayers now matches loaded Layer Anarchy folders and titles, including folders with a version suffix or another name, so a separate Layer Anarchy install cannot run beside it and double swap actions.
+- No saved settings change.
+- Bundled Warcraft Logs US PvE rankings: snapshot 2026-12-27T15:44:41Z (11,579 US PvE players, 55,954 boss rows). aotc.gg ranking tooltips are not bundled; only the WildGS GearScore lookup table uses the aotc.gg snapshot.
+- Package checks passed; live in-game behavior was not tested.
 WildSpark 2.15.5
 - Update WildGroups to upstream LFG Forever 4.3.0: the 1-star warning popup has labelled Player, Rating and Note rows, the player's class icon and class-colored name, and clickable rating stars that save a new rating immediately. Empty popup text lines no longer take space.
 - Update WildLayers to Layer Anarchy 0.2.8: channel joins wait during combat or chat lockdown and retry when the game allows them; VoidNet runs as two name-based halves, adds hourly player-picked channels from December 31, and retries a soft-refused channel at 20, 40 and 80 seconds, then every 5 minutes, instead of moving to backup channels; the conflict list adds the new layer addons and /la diag logs guest visibility and combat flags.

@@ -1181,9 +1181,30 @@ local function onTransfer()
 end
 
 local function otherLoaded()
-  local found = {}
+  local found, seen = {}, {}
+  local function add(name)
+    if not name or name == ADDON or seen[name:lower()] then return end
+    seen[name:lower()] = true
+    found[#found + 1] = name
+  end
   for _, name in ipairs(OTHERS) do
-    if C_AddOns.IsAddOnLoaded(name) then found[#found + 1] = name end
+    if C_AddOns.IsAddOnLoaded(name) then add(name) end
+  end
+  -- A standalone Layer Anarchy folder can keep a version suffix or a slightly
+  -- different name; match its folder and title too so it cannot run beside us.
+  if C_AddOns.GetNumAddOns and C_AddOns.GetAddOnInfo then
+    local count = LA.Safe(C_AddOns.GetNumAddOns()) or 0
+    for i = 1, count do
+      local name, title = C_AddOns.GetAddOnInfo(i)
+      name, title = LA.Safe(name), LA.Safe(title)
+      if type(name) == "string" and name ~= ADDON and C_AddOns.IsAddOnLoaded(name) then
+        local low = name:lower()
+        if low:match("^layeranarchy") or low:match("^layer%-anarchy")
+          or title == "Layer Anarchy" or title == "LayerAnarchy" then
+          add(name)
+        end
+      end
+    end
   end
   if #found == 0 then return nil end
   return table.concat(found, ", "), #found == 1 and found[1] or (#found .. " layer addons"), found
@@ -1487,8 +1508,6 @@ local COMMANDS = {
   diag = LA.ShowDiag, ["diag perf"] = printPerf,
 }
 
-function LA.Command(text, fn) COMMANDS[text] = fn end
-
 local function printCommands()
   local names = {}
   for name in pairs(COMMANDS) do names[#names + 1] = name end
@@ -1496,18 +1515,25 @@ local function printCommands()
   LA.Print("/wl, /wl " .. table.concat(names, ", /wl "))
 end
 
-SLASH_WILDLAYERS1 = "/wl"
-SLASH_WILDLAYERS2 = "/wildlayers"
-SLASH_WILDLAYERS3 = "/la"
-SLASH_WILDLAYERS4 = "/layeranarchy"
-SlashCmdList.WILDLAYERS = function(msg)
-  local text = msg:lower():match("^%s*(.-)%s*$")
+function LA.RunCommand(msg)
+  local text = (msg or ""):lower():match("^%s*(.-)%s*$")
   if text ~= "" then return (COMMANDS[text] or printCommands)() end
   WildLayers_Toggle()
   if LA.Setting("hidden") then LA.Print("hidden – /wl to show") end
 end
 
--- Entry for WildSpark's own /ws command: /ws layers ...
-function LA.Command(msg)
-  if SlashCmdList.WILDLAYERS then SlashCmdList.WILDLAYERS(msg or "") end
+SLASH_WILDLAYERS1 = "/wl"
+SLASH_WILDLAYERS2 = "/wildlayers"
+SLASH_WILDLAYERS3 = "/la"
+SLASH_WILDLAYERS4 = "/layeranarchy"
+SlashCmdList.WILDLAYERS = LA.RunCommand
+
+-- WildSpark's own /ws layers command passes a subcommand, while the module files
+-- register extra /wl commands with a handler; keep both uses on one function.
+function LA.Command(text, fn)
+  if fn then
+    COMMANDS[text] = fn
+    return
+  end
+  LA.RunCommand(text)
 end

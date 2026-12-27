@@ -1,3 +1,6 @@
+WildSpark 2.15.6
+2.15.6: Fixes duplicate WildLayers command help lines at login caused by the /ws layers wrapper replacing extra /wl command registration, and makes the standalone Layer Anarchy check match loaded folders and titles so another layer addon cannot run beside WildLayers and double swap actions. Bundles Warcraft Logs US PvE snapshot 2026-12-27T15:44:41Z (11,579 players, 55,954 boss rows).
+
 WildSpark 2.15.5
 2.15.5: Updates WildGroups to LFG Forever 4.3.0 (redesigned 1-star warning with class icon, class-colored name, labelled rows and clickable rating stars), WildLayers to Layer Anarchy 0.2.8 (lockdown-safe channel joins, split VoidNet channels with hourly picks and same-channel retries, new layer conflict entries), WildInfo caster details to NewBuffWhoDis 1.0.38 logic, and the Lueur-based glow code with Lueur 2.3.0 fixes (GUID parsing, profession detection, silhouette FOV and zoom smoothing); WildSpark keeps its own effect set and does not add the standalone Pond effect. Bundles Warcraft Logs US PvE snapshot 2026-12-27T14:33:39Z (11,415 players, 53,836 boss rows).
 
