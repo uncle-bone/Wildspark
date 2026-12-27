@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.3.0
+
+- Changed: the popup about a 1-star player in your group has a cleaner look. The player, your rating and your note are now in rows that line up, with the player's class icon beside the name and the name in the class's color.
+- New: you can click the stars in that popup to change your rating right away.
+
 ## 4.2.0
 
 - New: %class_client%, %talents_client% and %role_client% for your Ask to Join message. They are your class, your main talent tree and your roles in your game's client language, for example "Warrior", "Arms" and "Tank/Damage" on an English client. %class%, %talents% and %role% still send English.

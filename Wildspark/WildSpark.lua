@@ -742,8 +742,10 @@ end
 
 -- Numéro de l'objet dans les données du jeu, le même pour tous les objets d'une sorte. Il se lit
 -- dans son GUID (GameObject-0-serveur-instance-zone-numéro-exemplaire) ; nil si le jeu ne le donne pas.
+-- (Le retail 12.1.7 brouille le serveur et l'exemplaire, d'après le portage de lurx : seul le numéro
+-- doit être un nombre.)
 local function GUIDObject(guid)
-	return type(guid) == "string" and tonumber(guid:match("^GameObject%-%d+%-%d+%-%d+%-%d+%-(%d+)")) or nil
+	return type(guid) == "string" and tonumber(guid:match("^GameObject%-[^%-]*%-[^%-]*%-[^%-]*%-[^%-]*%-(%d+)")) or nil
 end
 
 local function ObjectID(unit)
@@ -826,6 +828,13 @@ do
 	-- pistage qu'il apprend (Découverte d'herbes, Découverte de gisements), ceux que NodeScan.lua reconnaît
 	local PROFESSIONS = { herb = { line = 182, finders = { 2383, 8387 } }, ore = { line = 186, finders = { 2580, 8388 } } }
 
+	-- La ligne de compétence d'un métier que donne GetProfessions (septième retour de GetProfessionInfo)
+	local function LineOf(index)
+		if type(index) ~= "number" then return nil end
+		local ok, _, _, _, _, _, _, line = pcall(GetProfessionInfo, index)
+		return ok and not IsSecret(line) and line or nil
+	end
+
 	function Trained(category)
 		local profession = PROFESSIONS[category]
 		if not profession then return nil end
@@ -837,6 +846,12 @@ do
 				if known == true then return true end
 				answered = answered or known == false
 			end
+		end
+		-- les deux métiers du personnage, tels que le retail les donne. Ils ne savent que dire oui : juste
+		-- après la connexion, la liste est vide.
+		if GetProfessions and GetProfessionInfo then
+			local ok, first, second = pcall(GetProfessions)
+			if ok and (LineOf(first) == profession.line or LineOf(second) == profession.line) then return true end
 		end
 		if C_SkillInfo and C_SkillInfo.GetSkillLineInfoByID then
 			-- aucune ligne : le jeu ne les a pas encore données (juste après la connexion)
@@ -1299,10 +1314,25 @@ end
 -- Renvoie la largeur et la hauteur du personnage à l'écran, et la position de ses pieds par
 -- rapport au centre de l'écran (unités de l'interface) ; nil en vue subjective
 local function MeasureBody()
+	-- Le réglage cameraFov n'est pas l'angle vertical de la vue, qui en vaut les six dixièmes (54° pour 90) : mesuré
+	-- sur Forever 1.60.1, par les relevés de Lueur Paladin (2026-11-13) et par l'ajustement de Drawcraft 1.0.0
+	local FOV_DEFAULT, FOV_HALF = 90, 0.3
+	-- La caméra ne saute pas au zoom demandé, celui que donne GetCameraZoom : elle le rejoint en un dixième de
+	-- seconde environ (mêmes sources)
+	local ZOOM_EASE = 0.12
 	local zoom = GetCameraZoom and SafeCall(GetCameraZoom)
-	if not zoom or zoom < 2 then return nil end
-	local fov = tonumber(GetCVarValue("cameraFov")) or 90
-	local height = BODY_HEIGHT * UIParent:GetHeight() / zoom / math.tan(math.rad(fov / 2)) * cdb.bodyScale / 100
+	if not zoom then return nil end
+	-- (le recul rendu : il suit le zoom demandé, sauf après une pause de la découpe, où il le prend tel quel)
+	local now, seen = GetTime(), silhouette.zoom
+	if seen and now - silhouette.zoomAt < 0.5 then
+		zoom = seen + (zoom - seen) * (1 - math.exp(-(now - silhouette.zoomAt) / ZOOM_EASE))
+	end
+	silhouette.zoom, silhouette.zoomAt = zoom, now
+	if zoom < 2 then return nil end
+	local fov = tonumber(GetCVarValue("cameraFov")) or FOV_DEFAULT
+	if not (fov >= 1 and fov <= 179) then fov = FOV_DEFAULT end
+	local lens = math.tan(math.rad(FOV_HALF * FOV_DEFAULT)) / math.tan(math.rad(FOV_HALF * fov))
+	local height = BODY_HEIGHT * UIParent:GetHeight() / zoom * lens * cdb.bodyScale / 100
 	local width = height * 0.45
 	if IsMounted and SafeCall(IsMounted) == true then
 		height = height * 1.3

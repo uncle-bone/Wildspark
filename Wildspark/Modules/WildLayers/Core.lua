@@ -1,6 +1,6 @@
 local ADDON = select(1, ...)
 local LA = select(2, ...).WildLayers
-LA.VERSION = C_AddOns.GetAddOnMetadata(ADDON, "X-WildLayers-Version") or "0.2.7"
+LA.VERSION = C_AddOns.GetAddOnMetadata(ADDON, "X-WildLayers-Version") or "0.2.8"
 
 local TITLE = "|cffe8cc6aWildLayers|r"
 local DEFAULTS = {
@@ -12,6 +12,8 @@ local OTHERS = {
   "LayerAnarchy", "LayerSwap", "BuloLayerForever", "ForeverLayers", "AutoLayer", "LayerHopForAutoLayer",
   "ForeverLayerHop", "VoidLayer", "VoidSweep", "VoidQuest", "VoidGather", "VoidBounty", "VoidDungeon", "VoidMap", "VoidHonor",
   "ChangeLayer", "LayerHop", "MerrinxUI_LayerHop", "Meshly", "MyLayerTracker",
+  "ForeverLayerSwapCombined", "!LayerSwapperNoRestrictions", "LayerAnarchyGroups", "SwapForever", "UnlimitedLayerHop",
+  "LayerPanic", "WaymakerLayers", "ReLayerRelayer_Layers", "Beckon",
 }
 local API_CHECKS = {
   "JoinTemporaryChannel", "JoinChannelByName", "JoinPermanentChannel", "GetSelectedDisplayChannel",
@@ -521,14 +523,38 @@ end
 
 local finishJoin
 
+function LA.ChatLocked() return InCombatLockdown() or C_ChatInfo.InChatMessagingLockdown() end
+
 local function sendJoin(job)
   local name = job.name
   if joins[name] ~= job then return end
   if stillLeaving() then return LA.After(LEAVE_POLL, sendJoin, job) end
+  -- the game blocks an addon's channel join in combat and in chat lockdown
+  if LA.ChatLocked() then
+    if not job.lockedOut then LA.Log("channel-wait", name, InCombatLockdown() and "combat" or "chat lockdown") end
+    job.lockedOut = true
+    return
+  end
+  job.lockedOut = nil
+  if job.leaveFirst then
+    job.leaveFirst = nil
+    quiet[name:lower()] = GetTime() + QUIET_FOR
+    leave(name)
+    return sendJoin(job)
+  end
   if job.retried then LA.Log("channel-retry", name, listed(name) and "refused entry still listed" or "refused entry left") end
   job.timer = LA.After(JOIN_TIMEOUT, finishJoin, name)
   local ok, err = pcall(JoinTemporaryChannel or JoinChannelByName or JoinPermanentChannel, name, job.pw)
   if not ok then finishJoin(name, err) end
+end
+
+for _, event in ipairs({ "PLAYER_REGEN_ENABLED", "ZONE_CHANGED_NEW_AREA", "ENCOUNTER_END", "ADDON_RESTRICTION_STATE_CHANGED" }) do
+  LA.On(event, function()
+    if LA.ChatLocked() then return end
+    for _, job in pairs(joins) do
+      if job.lockedOut then sendJoin(job) end
+    end
+  end)
 end
 
 finishJoin = function(name, why)
@@ -559,6 +585,7 @@ end
 
 local function startJoin(job)
   local name = job.name
+  if joins[name] then return end
   if LA.ChannelRefused(name) then return job.onDone(name, nil, refused[name:lower()]) end
   local id = LA.ChannelId(name)
   if id then
@@ -567,7 +594,6 @@ local function startJoin(job)
     if reloaded and LA.db.channels[name] then claim(name) else LA.db.channels[name] = nil end
     return job.onDone(name, id)
   end
-  if joins[name] then return end
   local used, cap = C_ChatInfo.GetNumActiveChannels(), Constants.ChatFrameConstants.MaxChatChannels
   if used >= cap - FREE_KEPT then
     LA.Log("channel-skipped", name, ("%d of %d channels"):format(used, cap))
@@ -581,6 +607,15 @@ end
 function LA.JoinChannel(owner, name, pw, onDone)
   wanted[name] = owner
   startJoin({ owner = owner, name = name, pw = pw, onDone = onDone })
+end
+
+-- a channel that refused us can let us in later (a full one once someone leaves): its entry is left and the join sent again
+function LA.RetryChannel(owner, name, pw, onDone)
+  if joins[name] then return end
+  refused[name:lower()] = nil
+  wanted[name], LA.db.channels[name] = owner, owner
+  joins[name] = { owner = owner, name = name, pw = pw, onDone = onDone, retried = true, leaveFirst = true }
+  sendJoin(joins[name])
 end
 
 function LA.LeaveChannels(owner, keep)

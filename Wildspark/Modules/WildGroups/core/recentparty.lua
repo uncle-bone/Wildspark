@@ -280,7 +280,7 @@ local function WarnIfOneStar(member)
 		CreateAtlasMarkup(STAR_ATLAS, STAR_MARKUP_WIDTH, STAR_MARKUP_HEIGHT)))
 	-- And the popup, beside the line (core/onestarwarning.lua), which keeps
 	-- its own rules: its setting, combat, one page per player.
-	LFGF.ShowOneStarWarning(member.name)
+	LFGF.ShowOneStarWarning(member.name, member.class, member.guid)
 end
 
 --- Look at the group, add whoever is new, and warn about each of them you

@@ -1,3 +1,6 @@
+WildSpark 2.15.5
+2.15.5: Updates WildGroups to LFG Forever 4.3.0 (redesigned 1-star warning with class icon, class-colored name, labelled rows and clickable rating stars), WildLayers to Layer Anarchy 0.2.8 (lockdown-safe channel joins, split VoidNet channels with hourly picks and same-channel retries, new layer conflict entries), WildInfo caster details to NewBuffWhoDis 1.0.38 logic, and the Lueur-based glow code with Lueur 2.3.0 fixes (GUID parsing, profession detection, silhouette FOV and zoom smoothing); WildSpark keeps its own effect set and does not add the standalone Pond effect. Bundles Warcraft Logs US PvE snapshot 2026-12-27T14:33:39Z (11,415 players, 53,836 boss rows).
+
 WildSpark 2.15.4
 2.15.4: Fixes WildLayers loading twice when the standalone Layer Anarchy addon is also installed. WildLayers now detects a loaded LayerAnarchy addon, turns itself off at login with a notice, and offers to disable LayerAnarchy. Remove the Layer Anarchy addon folder or turn it off in the addon list to run WildLayers inside WildSpark. Bundles Warcraft Logs US PvE snapshot 2026-12-25T17:43:45Z (8,706 players, 36,962 boss rows).
 
@@ -103,7 +106,7 @@ combat ends while the World Map is open.
 WoW Forever 1.60.1
 
 WildSpark highlights nearby gathering and useful world objects. It is based on
-Lueur 1.4.0 by Armytille, with upstream source changes credited in LICENSE.txt.
+Lueur 1.4.0 by Armytille, with later fixes from Lueur 2.3.0 and upstream source changes credited in LICENSE.txt.
 WildSpark has its own addon name and keeps its established SavedVariables.
 
 Included features

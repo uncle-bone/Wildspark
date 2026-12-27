@@ -1,7 +1,8 @@
 -- LFGForever -- core/ratingstars.lua
 -- The three rating stars, shared by the Player ratings tab's rows
--- (core/playerratings.lua) and the Rate a player popup (core/playernotes.lua):
--- their art, layout, hover and tooltip. What a click does is the caller's.
+-- (core/playerratings.lua), the Rate a player popup (core/playernotes.lua) and
+-- the 1-star warning popup (core/onestarwarning.lua): their art, layout, hover
+-- and tooltip. What a click does is the caller's.
 -- .claude/rules/rate-a-player.md
 
 local _, root = ...
@@ -24,7 +25,10 @@ local L = LFGF.L
 local STAR_WIDTH, STAR_HEIGHT = 20, 18
 local STAR_GAP = 4
 local STAR_COUNT = 3
-LFGF.RATING_STARS_WIDTH = STAR_COUNT * STAR_WIDTH + (STAR_COUNT - 1) * STAR_GAP
+local function RowWidth(starWidth)
+	return STAR_COUNT * starWidth + (STAR_COUNT - 1) * STAR_GAP
+end
+LFGF.RATING_STARS_WIDTH = RowWidth(STAR_WIDTH)
 local STAR_ATLAS, EMPTY_STAR_ATLAS = "auctionhouse-icon-favorite", "auctionhouse-icon-favorite-off"
 
 --- Light the first `count` stars in gold, the rest empty; none for nil.
@@ -63,21 +67,23 @@ local function StarOnLeave(star)
 	GameTooltip_Hide()
 end
 
---- Three rating stars on `parent`: a frame RATING_STARS_WIDTH x 18, sized but
---- not anchored, its stars in `.Buttons`, each with its `.index`, `.Unearned`
+--- Three rating stars on `parent`, each `starWidth` x `starHeight`, 20 x 18
+--- (a frame RATING_STARS_WIDTH wide) when not given: a frame sized but not
+--- anchored, its stars in `.Buttons`, each with its `.index`, `.Unearned`
 --- and `.Earned` art. `onClick(star, button)` is each star's OnClick; a star
 --- takes the left button only (a Button's default) until the caller registers
 --- more. Each star's hit rect reaches half the gap to its neighbour, so a
 --- hover never drops between two.
-function LFGF.CreateRatingStars(parent, onClick)
+function LFGF.CreateRatingStars(parent, onClick, starWidth, starHeight)
+	starWidth, starHeight = starWidth or STAR_WIDTH, starHeight or STAR_HEIGHT
 	local stars = CreateFrame("Frame", nil, parent)
-	stars:SetSize(LFGF.RATING_STARS_WIDTH, STAR_HEIGHT)
+	stars:SetSize(RowWidth(starWidth), starHeight)
 	stars.Buttons = {}
 
 	local previous
 	for index = 1, STAR_COUNT do
 		local star = CreateFrame("Button", nil, stars)
-		star:SetSize(STAR_WIDTH, STAR_HEIGHT)
+		star:SetSize(starWidth, starHeight)
 		if previous then
 			star:SetPoint("LEFT", previous, "RIGHT", STAR_GAP, 0)
 		else

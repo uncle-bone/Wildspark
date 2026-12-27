@@ -609,12 +609,17 @@ local L = {
 	SETTINGS_ASK_FOR_PLAYER_NOTE_TOOLTIP = "After you rate a player with the stars, open a box "
 		.. "to write a note about them.",
 	-- The 1-star warning popup (.claude/rules/one-star-warning-popup.md): its
-	-- sentence, %s the player's name (in red) as the rating is saved under it;
+	-- title; the labels of its three rows, each beside its value; the grey words
+	-- in the note's place for a player with none;
 	-- its checkbox, Blizzard's own words; its Send to chat button; the three
 	-- chat lines printed after "WildGroups: " when Send to chat sends nothing
 	-- (%s the player's name); and the settings row that turns it off. The
 	-- message Send to chat writes stays English (core/onestarwarning.lua).
-	ONE_STAR_WARNING_TEXT_FORMAT = "%s has a 1-star rating and is in your group.",
+	ONE_STAR_WARNING_TITLE = "A 1-star player is in your group",
+	ONE_STAR_WARNING_PLAYER = "Player",
+	ONE_STAR_WARNING_RATING = "Rating",
+	ONE_STAR_WARNING_NOTE = "Note",
+	ONE_STAR_WARNING_NO_NOTE = "No note",
 	ONE_STAR_WARNING_DONT_SHOW = Blizzard("CONFIRM_POPUP_DONT_SHOW_AGAIN", "Don't show this again"),
 	ONE_STAR_WARNING_SEND = "Send to chat",
 	ONE_STAR_WARNING_NOT_ONE_STAR_FORMAT = "%s is no longer rated 1 star, so nothing was sent.",

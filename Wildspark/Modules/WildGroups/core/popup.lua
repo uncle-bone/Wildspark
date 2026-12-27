@@ -70,7 +70,9 @@ local function Resize(self)
 		region:SetPoint("TOP", self, "TOP", 0, -y)
 		y = y + height + GAP
 	end
-	Place(self.Text, LineHeight(self.Text))
+	if self.Text:IsShown() then
+		Place(self.Text, LineHeight(self.Text))
+	end
 	if self.SubText:IsShown() then
 		Place(self.SubText, LineHeight(self.SubText))
 	end
@@ -232,6 +234,8 @@ function LFGF.ShowPopup(which, text1, text2, data, insertedFrame)
 	local info = StaticPopupDialogs[which]
 	popup.which, popup.dialogInfo, popup.data, popup.insertedFrame = which, info, data, insertedFrame
 
+	-- An empty line of text takes no room: the frame handed in has its own.
+	popup.Text:SetShown(info.text ~= "" or LFGF.Readable(text1, nil) ~= "")
 	if info.text == "" then
 		popup.Text:SetText(text1)
 	else

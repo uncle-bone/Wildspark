@@ -1,5 +1,5 @@
 -- WildInfo buff and debuff casters.
--- Adapted from NewBuffWhoDis v1.0.0 by DairyManilow, with permission.
+-- Adapted from NewBuffWhoDis v1.0.38 by DairyManilow, with permission.
 -- Original MIT license and copyright notice: CasterInfo-LICENSE.txt.
 --
 -- WoW Forever 1.60.1 can draw the caster line itself for every unit aura
@@ -18,13 +18,16 @@ local NATIVE_CVAR = "tooltipShowAuraCasterNames"
 local NATIVE_LINE_TYPE = 51 -- Enum.TooltipDataLineType.AuraCaster (12.1.5+)
 
 local debugMode = false
-local stats = { callbacks = 0, methods = 0, tooltip = 0, matched = 0, shown = 0, captured = 0, missing = 0, ambiguous = 0, getter = 0, native = 0, nonGame = 0, addFailed = 0, unresolved = 0 }
+local stats = { callbacks = 0, methods = 0, tooltip = 0, matched = 0, shown = 0, captured = 0, missing = 0, ambiguous = 0, getter = 0, native = 0, nonGame = 0, addFailed = 0, unresolved = 0, deltas = 0 }
 local cache = {} -- auraInstanceID -> { spellID, name, class, guid, unit }
 local guidNames = {} -- guid -> { name, class }
-local retrying = {}
+local waiting, retryScheduled = {}, false
+local displayed = setmetatable({}, { __mode = "k" }) -- tooltip -> caster key shown on it
+local hookedTooltips = setmetatable({}, { __mode = "k" })
 local lastSpell, lastTooltip
 local hookInstalled = false
 local hookedMethods = {}
+local elvHooksInstalled = setmetatable({}, { __mode = "k" })
 local nativeSaved -- CVar value before this module set it in this session
 
 local function Prefix()
@@ -40,11 +43,15 @@ local function Safe(value)
 		local ok, secret = pcall(issecretvalue, value)
 		if not ok or secret then return false end
 	end
+	if type(value) == "table" and type(issecrettable) == "function" then
+		local ok, secret = pcall(issecrettable, value)
+		if not ok or secret then return false end
+	end
 	return true
 end
 
 local function Field(data, key)
-	if not Safe(data) then return nil end
+	if data == nil or not Safe(data) then return nil end
 	local ok, value = pcall(function() return data[key] end)
 	if ok and Safe(value) then return value end
 end
@@ -79,6 +86,19 @@ end
 local function NativeWanted()
 	local db = DB()
 	return db == nil or db.buffCastersNative ~= false
+end
+
+-- Aura reads are restricted in combat and while the game keeps aura data
+-- secret. Do not clear the cache from a scan or retry that cannot read it.
+local function Restricted()
+	if type(InCombatLockdown) == "function" and InCombatLockdown() then return true end
+	local secrets = rawget(_G, "C_Secrets")
+	local fn = secrets and secrets.ShouldAurasBeSecret
+	if type(fn) == "function" then
+		local ok, value = pcall(fn)
+		if not ok or not Safe(value) or value == true then return true end
+	end
+	return false
 end
 
 -------------------------------------------------------------------------------
@@ -281,10 +301,13 @@ end
 -------------------------------------------------------------------------------
 
 local function AuraByIndex(unit, index, filter)
-	if not C_UnitAuras or type(C_UnitAuras.GetAuraDataByIndex) ~= "function" then return nil end
-	if not Safe(unit) or type(unit) ~= "string" or unit == "" then return nil end
+	if not C_UnitAuras or type(C_UnitAuras.GetAuraDataByIndex) ~= "function" then return nil, false end
+	if not Safe(unit) or type(unit) ~= "string" or unit == "" then return nil, false end
 	local ok, aura = pcall(C_UnitAuras.GetAuraDataByIndex, unit, index, filter)
-	if ok and Safe(aura) and type(aura) == "table" then return aura end
+	if not ok then return nil, false end
+	if aura == nil then return nil, true end
+	if not Safe(aura) or type(aura) ~= "table" then return nil, false end
+	return aura, true
 end
 
 local function AuraByInstance(unit, instance)
@@ -294,43 +317,40 @@ local function AuraByInstance(unit, instance)
 	if ok and Safe(aura) and type(aura) == "table" then return aura end
 end
 
-local Capture, ScheduleRetry
+local Capture
 
-ScheduleRetry = function(instance, spell, unit)
-	if retrying[instance] then return end
-	if type(C_Timer) ~= "table" or type(C_Timer.After) ~= "function" then return end
-	retrying[instance] = true
-	local tries = 0
-	local function Try()
-		if not Enabled() then
-			retrying[instance] = nil
-			return
-		end
-		local entry = cache[instance]
-		if not entry or entry.spellID ~= spell then
-			retrying[instance] = nil
-			return
-		end
-		if entry.name then
-			retrying[instance] = nil
-			return
-		end
-		local token = UnitExists and pcall(UnitExists, unit) and unit or "player"
-		local aura = AuraByInstance(token, instance) or AuraByInstance("player", instance)
-		if aura then Capture(aura, token, true) end
-		entry = cache[instance]
-		if entry and entry.name then
-			retrying[instance] = nil
-			return
-		end
-		tries = tries + 1
-		if tries < 2 then
-			C_Timer.After(1.0, Try)
-		else
-			retrying[instance] = nil
+-- Share one timer across missing sources. Keep exhausted IDs until removal
+-- so repeated tooltip calls cannot start an endless polling loop.
+local function RetryWaiting()
+	retryScheduled = false
+	if not Enabled() or Restricted() then
+		waiting = {}
+		return
+	end
+	local api = C_UnitAuras
+	if not api or type(api.GetAuraDataByAuraInstanceID) ~= "function" then
+		waiting = {}
+		return
+	end
+	local more = false
+	for instance, item in pairs(waiting) do
+		if item.left > 0 then
+			item.left = item.left - 1
+			local token = type(item.unit) == "string" and item.unit ~= "" and item.unit or "player"
+			local aura = AuraByInstance(token, instance)
+			if not aura and token ~= "player" then aura = AuraByInstance("player", instance) end
+			if aura and Field(aura, "auraInstanceID") == instance and Field(aura, "spellId") == item.spell then
+				Capture(aura, token, true)
+			end
+			if waiting[instance] and item.left > 0 then more = true end
 		end
 	end
-	C_Timer.After(0.5, Try)
+	if more and type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+		retryScheduled = true
+		C_Timer.After(0.75, RetryWaiting)
+	elseif more then
+		waiting = {}
+	end
 end
 
 Capture = function(aura, unit, retry)
@@ -345,6 +365,7 @@ Capture = function(aura, unit, retry)
 	end
 	local person, guid = CasterFromAura(aura, unit)
 	if person then
+		waiting[instance] = nil
 		local fresh = not entry or entry.name ~= person.name or entry.class ~= person.class
 		entry = entry or { spellID = spell }
 		entry.name, entry.class, entry.unit = person.name, person.class, unit
@@ -367,32 +388,56 @@ Capture = function(aura, unit, retry)
 			Debug("Captured " .. found.name .. " for spell " .. spell)
 		end
 	end
-	if not entry.name and not retry then ScheduleRetry(instance, spell, unit) end
+	if entry.name then waiting[instance] = nil end
+	if not entry.name and not retry and not Restricted()
+		and C_UnitAuras and type(C_UnitAuras.GetAuraDataByAuraInstanceID) == "function"
+		and type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+		local item = waiting[instance]
+		if not item or item.spell ~= spell then
+			waiting[instance] = { spell = spell, left = 3, unit = unit }
+			if not retryScheduled then
+				retryScheduled = true
+				C_Timer.After(0.25, RetryWaiting)
+			end
+		end
+	end
 	if entry.name then return entry end
 end
 
 local function ScanUnit(unit)
+	if Restricted() then return end
 	if not C_UnitAuras or type(C_UnitAuras.GetAuraDataByIndex) ~= "function" then return end
 	if not Safe(unit) or type(unit) ~= "string" or unit == "" then return end
 	local active = {}
+	local complete = true
 	for _, filter in ipairs({ "HELPFUL", "HARMFUL" }) do
 		for index = 1, 255 do
-			local aura = AuraByIndex(unit, index, filter)
+			local aura, readable = AuraByIndex(unit, index, filter)
+			if not readable then complete = false break end
 			if not aura then break end
+			if index == 255 then complete = false end
 			local instance = Field(aura, "auraInstanceID")
 			local spell = Field(aura, "spellId")
 			if type(instance) == "number" and type(spell) == "number" then
 				active[instance] = spell
 				Capture(aura, unit)
+			else
+				complete = false
 			end
 		end
+		if not complete then break end
 	end
+	if not complete then return end
 	if unit == "player" then
 		for instance, entry in pairs(cache) do
 			if (not entry.unit or entry.unit == "player") and active[instance] ~= entry.spellID then
 				cache[instance] = nil
-				retrying[instance] = nil
 			end
+		end
+	end
+	for instance, item in pairs(waiting) do
+		if (item.unit or "player") == unit and active[instance] ~= item.spell then
+			waiting[instance] = nil
 		end
 	end
 end
@@ -405,6 +450,46 @@ local function CaptureList(unit, updateInfo)
 		if not ok or aura == nil then break end
 		if Safe(aura) and type(aura) == "table" then Capture(aura, unit) end
 	end
+end
+
+-- Secret or incomplete aura updates must fall back to a full scan. Only apply
+-- plain delta data that carries at least one of the delta lists.
+local function ReadAuraList(info, key)
+	local value = Field(info, key)
+	if value ~= nil and type(value) ~= "table" then error("unreadable aura delta") end
+	return value
+end
+
+local function ProcessDelta(unit, info)
+	local removed = ReadAuraList(info, "removedAuraInstanceIDs")
+	local added = ReadAuraList(info, "addedAuras")
+	local updated = ReadAuraList(info, "updatedAuraInstanceIDs")
+	if not removed and not added and not updated then error("missing aura delta") end
+	for _, id in ipairs(removed or {}) do
+		if not Safe(id) or type(id) ~= "number" then error("unreadable aura ID") end
+		cache[id], waiting[id] = nil, nil
+	end
+	for _, aura in ipairs(added or {}) do
+		local id, spell = Field(aura, "auraInstanceID"), Field(aura, "spellId")
+		if type(id) ~= "number" or type(spell) ~= "number" then error("unreadable aura") end
+		cache[id], waiting[id] = nil, nil
+		Capture(aura, unit)
+	end
+	for _, id in ipairs(updated or {}) do
+		if not Safe(id) or type(id) ~= "number" then error("unreadable aura ID") end
+		if not C_UnitAuras or type(C_UnitAuras.GetAuraDataByAuraInstanceID) ~= "function" then error("missing aura API") end
+		local aura = C_UnitAuras.GetAuraDataByAuraInstanceID(unit, id)
+		local spell = Field(aura, "spellId")
+		if Field(aura, "auraInstanceID") ~= id or type(spell) ~= "number" then error("unreadable updated aura") end
+		Capture(aura, unit)
+	end
+end
+
+local function ApplyDelta(unit, info)
+	if not Safe(info) or type(info) ~= "table" or Field(info, "isFullUpdate") ~= false then return false end
+	local ok = pcall(ProcessDelta, unit, info)
+	if ok then stats.deltas = stats.deltas + 1 end
+	return ok
 end
 
 local function MatchingSpell(spell)
@@ -489,7 +574,9 @@ local function HasTooltipLine(tooltip, wanted)
 			local line = rawget(_G, name .. side .. i)
 			if line and type(line.GetText) == "function" then
 				local textOK, text = pcall(line.GetText, line)
-				if textOK and Safe(text) and text == wanted then return true end
+				if textOK and Safe(text) and type(text) == "string" then
+					if text == wanted or (text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) == wanted then return true end
+				end
 			end
 		end
 	end
@@ -498,16 +585,36 @@ end
 
 local function ShowCaster(tooltip, person)
 	if not tooltip or not person or type(person.name) ~= "string" or person.name == "" then return end
-	local line = "Cast by: " .. person.name
+	local forbidden = TooltipMethod(tooltip, "IsForbidden")
+	if forbidden then
+		local ok, value = pcall(forbidden, tooltip)
+		if not ok or not Safe(value) or value then return end
+	end
+	local plain = "Cast by: " .. person.name
+	local key = person.name .. "|" .. tostring(person.class or "")
+	if not hookedTooltips[tooltip] then
+		local hookScript = TooltipMethod(tooltip, "HookScript")
+		if hookScript then
+			local ok = pcall(hookScript, tooltip, "OnTooltipCleared", function() displayed[tooltip] = nil end)
+			if ok then hookedTooltips[tooltip] = true end
+		end
+	end
+	if hookedTooltips[tooltip] and displayed[tooltip] == key then return true end
 	local buffFrame = rawget(_G, "BuffFrameTooltip")
 	if tooltip == GameTooltip or (buffFrame and tooltip == buffFrame) then
-		if HasTooltipLine(tooltip, line) then return end
+		if HasTooltipLine(tooltip, plain) then
+			displayed[tooltip] = key
+			return true
+		end
 	end
 	local color = RAID_CLASS_COLORS and person.class and RAID_CLASS_COLORS[person.class]
+	local shown = "|cffffd169Cast by:|r " .. (color
+		and ("|cff%02x%02x%02x%s|r"):format(math.floor(color.r * 255 + 0.5), math.floor(color.g * 255 + 0.5), math.floor(color.b * 255 + 0.5), person.name)
+		or person.name)
 	local ok, added = pcall(function()
 		local addLine = tooltip.AddLine
 		if type(addLine) ~= "function" then return false end
-		addLine(tooltip, line,
+		addLine(tooltip, shown,
 			color and color.r or 0.35, color and color.g or 0.95, color and color.b or 0.45)
 		return true
 	end)
@@ -517,10 +624,12 @@ local function ShowCaster(tooltip, person)
 			.. " (engine caster line " .. (NativeActive() and "on" or "off") .. ")")
 		return
 	end
+	displayed[tooltip] = key
 	stats.shown = stats.shown + 1
 	pcall(function()
 		if tooltip.Show then tooltip:Show() end
 	end)
+	return true
 end
 
 local function CallAuraGetter(api, getterName, unit, second, third)
@@ -556,21 +665,25 @@ local function CallAuraGetter(api, getterName, unit, second, third)
 end
 
 local function AuraFromTooltipInfo(tooltip)
-	local getInfo = TooltipMethod(tooltip, "GetPrimaryTooltipInfo")
-	if not getInfo then return nil end
-	local ok, info = pcall(getInfo, tooltip)
-	if not ok or not Safe(info) or type(info) ~= "table" then return nil end
-	local getterName = Field(info, "getterName")
-	if type(getterName) ~= "string" then return nil end
-	local args = Field(info, "getterArgs")
-	if type(args) ~= "table" then return nil end
-	local unit = Field(args, 1)
-	local second = Field(args, 2)
-	local third = Field(args, 3)
-	if not Safe(unit) or type(unit) ~= "string" or unit == "" then return nil end
-	local aura = CallAuraGetter(C_UnitAuras, getterName, unit, second, third)
-	if aura then return aura, unit end
-	return nil, unit
+	for _, methodName in ipairs({ "GetPrimaryTooltipInfo", "GetProcessingTooltipInfo" }) do
+		local getInfo = TooltipMethod(tooltip, methodName)
+		if getInfo then
+			local ok, info = pcall(getInfo, tooltip)
+			if ok and Safe(info) and type(info) == "table" then
+				local getterName = Field(info, "getterName")
+				local args = Field(info, "getterArgs")
+				if type(getterName) == "string" and type(args) == "table" then
+					local unit = Field(args, 1)
+					local second = Field(args, 2)
+					local third = Field(args, 3)
+					if Safe(unit) and type(unit) == "string" and unit ~= "" then
+						local aura = CallAuraGetter(C_UnitAuras, getterName, unit, second, third)
+						if aura then return aura, unit end
+					end
+				end
+			end
+		end
+	end
 end
 
 local function IsPlayerUnit(unit)
@@ -716,6 +829,54 @@ local function ProcessAuraMethod(method, tooltip, unit, index, filter)
 	HandleAura(tooltip, aura, unit)
 end
 
+-- ElvUI 16 calls its own aura tooltip methods with explicit unit/aura
+-- arguments. Observe them without replacing Blizzard's or ElvUI's methods.
+local function ProcessElvAura(method, tooltip, unit, index, filter)
+	stats.methods = stats.methods + 1
+	if not Enabled() or type(tooltip) ~= "table" then return end
+	local aura = CallAuraGetter(C_UnitAuras, method, unit, index, filter)
+	if not aura then return end
+	stats.getter = stats.getter + 1
+	HandleAura(tooltip, aura, unit)
+end
+
+local function InstallElvHooks()
+	if not GameTooltip or type(hooksecurefunc) ~= "function" then return end
+	local engine = type(ElvUI) == "table" and ElvUI[1]
+	if type(engine) ~= "table" or type(engine.GetModule) ~= "function" then return end
+	local function attach(object, method, callback)
+		if type(object) ~= "table" or type(object[method]) ~= "function" then return end
+		elvHooksInstalled[object] = elvHooksInstalled[object] or {}
+		if elvHooksInstalled[object][method] then return end
+		local ok = pcall(hooksecurefunc, object, method, callback)
+		if ok then elvHooksInstalled[object][method] = true end
+	end
+	local function module(name)
+		local ok, value = pcall(engine.GetModule, engine, name, true)
+		if ok then return value end
+	end
+	local function indexed(tooltip, unit, index, filter)
+		ProcessElvAura("SetUnitAura", tooltip, unit, index, filter)
+	end
+	local function instance(tooltip, unit, id, filter)
+		ProcessElvAura("SetUnitAuraByAuraInstanceID", tooltip, unit, id, filter)
+	end
+	attach(module("Auras"), "SetTooltip", function(_, button)
+		if type(button) ~= "table" then return end
+		local header = Field(button, "header")
+		if type(header) ~= "table" or type(Field(header, "GetAttribute")) ~= "function"
+			or type(Field(button, "GetAttribute")) ~= "function" or type(Field(button, "GetID")) ~= "function" then return end
+		local ok, index = pcall(button.GetAttribute, button, "index")
+		if not ok or not Safe(index) or not index then return end
+		local success, unit = pcall(header.GetAttribute, header, "unit")
+		local got, id = pcall(button.GetID, button)
+		if success and got then indexed(GameTooltip, unit, id, Field(button, "filter")) end
+	end)
+	attach(module("Tooltip"), "SetUnitAura", function(_, tooltip, unit, index, filter) indexed(tooltip, unit, index, filter) end)
+	attach(module("Tooltip"), "SetUnitAuraByAuraInstanceID", function(_, tooltip, unit, id) instance(tooltip, unit, id) end)
+	attach(engine.oUF, "SetTooltipByAuraInstanceID", function(_, tooltip, unit, id, filter) instance(tooltip, unit, id, filter) end)
+end
+
 local function InstallAuraMethodHooks()
 	if not GameTooltip or type(hooksecurefunc) ~= "function" then return end
 	for _, method in ipairs({ "SetUnitAura", "SetUnitBuff", "SetUnitDebuff", "SetUnitAuraByAuraInstanceID", "SetUnitBuffByAuraInstanceID", "SetUnitDebuffByAuraInstanceID" }) do
@@ -733,27 +894,37 @@ local events = CreateFrame("Frame")
 events:RegisterEvent("UNIT_AURA")
 events:RegisterEvent("PLAYER_ENTERING_WORLD")
 events:RegisterEvent("PLAYER_LOGIN")
+events:RegisterEvent("PLAYER_REGEN_ENABLED")
 events:RegisterEvent("ADDON_LOADED")
 events:SetScript("OnEvent", function(_, event, arg1, arg2)
 	InstallTooltipHook()
 	InstallAuraMethodHooks()
+	InstallElvHooks()
 	if event == "ADDON_LOADED" then
 		if type(arg1) == "string" and arg1 ~= ADDON_NAME then return end
 		ApplyNative()
 		return
 	end
 	ApplyNative()
-	if not Enabled() then return end
+	if not Enabled() then
+		waiting = {}
+		return
+	end
 	if event == "PLAYER_ENTERING_WORLD" or event == "PLAYER_LOGIN" then
 		cache = {}
-		retrying = {}
+		waiting = {}
+		ScanUnit("player")
+	elseif event == "PLAYER_REGEN_ENABLED" then
 		ScanUnit("player")
 	elseif event == "UNIT_AURA" then
 		local unit = arg1
 		if not Safe(unit) or type(unit) ~= "string" or unit == "" then return end
+		if Restricted() then return end
 		if unit == "player" then
-			CaptureList("player", arg2)
-			ScanUnit("player")
+			if not ApplyDelta("player", arg2) then
+				CaptureList("player", arg2)
+				ScanUnit("player")
+			end
 		elseif OthersShown() and (unit:match("^party%d+$") or unit:match("^raid%d+$")) then
 			CaptureList(unit, arg2)
 			ScanUnit(unit)
@@ -762,14 +933,16 @@ events:SetScript("OnEvent", function(_, event, arg1, arg2)
 end)
 InstallTooltipHook()
 InstallAuraMethodHooks()
+InstallElvHooks()
 
 function API.Refresh()
 	ApplyNative()
 	if not Enabled() then
 		cache = {}
-		retrying = {}
+		waiting = {}
 		return
 	end
+	waiting = {}
 	ScanUnit("player")
 end
 
@@ -781,14 +954,16 @@ function API.Command(input)
 	elseif input == "status" then
 		local count = 0
 		for _ in pairs(cache) do count = count + 1 end
+		local waitingCount = 0
+		for _ in pairs(waiting) do waitingCount = waitingCount + 1 end
 		local methodCount = 0
 		for _ in pairs(hookedMethods) do methodCount = methodCount + 1 end
 		local cvar = GetCVarValue(NATIVE_CVAR)
 		local cvarText = cvar == nil and "missing" or tostring(cvar)
-		Say(("Caster details | enabled=%s hook=%s methodHooks=%d methodCalls=%d callbacks=%d getters=%d tooltips=%d nonGame=%d native=%d matched=%d shown=%d addFailed=%d captured=%d cached=%d missing=%d ambiguous=%d unresolved=%d cvar=%s last=%s")
+		Say(("Caster details | enabled=%s hook=%s methodHooks=%d methodCalls=%d callbacks=%d getters=%d tooltips=%d nonGame=%d native=%d matched=%d shown=%d addFailed=%d captured=%d cached=%d waiting=%d deltas=%d missing=%d ambiguous=%d unresolved=%d cvar=%s last=%s")
 			:format(Enabled() and "on" or "off", hookInstalled and "ready" or "waiting", methodCount, stats.methods,
 				stats.callbacks, stats.getter, stats.tooltip, stats.nonGame, stats.native, stats.matched,
-				stats.shown, stats.addFailed, stats.captured, count, stats.missing, stats.ambiguous,
+				stats.shown, stats.addFailed, stats.captured, count, waitingCount, stats.deltas, stats.missing, stats.ambiguous,
 				stats.unresolved, cvarText, tostring(lastTooltip or "-")))
 	elseif input == "scan" then
 		ScanUnit("player")

@@ -5,15 +5,18 @@
 -- LFGF.ShowOneStarWarning for each such join, beside its chat line. The
 -- author's decisions are in .claude/rules/one-star-warning-popup.md:
 --   * Blizzard's own popup, the one Save new filter and Clear player rating
---     use, with no icon: "WildGroups" in gold as its first line, Send to
---     chat and Okay as its buttons;
---   * under that line a frame of ours: one sentence per player, the name in
---     red, the note under it; Blizzard's page arrows for several players;
---     "Don't show this again";
+--     use, with no icon and its own text empty: Send to chat and Okay are its
+--     buttons;
+--   * above them a frame of ours: what happened, in gold; one page per
+--     player, in labelled rows: the class icon and the name in the class's
+--     colour, the three rating stars (a click saves a new rating at once),
+--     the note; "Don't show this again"; Blizzard's page arrows for several
+--     players;
 --   * never opened in combat; turned off by its setting, which its checkbox
 --     writes;
 --   * while it is open, a new 1-star joiner is a new last page, and the pages
---     are a snapshot: a player who leaves, or is rated again, keeps theirs;
+--     are a snapshot: a player who leaves keeps theirs. Only the stars follow
+--     the saved rating;
 --   * once it closes, every player it listed opens it no more until /reload.
 
 local _, root = ...
@@ -26,24 +29,43 @@ LFGF.ONE_STAR_WARNING_POPUP = "LFGFOREVER_ONE_STAR_WARNING"
 -------------------------------------------------------
 ---------- The page frame
 -------------------------------------------------------
--- The frame Blizzard puts right under the popup's first line, the buttons 9
--- under it (LFGF.ShowPopup's fifth argument, as StaticPopup_Show's;
--- GameDialog.lua, SetupInsertedFrame and SetupElementAnchoring), as wide as
--- Blizzard's popup text (GameDialog.lua, GetDesiredTextWidth). From the
--- top: 8, the page (the sentence, 6, the note); 6; the arrows' row when there
--- are two pages or more; the checkbox row at the bottom. It is as tall as its
--- tallest page, so turning a page never moves the buttons.
-local PAGE_WIDTH = 290
-local TOP_GAP = 8
-local NOTE_GAP = 6
-local PAGE_GAP = 6
--- The two templates' heights (Blizzard_PagingControls.xml,
--- CheckButtonTemplates.xml:51).
-local PAGER_HEIGHT = 32
-local CHECK_SIZE = 32
+-- The frame Blizzard puts under the popup's own text, the buttons 9 under it
+-- (LFGF.ShowPopup's fifth argument, as StaticPopup_Show's; GameDialog.lua,
+-- SetupInsertedFrame and SetupElementAnchoring). It is as wide as the two
+-- buttons and the gap between them, so its left and right edges are theirs.
+-- Everything in it starts at the left edge: the title, a rule, the Player,
+-- Rating and Note rows, a rule, then the checkbox with the arrows at the
+-- right. It is as tall as its tallest page, so turning a page never moves the
+-- buttons.
+--
+-- Blizzard's buttons are 120 wide at least (Mainline/GameDialog.lua,
+-- GetButtonSizeInfo), WildGroups's own popup's 128 (core/popup.lua), both
+-- with 10 between. A pair of long translated labels can be wider than the
+-- popup's text, so the frame stops at that (GameDialog.lua,
+-- GetDesiredTextWidth).
+local BUTTON_GAP = 10
+local MIN_WIDTH = 120 + BUTTON_GAP + 120
+local MAX_WIDTH = 290
+local ROW_GAP = 6
+local ROW_HEIGHT = 18
+local CLASS_ICON_SIZE = 18
+local CLASS_ICON_GAP = 6
+-- About as high as the text beside them, by the author's decision: smaller
+-- than the Player ratings tab's, the same 40 x 36 art (core/ratingstars.lua).
+local STAR_WIDTH, STAR_HEIGHT = 14, 13
+local LABEL_GAP = 10
+-- UI-LFG-DividerLine's own height (AtlasInfo.lua).
+local RULE_HEIGHT = 4
+-- The checkbox and the arrows, from their templates' 32, so they share a row
+-- no taller than the others. Their art starts a little inside them, so they
+-- reach past the edges by as much.
+local CONTROL_SIZE = 24
+local CONTROL_OVERHANG = 3
 -- UICheckButtonTemplate's label starts 2 inside the box's right edge
 -- (CheckButtonTemplates.xml:54-57).
 local CHECK_LABEL_X = -2
+-- PagingControlsCenteredTemplate's own spacing (Blizzard_PagingControls.xml).
+local PAGER_SPACING = 5
 
 -- Send to chat writes in English, as every message WildGroups sends to other
 -- players does (lfgforever-code-style.md, Text), after WildGroups's name, as
@@ -56,57 +78,110 @@ local page
 -- Blizzard's popup showing it, nil while it is closed. Only this popup's own
 -- dialog runs its OnHide, so OnHide forgets it whichever it is.
 local openDialog
--- The pages, in join order: { key, text, noteLine, sent }, each a snapshot
--- of the player as they joined. Started afresh when the popup opens, right
--- before its first page is added, so never empty once a warning was shown;
--- the arrows keep the current page among them (PagingControlsMixin:SetMaxPages).
+-- The pages, in join order: { key, name, icon, note, guid, sent }, each a
+-- snapshot of the player as they joined. Started afresh when the popup opens,
+-- right before its first page is added, so never empty once a warning was
+-- shown; the arrows keep the current page among them
+-- (PagingControlsMixin:SetMaxPages).
 local entries = {}
 -- The keys of every player a closed popup listed, true each: kept in memory
 -- only, so until /reload or logout.
 local dismissed = {}
+-- The frame's width, and where its rows' values start.
+local width = MIN_WIDTH
+local valueX
 
 local function CurrentEntry()
 	return entries[page.Pager:GetCurrentPage()]
 end
 
---- Show the current page: its sentence, its note (or none), and Send to chat
---- greyed once that player's rating was sent. Blizzard enables the button
---- again for the next popup that takes the frame (GameDialog.lua,
---- SetupButtons).
+--- Light the page's stars at the player's saved rating, none for a cleared
+--- one: they show what is saved, not what it was at the join.
+local function DrawStars()
+	page.Stars.rating = LFGF.PlayerRating(CurrentEntry().key)
+	LFGF.LightRatingStars(page.Stars, page.Stars.rating)
+end
+
+--- Write a page's note: its words, or "No note" in grey.
+local function DrawNote(entry)
+	page.Note:SetText(entry.note or "")
+	page.Note:SetShown(entry.note ~= nil)
+	page.NoNote:SetShown(entry.note == nil)
+end
+
+--- Show the current page, and grey Send to chat once that player's rating was
+--- sent. Blizzard enables the button again for the next popup that takes the
+--- frame (GameDialog.lua, SetupButtons).
 local function Draw()
 	local entry = CurrentEntry()
-	page.Text:SetText(entry.text)
-	page.Note:SetText(entry.noteLine or "")
-	page.Note:SetShown(entry.noteLine ~= nil)
+	local nameX = valueX
+	page.ClassIcon:SetShown(entry.icon ~= nil)
+	if entry.icon then
+		page.ClassIcon:SetAtlas(entry.icon)
+		nameX = nameX + CLASS_ICON_SIZE + CLASS_ICON_GAP
+	end
+	page.Name:SetPoint("LEFT", page.PlayerRow, "LEFT", nameX, 0)
+	LFGF.SetClampedText(page.Name, entry.name, width - nameX)
+	DrawStars()
+	DrawNote(entry)
 	if openDialog then
 		openDialog:GetButton1():SetEnabled(not entry.sent)
 	end
 end
 
---- Size the frame for its tallest page, so it keeps one height (and the
---- popup's buttons one place) whichever page shows, then draw the current
---- one. Every string measured is our own, never a secret.
+--- Whether the checkbox, its words and the arrows fit on one row.
+local function ArrowsFitBesideCheck()
+	local check = CONTROL_SIZE + CHECK_LABEL_X + page.DontShow.Text:GetStringWidth()
+	local pager = 2 * (CONTROL_SIZE + PAGER_SPACING) + page.Pager.PageText:GetStringWidth()
+	return check + LABEL_GAP + pager <= width + 2 * CONTROL_OVERHANG
+end
+
+--- Size the frame: as wide as `width`, and tall enough for its tallest page,
+--- so it keeps one height (and the popup's buttons one place) whichever page
+--- shows. Then draw the current one. Every string measured is our own, never
+--- a secret.
 local function Layout()
 	local paged = #entries > 1
 	page.Pager:SetMaxPages(#entries)
 	page.Pager:SetShown(paged)
 
-	local tallest = 0
+	page:SetWidth(width)
+	for _, part in ipairs({ page.Title, page.TopRule, page.PlayerRow, page.RatingRow, page.BottomRule }) do
+		part:SetWidth(width)
+	end
+	page.Note:SetWidth(width - valueX)
+	page.NoNote:SetWidth(width - valueX)
+
+	local bottom, pagerY = CONTROL_SIZE, 0
+	if paged and not ArrowsFitBesideCheck() then
+		bottom, pagerY = 2 * CONTROL_SIZE, CONTROL_SIZE
+	end
+	page.Pager:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", CONTROL_OVERHANG, pagerY)
+	page.BottomRule:SetPoint("BOTTOMLEFT", page, "BOTTOMLEFT", 0, bottom + ROW_GAP)
+
+	local noteHeight = page.NoteLabel:GetStringHeight()
 	for _, entry in ipairs(entries) do
-		page.Text:SetText(entry.text)
-		local height = page.Text:GetStringHeight()
-		if entry.noteLine then
-			page.Note:SetText(entry.noteLine)
-			height = height + NOTE_GAP + page.Note:GetStringHeight()
-		end
-		tallest = math.max(tallest, height)
+		DrawNote(entry)
+		local shown = entry.note and page.Note or page.NoNote
+		noteHeight = math.max(noteHeight, shown:GetStringHeight())
 	end
-	local bottom = CHECK_SIZE
-	if paged then
-		bottom = bottom + PAGER_HEIGHT
-	end
-	page:SetHeight(TOP_GAP + tallest + PAGE_GAP + bottom)
+	page:SetHeight(page.Title:GetStringHeight() + ROW_GAP + RULE_HEIGHT + ROW_GAP
+		+ ROW_HEIGHT + ROW_GAP + ROW_HEIGHT + ROW_GAP + noteHeight + ROW_GAP
+		+ RULE_HEIGHT + ROW_GAP + bottom)
 	Draw()
+end
+
+--- Lay the frame out as wide as the open popup's two buttons, which the popup
+--- sizes to their labels only as it shows, then the popup around it.
+local function FitToButtons()
+	local left, right = LFGF.ReadableNumbers(openDialog:GetButton1():GetWidth(),
+		openDialog:GetButton2():GetWidth())
+	width = MIN_WIDTH
+	if left then
+		width = math.max(MIN_WIDTH, math.min(MAX_WIDTH, left + BUTTON_GAP + right))
+	end
+	Layout()
+	openDialog:Resize()
 end
 
 --- Send the current page's player to party or raid chat: "WildGroups: I rated
@@ -144,42 +219,102 @@ local function SendCurrent()
 	Draw()
 end
 
+--- A star clicked: the page's player is rated at once, and the popup stays
+--- open. Never the Rate a player popup for a note, which would take this
+--- one's place.
+local function StarOnClick(star)
+	local entry = CurrentEntry()
+	LFGF.SetPlayerRating(entry.key, star.index, entry.guid)
+	LFGF.PlayClick()
+end
+
+--- One of the frame's texts, starting at its left edge.
+local function CreateText(font, text)
+	local fontString = page:CreateFontString(nil, "ARTWORK", font)
+	fontString:SetJustifyH("LEFT")
+	fontString:SetText(text or "")
+	return fontString
+end
+
+--- Blizzard's own section rule, as the Filters tab's (filterpanel_shared.lua).
+local function CreateRule()
+	local rule = page:CreateTexture(nil, "ARTWORK")
+	rule:SetAtlas("UI-LFG-DividerLine", false)
+	rule:SetHeight(RULE_HEIGHT)
+	return rule
+end
+
+--- A row of ROW_HEIGHT under `above`, its gold label at the left edge,
+--- centred on what the row holds.
+local function CreateRow(above, text)
+	local row = CreateFrame("Frame", nil, page)
+	row:SetHeight(ROW_HEIGHT)
+	row:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -ROW_GAP)
+	local label = CreateText("GameFontNormal", text)
+	label:SetPoint("LEFT", row, "LEFT", 0, 0)
+	return row, label
+end
+
 local function Build()
 	page = CreateFrame("Frame")
-	page:SetWidth(PAGE_WIDTH)
 	page:Hide()
 
-	page.Text = page:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-	page.Text:SetWidth(PAGE_WIDTH)
-	page.Text:SetPoint("TOP", page, "TOP", 0, -TOP_GAP)
+	page.Title = CreateText("GameFontNormal", L.ONE_STAR_WARNING_TITLE)
+	page.Title:SetPoint("TOPLEFT", page, "TOPLEFT", 0, 0)
+	page.TopRule = CreateRule()
+	page.TopRule:SetPoint("TOPLEFT", page.Title, "BOTTOMLEFT", 0, -ROW_GAP)
+	page.BottomRule = CreateRule()
 
-	page.Note = page:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-	page.Note:SetWidth(PAGE_WIDTH)
-	page.Note:SetPoint("TOP", page.Text, "BOTTOM", 0, -NOTE_GAP)
+	page.PlayerRow, page.PlayerLabel = CreateRow(page.TopRule, L.ONE_STAR_WARNING_PLAYER)
+	page.RatingRow, page.RatingLabel = CreateRow(page.PlayerRow, L.ONE_STAR_WARNING_RATING)
+	-- The note can take several lines, so its label sits at its first.
+	page.NoteLabel = CreateText("GameFontNormal", L.ONE_STAR_WARNING_NOTE)
+	page.NoteLabel:SetPoint("TOPLEFT", page.RatingRow, "BOTTOMLEFT", 0, -ROW_GAP)
+	valueX = LABEL_GAP + math.max(page.PlayerLabel:GetStringWidth(),
+		page.RatingLabel:GetStringWidth(), page.NoteLabel:GetStringWidth())
 
-	-- Blizzard's paging control, right above the checkbox row. Its
-	-- OnPageChanged call (PagingControlsMixin:SetCurrentPage) reaches this
-	-- frame, its parent. A plain "1 / 2": the control's own text reads
-	-- "Page 1/2".
+	page.ClassIcon = page:CreateTexture(nil, "ARTWORK")
+	page.ClassIcon:SetSize(CLASS_ICON_SIZE, CLASS_ICON_SIZE)
+	page.ClassIcon:SetPoint("LEFT", page.PlayerRow, "LEFT", valueX, 0)
+	page.Name = CreateText("GameFontHighlight")
+	page.Name:SetWordWrap(false)
+
+	page.Stars = LFGF.CreateRatingStars(page, StarOnClick, STAR_WIDTH, STAR_HEIGHT)
+	page.Stars:SetPoint("LEFT", page.RatingRow, "LEFT", valueX, 0)
+	EventRegistry:RegisterCallback(LFGF.EVENT_PLAYER_RATING_CHANGED, DrawStars, page)
+
+	page.Note = CreateText("GameFontHighlight")
+	page.Note:SetPoint("TOPLEFT", page.RatingRow, "BOTTOMLEFT", valueX, -ROW_GAP)
+	-- A word longer than the column, a web address say, breaks instead of
+	-- being cut.
+	page.Note:SetNonSpaceWrap(true)
+	page.NoNote = CreateText("GameFontDisable", L.ONE_STAR_WARNING_NO_NOTE)
+	page.NoNote:SetPoint("TOPLEFT", page.RatingRow, "BOTTOMLEFT", valueX, -ROW_GAP)
+
+	-- Blizzard's paging control. Its OnPageChanged call
+	-- (PagingControlsMixin:SetCurrentPage) reaches this frame, its parent. A
+	-- plain "1 / 2": the control's own text reads "Page 1/2". UpdateControls
+	-- lays it out again at the new sizes.
 	page.Pager = CreateFrame("Frame", nil, page, "PagingControlsCenteredTemplate")
-	page.Pager:SetPoint("BOTTOM", page, "BOTTOM", 0, CHECK_SIZE)
 	page.Pager.currentPageWithMaxText = "%d / %d"
 	page.Pager.nextPageSound = SOUNDKIT.IG_ABILITY_PAGE_TURN
 	page.Pager.prevPageSound = SOUNDKIT.IG_ABILITY_PAGE_TURN
+	page.Pager.PrevPageButton:SetSize(CONTROL_SIZE, CONTROL_SIZE)
+	page.Pager.NextPageButton:SetSize(CONTROL_SIZE, CONTROL_SIZE)
+	page.Pager.PageText:SetHeight(CONTROL_SIZE)
 	page.Pager:UpdateControls()
 	page.Pager:Hide()
 	function page:OnPageChanged()
 		Draw()
 	end
 
-	-- The box and its label, centred together at the bottom; the box's click
-	-- reaches over its label (SetHitRectInsets, the addon_elements skill's way).
+	-- The box's click reaches over its label (SetHitRectInsets, the
+	-- addon_elements skill's way).
 	local check = CreateFrame("CheckButton", nil, page, "UICheckButtonTemplate")
+	check:SetSize(CONTROL_SIZE, CONTROL_SIZE)
+	check:SetPoint("BOTTOMLEFT", page, "BOTTOMLEFT", -CONTROL_OVERHANG, 0)
 	check.Text:SetText(L.ONE_STAR_WARNING_DONT_SHOW)
-	local labelWidth = check.Text:GetStringWidth()
-	check:SetHitRectInsets(0, -labelWidth, 0, 0)
-	check:SetPoint("BOTTOMLEFT", page, "BOTTOM",
-		-math.floor((CHECK_SIZE + CHECK_LABEL_X + labelWidth) / 2), 0)
+	check:SetHitRectInsets(0, -check.Text:GetStringWidth(), 0, 0)
 	check:SetScript("OnClick", function(self)
 		LFGF.SaveValue("warnAboutOneStarPlayers", not self:GetChecked())
 		LFGF.PlayClick()
@@ -191,11 +326,12 @@ end
 ---------- The popup
 -------------------------------------------------------
 -- Defined once, at file scope: StaticPopupDialogs is a shared registry.
---   * text "": the gold "WildGroups" is handed over as the first argument,
---     which Blizzard shows as it is (GameDialog.lua, the Default text setup);
+--   * text "": Blizzard shows the first argument as it is (GameDialog.lua,
+--     the Default text setup), and it is empty too. Blizzard centres its own
+--     text, and ours starts at the left edge, so all of it is in the page;
 --   * no icon (no showAlert or customAlertIcon), so the popup is Blizzard's
 --     default 320 wide, as Save new filter's (Mainline/GameDialog.lua,
---     GetInitialWidth), and its text 290, our page's width;
+--     GetInitialWidth);
 --   * OnAccept answers true, so Send to chat keeps the popup open
 --     (StaticPopup.lua, StaticPopup_OnClick: `hide = not OnAccept(...)`);
 --     Okay has no handler and closes it, as Escape does;
@@ -228,12 +364,13 @@ StaticPopupDialogs[LFGF.ONE_STAR_WARNING_POPUP] = {
 	whileDead = 1,
 }
 
---- Warn about `name`, a player in your group: open the popup on their page,
---- or add a last page to the open one. Nothing while "Warn about 1-star
+--- Warn about `name`, a player in your group, of `class` (its file name) and
+--- with `guid`, each nil or a secret when not known: open the popup on their
+--- page, or add a last page to the open one. Nothing while "Warn about 1-star
 --- players" or Player ratings is off, in combat, for a name that cannot be
 --- keyed or read, for a player not rated 1 star, for one already listed, or
 --- for one a closed popup listed since the last /reload.
-function LFGF.ShowOneStarWarning(name)
+function LFGF.ShowOneStarWarning(name, class, guid)
 	if not LFGF.WarnAboutOneStarPlayers() or InCombatLockdown() then
 		return
 	end
@@ -258,28 +395,30 @@ function LFGF.ShowOneStarWarning(name)
 	if not page then
 		Build()
 	end
-	-- RED_FONT_COLOR is generated at load from the client's colour database,
-	-- so it is read here, and a missing one leaves the name plain, as the
-	-- chat line's does (core/recentparty.lua).
+	-- White, the font's own colour, for a class not known.
 	local shown = LFGF.ShownName(key)
-	if RED_FONT_COLOR then
-		shown = RED_FONT_COLOR:WrapTextInColorCode(shown)
+	local colour = LFGF.ClassColor(class)
+	if colour then
+		shown = colour:WrapTextInColorCode(shown)
 	end
+	local note = LFGF.PlayerNoteFor(key)
 	table.insert(entries, {
 		key = key,
-		text = L.ONE_STAR_WARNING_TEXT_FORMAT:format(shown),
-		noteLine = LFGF.PlayerNoteLine(key),
+		name = shown,
+		icon = LFGF.ClassIconAtlas(class),
+		note = note and LFGF.ShownNote(note),
+		guid = guid,
 	})
 	-- A page arrives only while the setting is on, so the box is unticked,
 	-- even one the settings page turned back on while it was ticked.
 	page.DontShow:SetChecked(false)
-	Layout()
+	if openDialog == nil then
+		-- Blizzard places the popup's parts around the frame as it shows it.
+		Layout()
+		LFGF.ShowPopup(LFGF.ONE_STAR_WARNING_POPUP, "", nil, nil, page)
+	end
+	-- Still nil when Blizzard had no popup frame left to show it in.
 	if openDialog then
-		-- The frame may have grown: Blizzard lays the popup out again around
-		-- it, as it does after showing one (StaticPopup_Show).
-		openDialog:Resize()
-	else
-		LFGF.ShowPopup(LFGF.ONE_STAR_WARNING_POPUP, NORMAL_FONT_COLOR:WrapTextInColorCode(LFGF.TITLE),
-			nil, nil, page)
+		FitToButtons()
 	end
 end
