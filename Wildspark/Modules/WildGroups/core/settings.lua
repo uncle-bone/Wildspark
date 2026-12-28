@@ -6,7 +6,8 @@
 -- Auto-whisper on Ask to Join and on Invite, each with its message, Enable
 -- advanced messaging); Search
 -- (Show all level activities, Show suggested level ranges, the two guild /
--- friend mark options, Sort players by, Show listing notes); Raid manager
+-- friend mark options, Sort players by, Show listing notes, Hide players for,
+-- a Reset hidden players and groups button); Raid manager
 -- (Enable Raid manager); Player ratings (Enable player ratings, Ask for a
 -- note when rating, a Reset player ratings and notes button); and
 -- Miscellaneous (the Open WildGroups key binding, Show minimap button,
@@ -392,6 +393,37 @@ local function PlayerSortOptions()
 end
 
 -------------------------------------------------------
+---------- Hide players for, and Hidden players and groups (Search)
+-------------------------------------------------------
+-- How long Hide this player and Hide this group last, a dropdown built as
+-- Sort players by is, and a button row that shows everyone again. Both only
+-- reach core/hiddenlistings.lua, which reads the setting on each hide, so the
+-- dropdown needs no change event. .claude/rules/hide-listing.md
+
+--- The options, in LFGF.HIDE_DURATIONS' order. A FUNCTION, as Blizzard's menu
+--- calls it every time it is built (:524-526); each is saved by its name.
+local function HideDurationOptions()
+	local words = {
+		reload = L.HIDE_DURATION_RELOAD,
+		hour = L.HIDE_DURATION_HOUR,
+		day = L.HIDE_DURATION_DAY,
+		week = L.HIDE_DURATION_WEEK,
+		month = L.HIDE_DURATION_MONTH,
+	}
+	local container = Settings.CreateControlTextContainer()                 -- :261
+	for _, duration in ipairs(LFGF.HIDE_DURATIONS) do
+		container:Add(duration, words[duration])
+	end
+	return container:GetData()
+end
+
+--- The Reset button's click: at once, with no popup, and one chat line.
+local function ShowAllHiddenListings()
+	LFGF.ShowAllHiddenListings()
+	LFGF.Print(L.HIDDEN_LISTINGS_SHOWN)
+end
+
+-------------------------------------------------------
 ---------- Character link region (Miscellaneous)
 -------------------------------------------------------
 -- Which region View character armory and View Warcraft Logs link to
@@ -563,7 +595,8 @@ end
 --- core/main.lua; no other character's table is loaded), every filter in My
 --- filters, for the whole account (LFGF.ForgetMyFilters), and which of this
 --- character's Filters-tab sections are collapsed (LFGF.ForgetCollapsedFilterSections, which
---- expands an already-built panel's sections), all by the author's decisions -- on All Settings too, from whatever page it was
+--- expands an already-built panel's sections), and every hidden player and group,
+--- all by the author's decisions -- on All Settings too, from whatever page it was
 --- pressed. Forgetting the filters also puts an already-built filter panel's
 --- boxes back and hides its My filters dropdown; the list is left to the next
 --- Search. See .claude/rules/saved-filters.md and my-filters.md.
@@ -612,6 +645,9 @@ local function ResetOnDefaults()
 	-- This character's favorite activities (core/filterpanel_search.lua). The
 	-- activity menu reads them each time it opens, so nothing else follows.
 	LFGF.SaveValue("favoriteActivities", nil)
+	-- Every hidden player and group (core/hiddenlistings.lua), without the
+	-- Reset button's chat line; a built list shows them at once.
+	LFGF.ShowAllHiddenListings()
 end
 
 EventUtil.ContinueOnAddOnLoaded(addonName, function()
@@ -744,7 +780,8 @@ EventUtil.ContinueOnAddOnLoaded(addonName, function()
 
 	-- Search: a header, then Show all level activities (Blizzard's Group Finder
 	-- has the same option), Show suggested level ranges (which it has not), the
-	-- two marks, Sort players by and Show listing notes.
+	-- two marks, Sort players by, Show listing notes, Hide players for and
+	-- Hidden players and groups.
 	layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(SEARCH_HEADER))
 
 	local showAllLevelRanges = RegisterSetting(category, "showAllLevelRanges",
@@ -777,12 +814,21 @@ EventUtil.ContinueOnAddOnLoaded(addonName, function()
 		EventRegistry:TriggerEvent(LFGF.EVENT_PLAYER_SORT_ORDER_CHANGED, value)
 	end)
 
-	-- Show listing notes: the last row of Search. Read when the players list
+	-- Show listing notes: right after Sort players by. Read when the players list
 	-- builds its tree, so a change shows on the next search and nothing is
 	-- announced. .claude/rules/inline-note.md
 	local showListingNotes = RegisterSetting(category, "showListingNotes",
 		L.SETTINGS_SHOW_LISTING_NOTES_LABEL)
 	Settings.CreateCheckbox(category, showListingNotes, L.SETTINGS_SHOW_LISTING_NOTES_TOOLTIP)
+
+	-- Hide players for, then the button that shows them all again: the last two
+	-- rows of Search. `false`: no search tags of ours on Blizzard's initializer
+	-- (settings-list-taint.md). .claude/rules/hide-listing.md
+	local hideDuration = RegisterSetting(category, "hideDuration", L.SETTINGS_HIDE_DURATION_LABEL)
+	Settings.CreateDropdown(category, hideDuration, HideDurationOptions,      -- :410
+		L.SETTINGS_HIDE_DURATION_TOOLTIP)
+	layout:AddInitializer(CreateSettingsButtonInitializer(L.SETTINGS_RESET_HIDDEN_LABEL, L.RESET,
+		ShowAllHiddenListings, L.SETTINGS_RESET_HIDDEN_TOOLTIP, false))
 
 	-- Raid manager: a section of its own, right after Search, holding one of
 	-- Blizzard's checkbox rows, on by default. While it is on, the window has

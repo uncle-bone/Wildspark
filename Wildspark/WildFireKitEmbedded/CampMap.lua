@@ -75,7 +75,7 @@ function Map.Tooltip(f, owner)
             GameTooltip:AddLine("Now on your layer.", 0.25, 0.82, 0.29)
         else
             GameTooltip:AddLine(f.viaHC and "On another layer, lit through Happy Camper." or "On another layer.", 0.62, 0.62, 0.62)
-            GameTooltip:AddLine(("Ask %s for a group invite to get there: Find a camp has a Whisper button."):format(f.from or "?"),
+            GameTooltip:AddLine(("Join %s's group to get there: Find a camp has a button for it."):format(f.from or "?"),
                 1, 0.82, 0, true)
         end
     elseif f.mine then

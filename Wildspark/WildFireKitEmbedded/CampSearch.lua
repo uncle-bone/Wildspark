@@ -2,18 +2,20 @@ local addonName, ns = ...
 
 ---------------------------------------------------------------------------
 -- "Find a camp with...": pick camp objects (a Loom, a Laboratory, an Iron
--- Oven...) and see every camp in your zone that has one, on any layer.
+-- Oven...) and see every camp in your zone that has one, on any layer. With
+-- nothing picked, every camp in the zone.
 --
 -- Camps on your layer are already on your map, so they're listed without
--- asking anyone. For the other layers the kit asks through the zone's
--- lookup channel (CampLookup.lua): their speakers answer in a few seconds,
--- and the camps show here and as faded tent pins on your maps. Joining a
--- player's group puts you on their layer, so each one has a Whisper button
--- that sends a message asking for an invite.
+-- asking anyone. For the other layers the kit asks by hidden whisper
+-- (CampWhisper.lua): opening this asks the kit users it knows of, and the
+-- Search button asks players all over the zone. The camps show here and as
+-- faded tent pins on your maps. Joining a player's group puts you on their
+-- layer: Join asks theirs to invite you (CampJoin.lua), or, for a player on
+-- an older kit, Whisper fills in a message asking for one.
 --
--- The kit keeps asking every couple of minutes while the window is open,
--- and for two more after it closes (so you can check the map or whisper
--- someone), then stops, its pins go, and it leaves the lookup channel.
+-- The kit asks those it knows again every couple of minutes while the window
+-- is open, and for two more after it closes (so you can check the map or
+-- whisper someone), then stops and its pins go.
 --
 -- Ask in General posts what you're looking for in the zone's General chat,
 -- which players on every layer of the zone see (as far as is known: layers
@@ -238,11 +240,21 @@ local function MakeRow(i)
     r.whisper:SetSize(76, 22)
     r.whisper:SetPoint("RIGHT", 0, 0)
     r.whisper:SetText("Whisper")
-    r.whisper:SetScript("OnClick", function() if r.fire then Whisper(r.fire) end end)
+    r.whisper:SetScript("OnClick", function()
+        if not r.fire then return end
+        if r.join then ns.CampJoin.Ask(r.fire) else Whisper(r.fire) end
+    end)
     r.whisper:SetScript("OnEnter", function(self)
         local f = r.fire
         if not f then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        if r.join then
+            GameTooltip:AddLine("Join this camp")
+            GameTooltip:AddLine(("Asks %s's WildFire for a group invite, which puts you on their layer. They get a window with an Invite button; nothing shows in chat."):format(f.from or "?"),
+                1, 1, 1, true)
+            GameTooltip:Show()
+            return
+        end
         GameTooltip:AddLine("Ask for an invite")
         GameTooltip:AddLine(("Sends a whisper to %s asking to join their group, which puts you on their layer."):format(f.from or "?"),
             1, 1, 1, true)
@@ -311,20 +323,36 @@ local function MakePanel()
     panel.gridBottom = top - 3 * (ICON + GAP)
 
     panel.clear = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-    panel.clear:SetSize(60, 20)
-    panel.clear:SetPoint("TOPRIGHT", -14, panel.gridBottom - 2)
+    panel.clear:SetSize(60, 22)
+    panel.clear:SetPoint("TOPRIGHT", -14, panel.gridBottom - 4)
     panel.clear:SetText("Clear")
     panel.clear:SetScript("OnClick", function() L().ClearPicked() end)
 
     panel.status = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    panel.status:SetPoint("TOPLEFT", 14, panel.gridBottom - 6)
-    panel.status:SetPoint("RIGHT", panel.clear, "LEFT", -8, 0)
+    panel.status:SetPoint("TOPLEFT", 14, panel.gridBottom - 34)
+    panel.status:SetWidth(WIDTH - 28)
     panel.status:SetJustifyH("LEFT")
     panel.rows = {}
     panel.more = panel:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     panel.more:SetJustifyH("LEFT")
+    panel.search = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+    panel.search:SetSize(90, 22)
+    panel.search:SetPoint("TOPLEFT", 14, panel.gridBottom - 4)
+    panel.search:SetText("Search")
+    panel.search:SetMotionScriptsWhileDisabled(true)
+    panel.search:SetScript("OnClick", function() L().Search() Fill() end) -- (a /who only goes out on a real click)
+    panel.search:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine("Search every layer")
+        GameTooltip:AddLine("Asks up to 50 players in your zone, whatever layer they're on, if they know of a camp. Only players with WildFire answer; the others see nothing. In a busy zone, search again to ask more of them.", 1, 1, 1, true)
+        local ok, why = ns.CampWhisper.CanSearch()
+        if not ok then GameTooltip:AddLine(why, 1, 0.5, 0.25, true) end
+        GameTooltip:Show()
+    end)
+    panel.search:SetScript("OnLeave", function() GameTooltip:Hide() end)
     panel.ask = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-    panel.ask:SetSize(110, 22)
+    panel.ask:SetSize(120, 22)
+    panel.ask:SetPoint("LEFT", panel.search, "RIGHT", 6, 0)
     panel.ask:SetText("Ask in General")
     panel.ask:SetScript("OnClick", function(self)
         Search.Ask()
@@ -342,7 +370,7 @@ local function MakePanel()
     panel.hint = panel:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     panel.hint:SetWidth(WIDTH - 28)
     panel.hint:SetJustifyH("LEFT")
-    panel.hint:SetText("Joining a player's group puts you on their layer. Camps on other layers also show as faded tent pins on your map while you look.")
+    panel.hint:SetText("Joining a player's group puts you on their layer, and leaving it may put you back. Camps on other layers also show as faded tent pins on your map while you look.")
 
     panel:SetScript("OnShow", function() L().Opened() Fill() end)
     panel:SetScript("OnHide", function() L().Closed() end)
@@ -370,24 +398,32 @@ local function Status()
     if not Net.Enabled() then
         return "Turn on Share camps with other WildFire users in the kit's settings to look on other layers."
     end
-    if #Look.PickedList() == 0 then return "Pick what you're looking for." end
     local info = Look.SearchInfo()
     if info and info.stopped then
-        return info.idle and "Stopped looking after 10 minutes. Pick something to look again." or "Stopped looking. Pick something to look again."
+        return info.idle and "Stopped looking after 10 minutes. Click Search to look again." or "Stopped looking. Click Search to look again."
     end
     local name = Look.Channel()
     if not name then return "Waiting for your layer: look at or target any NPC." end
-    local c = Net.Channel(name)
-    if not c or c.state ~= "in" then
-        if c and c.refusedUntil > GetTime() then
-            return ("The zone's lookup channel turned you away. Trying again in %d min."):format(math.max(1, math.ceil((c.refusedUntil - GetTime()) / 60)))
+    local Whispers = ns.CampWhisper
+    local n = #Look.Found()
+    if Whispers.Searching() then return "Looking for players in the zone…" end
+    if n > 0 then return ("%d on other layers."):format(n) end
+    if not (info and info.clicked) then return "Click Search to ask other layers." end
+    if info.backup then
+        local c = Net.Channel(name)
+        if not info.channelAt then
+            if c and c.refusedUntil and c.refusedUntil > GetTime() then return "Nobody answered. Try Ask in General." end
+            return "Nobody yet. Trying the kit's search channel…"
         end
-        return "Joining the zone's lookup channel…"
+        if GetTime() - info.channelAt < 6 then return "Nobody yet. Trying the kit's search channel…" end
+    elseif Whispers.QuietFor(GetTime()) < 6 then
+        return ("Asking %d players…"):format(Whispers.Reached())
     end
-    local n = #Look.results
-    if not (info and info.askedAt) or (n == 0 and not Look.NothingFound()) then return "Asking other layers…" end
-    if n == 0 then return "None on other layers right now. Asking again every 2 minutes." end
-    return ("%d on other layers. Asking again every 2 minutes."):format(n)
+    local last = Whispers.lastSearch
+    local layers = Whispers.LayersHeard()
+    local text = layers > 0 and ("None found on the %d other layer%s that answered."):format(layers, layers == 1 and "" or "s")
+        or "No kit users answered from other layers."
+    return text .. ((last and last.more) and " Search again to ask more players." or " Search again in a while, or ask in General.")
 end
 
 local function FillRow(r, f, yours)
@@ -434,7 +470,11 @@ local function FillRow(r, f, yours)
         r.sub:SetText("|cff40d14aOn your layer now|r")
         r.whisper:Hide()
     else
-        r.sub:SetText(("Another layer: ask %s for an invite"):format(f.from or "?"))
+        local code, busy, say = ns.CampJoin.State(f.contact)
+        r.join = ns.CampJoin.CanAsk(f.contact) and (not code or busy ~= nil)
+        r.whisper:SetText(r.join and (busy or "Join") or "Whisper")
+        r.whisper:SetEnabled(not busy)
+        r.sub:SetText(say or ("Another layer: ask %s for an invite"):format(f.from or "?"))
         r.whisper:Show()
     end
 end
@@ -443,7 +483,7 @@ Fill = function()
     if not panel then return end
     local Look = L()
     local zone = ZoneName()
-    panel.intro:SetText(("Pick what you need. Kit users on the other layers of %s answer in a few seconds."):format(zone or "your zone"))
+    panel.intro:SetText(("Pick what you need, or leave it empty for any camp. Search asks players on every layer of %s."):format(zone or "your zone"))
     for _, b in ipairs(panel.buttons) do
         local on = Look.Picked(b.object.spell)
         b.icon:SetDesaturated(not on)
@@ -452,23 +492,33 @@ Fill = function()
     end
     panel.clear:SetShown(#Look.PickedList() > 0)
     panel.status:SetText(Status())
+    panel.search:SetEnabled((ns.CampWhisper.CanSearch()))
 
-    -- Your layer's first (no invite needed), then the others, longest burning first.
+    -- Your layer's first (no invite needed), then the others: longest burning
+    -- first, or nearest first when you're after any camp.
+    local any = #Look.PickedList() == 0
+    local here = any and ns.CampNet.Here()
+    local function Away(f)
+        if not (here and f.wx) then return 0 end
+        return (f.wx - here.wx) ^ 2 + (f.wy - here.wy) ^ 2
+    end
     local list = {}
     for _, f in ipairs(Look.OnYourLayer()) do list[#list + 1] = { f = f, yours = true } end
     local others = {}
     if Look.Searching() then
         ns.CampNet.Visible() -- prunes the results
-        for _, f in ipairs(Look.results) do others[#others + 1] = { f = f } end
+        for _, f in ipairs(Look.Found()) do others[#others + 1] = { f = f } end
     end
+    if any then table.sort(list, function(a, b) return Away(a.f) < Away(b.f) end) end
     table.sort(others, function(a, b)
+        if any then return Away(a.f) < Away(b.f) end
         local la = not a.f.noLeft and ns.CampNet.Left(a.f) or 0
         local lb = not b.f.noLeft and ns.CampNet.Left(b.f) or 0
         return la > lb
     end)
     for _, e in ipairs(others) do list[#list + 1] = e end
 
-    local y = panel.gridBottom - 28
+    local y = panel.gridBottom - 34 - math.max(12, panel.status:GetStringHeight() or 12) - 8
     local n = math.min(#list, MAX_ROWS)
     for i = 1, math.max(n, #panel.rows) do
         local r = panel.rows[i] or (i <= n and MakeRow(i))
@@ -493,12 +543,7 @@ Fill = function()
     else
         panel.more:SetText("")
     end
-    -- Ask in General
-    local picked = #Look.PickedList() > 0
-    panel.ask:ClearAllPoints()
-    panel.ask:SetPoint("TOPLEFT", 14, y - 6)
-    panel.ask:SetEnabled(picked)
-    y = y - 6 - 22
+    panel.ask:SetEnabled(not any)
     panel.hint:ClearAllPoints()
     panel.hint:SetPoint("TOPLEFT", 14, y - 8)
     panel:SetHeight(-y + 8 + (panel.hint:GetStringHeight() or 12) + 16)

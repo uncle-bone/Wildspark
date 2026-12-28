@@ -783,6 +783,12 @@ end
 -- value; the list panel sorts its Players box again (core/listpanel.lua).
 LFGF.EVENT_PLAYER_SORT_ORDER_CHANGED = "LFGForever.PlayerSortOrderChanged"
 
+-- Raised by core/hiddenlistings.lua, with no value, when a player or group is
+-- hidden and when everyone is shown again; the list panel builds its list
+-- again (core/listpanel.lua). Not raised when a hide's time runs out: that
+-- listing is back the next time the list is built.
+LFGF.EVENT_HIDDEN_LISTINGS_CHANGED = "LFGForever.HiddenListingsChanged"
+
 -- Settings.OpenToCategory(categoryID, scrollToElementName) is the call
 -- Blizzard's guide for addon authors documents
 -- (Blizzard_ImplementationReadme.lua:198-211); BugSack's build for this client

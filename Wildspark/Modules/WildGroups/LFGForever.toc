@@ -4,7 +4,7 @@
 ## Category: Group Finder
 ## IconAtlas: friends-icon-tab-quickJoin
 ## Author: Artefius
-## Version: 4.3.0
+## Version: 4.4.0
 ## X-License: GPLv3
 ## X-Category: Chat/Communication
 ## X-Curse-Project-ID: 1707849
@@ -173,6 +173,7 @@ core\whispertext.lua
 core\ratingstars.lua
 core\playernotes.lua
 core\whisperpopup.lua
+core\hiddenlistings.lua
 core\relations.lua
 core\talents.lua
 core\settings.lua

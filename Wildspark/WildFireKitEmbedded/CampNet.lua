@@ -990,15 +990,15 @@ function Net.SendOn(name, msg)
     return SendTo(ChannelNumber(name), name, msg)
 end
 
--- F|version|faction|layer|continent|wx|wy|map|mx|my|tier|full|started|spell,spell,...|want,want,...|wantsAt|exact|samples|violet
+-- F|version|faction|layer|continent|wx|wy|map|mx|my|tier|full|started|spell,spell,...|want,want,...|wantsAt|exact|samples|violet|1 (this kit reads hidden whispers: CampWhisper.lua)
 -- wx, wy (and mx, my) are the fire's spot as the sender works it out; exact = they built it.
 local function Encode(f, est)
     est = est or f
-    return ("F|%d|%s|%s|%d|%.1f|%.1f|%d|%.4f|%.4f|%d|%d|%d|%s|%s|%d|%d|%d|%d"):format(VERSION, Faction(), f.layer, f.cont,
+    return ("F|%d|%s|%s|%d|%.1f|%.1f|%d|%.4f|%.4f|%d|%d|%d|%s|%s|%d|%d|%d|%d|1"):format(VERSION, Faction(), f.layer, f.cont,
         est.wx, est.wy, f.map, f.mx, f.my, f.tier or 0, f.full and 1 or 0, f.started or 0, table.concat(f.spells, ","),
         -- exact: 1 built here, 2 pinned by an announce, 3 found by cooking range (older kits read 2 and 3 as plain estimates)
         table.concat(f.wants or {}, ","), f.wantsAt or 0, est.exact and 1 or (est.cooked and 3 or (est.pinned and 2 or 0)),
-        math.min(999, est.n or 1), f.violet and 1 or 0) -- (older kits ignore the last field)
+        math.min(999, est.n or 1), f.violet and 1 or 0) -- (older kits ignore the last fields)
 end
 
 local function Decode(msg, sender)
@@ -1032,6 +1032,7 @@ local function Decode(msg, sender)
     r.cooked = parts[17] == "3"
     r.n = math.max(1, math.min(999, tonumber(parts[18]) or 1))
     r.violet = parts[19] == "1" or nil
+    r.whispers = parts[20] == "1" or nil
     return r
 end
 
@@ -1093,6 +1094,7 @@ local function OnMessage(prefix, msg, _, sender, target, _, number, channelName)
     local r = Decode(msg, Ambiguate and Ambiguate(sender, "short") or sender)
     if not r or not r.from then return end
     r.fromFull = Net.FullName(sender)
+    if r.whispers and ns.CampWhisper then ns.CampWhisper.Learn(r.fromFull, ZoneOf(r.map), r.layer) end
     Merge(r)
     if ns.CampMap then ns.CampMap.Refresh() end
 end

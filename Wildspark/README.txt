@@ -1,3 +1,6 @@
+WildSpark 2.15.7
+2.15.7: Updates WildFire to Camping Kit 1.14.0 (whole-zone camp search and Join invites), WildGroups to LFG Forever 4.4.0 (Hide players for, Hidden players and groups reset), WildGS to GearScore Forever 1.6.5 (talent tooltip option), and WildRolls to ForeverLootRollMover 1.3.14 (guarded Alt+drag capture). Guards the WildInfo ability tooltip preview when WildInfo is disabled. Refreshes the GearScore database (aotc.gg 1.1.0-20261228, 1,293,118 players) and bundles Warcraft Logs US PvE snapshot 2026-12-28T17:46:29Z (13,212 players, 63,560 boss rows).
+
 WildSpark 2.15.6
 2.15.6: Fixes duplicate WildLayers command help lines at login caused by the /ws layers wrapper replacing extra /wl command registration, and makes the standalone Layer Anarchy check match loaded folders and titles so another layer addon cannot run beside WildLayers and double swap actions. Bundles Warcraft Logs US PvE snapshot 2026-12-27T15:44:41Z (11,579 players, 55,954 boss rows).
 
@@ -185,8 +188,8 @@ includes Forever mining materials and zone updates from QuestieDB Forever
 Warcraft Logs US PvE rankings cover Onyxia's Lair, Hyjal Summit and Barrow
 Deeps for US PvE (Normal) players. The hourly GitHub updater refreshes
 overall per-boss pages and rotating class/spec slices; the bundled snapshot
-is dated 2026-12-22 (3,315 players, 10,791 boss rows). QuestieDB Forever 1.1.16
-and aotc.gg rankings from 2026-12-22 are also embedded.
+is dated 2026-12-28 (13,212 players, 63,560 boss rows). The WildGS
+GearScore database uses the aotc.gg snapshot from 2026-12-28.
 
 WildGroups
 WildGroups is the group finder built into the Looking For Group pane. Its rows

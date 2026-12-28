@@ -270,7 +270,8 @@ ns.FOOD_SPELLS = { 433, 430 }
 
 -- Food and drink that makes you Well Fed, by item ID (from Wowhead Forever's
 -- food list, Nov 2026), so it works in any game language. Left out: buff
--- food that isn't Well Fed (Blessed Sunfruit, the Rumsey Rums). A "your
+-- food that isn't Well Fed (Blessed Sunfruit, the Rumsey Rums: they're in
+-- ns.SLOT_BUFFS). A "your
 -- pick" slot holding one of these reminds you to eat while you're not Well
 -- Fed (its Remind and Glow boxes, settings > Buttons).
 ns.WELL_FED_FOOD = {}
@@ -301,5 +302,105 @@ for _, id in ipairs({
     -- Profession and zone food
     6316, 5476, 4593, 4594, 13930, 8957, 10841, 733, 267341,
 }) do ns.WELL_FED_FOOD[id] = true end
+
+-- Elixirs, flasks and the like with a buff to keep up, by item ID: buff = the
+-- buff's spell ID, dur = how long it lasts in seconds (0: not known), grp = only
+-- one of these at a time, so any of them counts. A "your pick" slot holding
+-- one reminds you while its buff isn't on you. From Consumables Manager's
+-- Data.lua and Food.lua (Wowhead Forever, Nov 2026); keep the two in step.
+-- Left out: combat potions, and anything that heals or restores mana. An item
+-- not in here is learned from using it (Camping.lua, Buffs.Learn).
+ns.SLOT_BUFFS = {
+    -- Elixirs
+    [2454] = { buff = 2367, dur = 3600 }, -- Elixir of Minor Strength
+    [2457] = { buff = 2374, dur = 3600 }, -- Elixir of Minor Agility
+    [2458] = { buff = 2378, dur = 3600 }, -- Elixir of Minor Fortitude
+    [3382] = { buff = 3219, dur = 3600 }, -- Minor Troll's Blood Elixir
+    [3383] = { buff = 3166, dur = 1800 }, -- Elixir of Wisdom
+    [3388] = { buff = 3222, dur = 3600 }, -- Lesser Troll's Blood Elixir
+    [3389] = { buff = 3220, dur = 3600 }, -- Elixir of Lesser Defense
+    [3390] = { buff = 3160, dur = 3600 }, -- Elixir of Lesser Agility
+    [3391] = { buff = 3164, dur = 3600 }, -- Elixir of Ogre Strength
+    [3825] = { buff = 3593, dur = 3600 }, -- Elixir of Lesser Fortitude
+    [3826] = { buff = 3223, dur = 3600 }, -- Troll's Blood Elixir
+    [3828] = { buff = 6512, dur = 600 }, -- Draught of Detect Lesser Invisibility
+    [5997] = { buff = 673, dur = 3600 }, -- Elixir of Minor Defense
+    [6373] = { buff = 7844, dur = 1800 }, -- Elixir of Fire Power
+    [8410] = { buff = 10667, dur = 3600 }, -- R.O.I.D.S.
+    [8411] = { buff = 10668, dur = 3600 }, -- Lung Juice Cocktail
+    [8412] = { buff = 10669, dur = 3600 }, -- Ground Scorpok Assay
+    [8423] = { buff = 10692, dur = 3600 }, -- Cerebral Cortex Compound
+    [8424] = { buff = 10693, dur = 3600 }, -- Gizzard Gum
+    [8949] = { buff = 11328, dur = 3600 }, -- Elixir of Agility
+    [8951] = { buff = 11349, dur = 3600 }, -- Elixir of Defense
+    [9088] = { buff = 11371, dur = 1800 }, -- Gift of Arthas
+    [9154] = { buff = 11389, dur = 3600 }, -- Draught of Detect Undead
+    [9155] = { buff = 11390, dur = 1800 }, -- Arcane Elixir
+    [9179] = { buff = 11396, dur = 3600 }, -- Elixir of Greater Intellect
+    [9187] = { buff = 11334, dur = 3600 }, -- Elixir of Greater Agility
+    [9206] = { buff = 11405, dur = 3600 }, -- Elixir of Greater Strength
+    [9233] = { buff = 11407, dur = 3600 }, -- Draught of Detect Demon
+    [9264] = { buff = 11474, dur = 1800 }, -- Elixir of Shadow Power
+    [10592] = { buff = 12608, dur = 600 }, -- Catseye Draught
+    [12820] = { buff = 17038, dur = 1200 }, -- Winterfall Firewater
+    [13445] = { buff = 11348, dur = 3600 }, -- Elixir of Greater Defense
+    [13447] = { buff = 17535, dur = 3600 }, -- Elixir of the Sages
+    [13452] = { buff = 17538, dur = 1800 }, -- Elixir of the Mongoose
+    [13453] = { buff = 17537, dur = 3600 }, -- Elixir of Brute Force
+    [13454] = { buff = 17539, dur = 3600 }, -- Greater Arcane Elixir
+    [17708] = { buff = 21920, dur = 1800 }, -- Elixir of Frost Power
+    [20004] = { buff = 24361, dur = 3600 }, -- Major Troll's Blood Elixir
+    [20007] = { buff = 24363, dur = 3600 }, -- Mageblood Elixir
+    [21546] = { buff = 1310077, dur = 1800 }, -- Elixir of Holy Power
+    [246948] = { buff = 17038, dur = 1200 }, -- Distilled Firewater
+    [247754] = { buff = 1245244, dur = 1800 }, -- Minor Arcane Elixir
+    [247755] = { buff = 1245249, dur = 1800 }, -- Elixir of Minor Force
+    [250328] = { buff = 1250918, dur = 1800 }, -- Elixir of Cunning
+    [250329] = { buff = 1250920, dur = 1800 }, -- Elixir of the Phalanx
+    [250330] = { buff = 1250922, dur = 1800 }, -- Minor Cleric's Elixir
+    [250331] = { buff = 1250924, dur = 1800 }, -- Lesser Cleric's Elixir
+    [250332] = { buff = 1250925, dur = 1800 }, -- Cleric's Elixir
+    [250333] = { buff = 1250926, dur = 1800 }, -- Greater Cleric's Elixir
+    [250334] = { buff = 1250928, dur = 1800 }, -- Elixir of Fortitude
+    [250335] = { buff = 1250931, dur = 1800 }, -- Elixir of Greater Fortitude
+    [250336] = { buff = 1250932, dur = 1800 }, -- Elixir of Wicked Regeneration
+    [250337] = { buff = 1250940, dur = 1800 }, -- Elixir of the Owl
+    [250338] = { buff = 1250941, dur = 1800 }, -- Elixir of Sages
+    [250339] = { buff = 1250942, dur = 1800 }, -- Minor Mageblood Elixir
+    [250340] = { buff = 1250944, dur = 1800 }, -- Lesser Mageblood Elixir
+    [250341] = { buff = 1250948, dur = 1800 }, -- Greater Mageblood Elixir
+    [250342] = { buff = 1250971, dur = 1800 }, -- Lesser Arcane Elixir
+    [250343] = { buff = 1250972, dur = 1800 }, -- Elixir of Nature Power
+    [250344] = { buff = 1250974, dur = 1800 }, -- Elixir of Minor Spirit
+    [250345] = { buff = 1250976, dur = 1800 }, -- Elixir of Lesser Spirit
+    [250346] = { buff = 1250978, dur = 1800 }, -- Elixir of Spirit
+    [250347] = { buff = 1250979, dur = 1800 }, -- Elixir of Greater Spirit
+    [250348] = { buff = 1250981, dur = 1800 }, -- Elixir of the Whale
+    [250349] = { buff = 1250984, dur = 1800 }, -- Elixir of Strength
+    [250350] = { buff = 1250985, dur = 1800 }, -- Elixir of Ferocity
+    [250351] = { buff = 1250986, dur = 1800 }, -- Elixir of the Grizzly
+    [250353] = { buff = 1250988, dur = 1800 }, -- Elixir of Lesser Intellect
+    [250354] = { buff = 1250989, dur = 1800 }, -- Elixir of Intellect
+    [20079] = { buff = 24382, dur = 7200, grp = "zanza" }, -- Spirit of Zanza
+    [20080] = { buff = 24417, dur = 7200, grp = "zanza" }, -- Sheen of Zanza
+    [20081] = { buff = 24383, dur = 7200, grp = "zanza" }, -- Swiftness of Zanza
+    -- Flasks (one at a time)
+    [13510] = { buff = 17626, dur = 7200, grp = "flask" }, -- Flask of the Titans
+    [13511] = { buff = 17627, dur = 7200, grp = "flask" }, -- Flask of Distilled Wisdom
+    [13512] = { buff = 17628, dur = 7200, grp = "flask" }, -- Flask of Supreme Power
+    [13513] = { buff = 17629, dur = 7200, grp = "flask" }, -- Flask of Chromatic Resistance
+    [274273] = { buff = 1293740, dur = 0, grp = "flask" }, -- Flask of Natural Accuracy
+    [274274] = { buff = 1293741, dur = 0, grp = "flask" }, -- Flask of Natural Aggression
+    [274275] = { buff = 1293742, dur = 0, grp = "flask" }, -- Flask of Natural Precision
+    [274276] = { buff = 1293743, dur = 0, grp = "flask" }, -- Flask of Natural Swiftness
+    -- Potions with a long buff
+    [281234] = { buff = 1310655, dur = 600 }, -- Potion of Winterspring Shrouding
+    -- Food whose buff isn't Well Fed
+    [13810] = { buff = 18124, dur = 600 }, -- Blessed Sunfruit
+    -- Drinks whose buff isn't Well Fed
+    [20709] = { buff = 25037, dur = 900 }, -- Rumsey Rum Light
+    [21151] = { buff = 25804, dur = 900 }, -- Rumsey Rum Black Label
+    [287972] = { buff = 25722, dur = 900 }, -- Rumsey Rum Dark
+}
 
 ns.MEDIA = "Interface\\AddOns\\WildSpark\\WildFireKitEmbedded\\media\\"

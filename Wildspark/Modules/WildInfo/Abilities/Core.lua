@@ -1280,6 +1280,12 @@ local function addDescriptionKeyHint(tooltip, keyActive)
 end
 
 function addon.RenderTooltipPreview(tooltip, keyActive, previewSpell)
+    database = database or addon.DB()
+    if type(database) ~= "table" then
+        hideAbilityIconBorders(tooltip)
+        tooltip:Hide()
+        return
+    end
     hideAbilityIconBorders(tooltip)
     tooltip:ClearLines()
     tooltip:SetText(L["Example NPC"], 1, 1, 1)

@@ -1,3 +1,13 @@
+WildSpark 2.15.7
+- Update WildFire to Camping Kit 1.14.0: Find a camp searches the whole zone by hidden whispers, lists every camp in the zone nearest first, and Join asks a player on another layer for a group invite. Add the new "When a player asks to join a camp" setting (Ask me, Invite them automatically, Turn them down). Keep the WildFire name, artwork, settings and Camping Kit sharing compatibility.
+- Update WildGroups to LFG Forever 4.4.0: add "Hide players for" (until next reload, 1 hour, 1 day, 1 week or 1 month) and a Hidden players and groups Reset button in settings. Hidden players and groups stay hidden across reloads.
+- Update WildGS to GearScore Forever 1.6.5: the talent tooltip works independently from the unit score tooltip.
+- Update WildRolls to ForeverLootRollMover 1.3.14: Alt+drag uses guarded temporary mouse capture and clears the invisible mouse surface after Alt release.
+- Guard the WildInfo Abilities tooltip preview when WildInfo is disabled: the preview hides cleanly instead of raising a Lua error.
+- Check the other embedded sources: Forever NPC Abilities 1.10.1, NpcAbilities 1.2.1, Where To Gather Forever 1.0, Where You At 1.0.0, Forever Minimap Target 1.1.0, NewBuffWhoDis 1.0.38, Classic Bestiary 2.0.20261215, Lueur 2.3.0, Layer Anarchy 0.2.8 and ForeverLevelingBiS API v9 are current.
+- Refresh the bundled GearScore database from aotc.gg 1.1.0-20261228 (snapshot 2026-12-28T13:05:37Z): 1,293,118 level-60 players (US 519,378; EU 691,775; KR 57,729; TW 24,236).
+- Bundled Warcraft Logs US PvE rankings: snapshot 2026-12-28T17:46:29Z (13,212 US PvE players, 63,560 boss rows). aotc.gg ranking tooltips are not bundled; only the WildGS GearScore lookup table uses the aotc.gg snapshot.
+- Existing saved settings are kept. Package checks passed; live in-game behavior was not tested.
 WildSpark 2.15.6
 - Fix the duplicate WildLayers command list printed at login: the embedded /ws layers wrapper had replaced the function that registers extra /wl commands, so the diag layers and diag pad registrations printed the command list at startup. /ws layers <command>, /wl diag layers and /wl diag pad now work.
 - Strengthen the standalone layer-addon check: WildLayers now matches loaded Layer Anarchy folders and titles, including folders with a version suffix or another name, so a separate Layer Anarchy install cannot run beside it and double swap actions.

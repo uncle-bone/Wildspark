@@ -151,11 +151,26 @@ local L = {
 	PLAYER_SORT_CLASS_TOOLTIP = "Listings grouped by class.",
 	PLAYER_SORT_ROLE = Blizzard("ROLE", "Role"),
 	PLAYER_SORT_ROLE_TOOLTIP = "Tanks at the top, then healers, then damage.",
-	-- "Show listing notes", the last row of Search: a listing's details text on
+	-- "Show listing notes", right after Sort players by: a listing's details text on
 	-- a line of its own in the players list (core/listpanel.lua, InlineNote).
 	SETTINGS_SHOW_LISTING_NOTES_LABEL = "Show listing notes",
 	SETTINGS_SHOW_LISTING_NOTES_TOOLTIP = "Show the details text players and groups wrote for "
 		.. "their listing on a line of its own in the players list. Takes effect on your next search.",
+	-- "Hide players for", in Search: how long Hide this player and Hide this
+	-- group last, and its five options (core/hiddenlistings.lua). Then the row
+	-- whose Reset button shows everyone again, and the line it prints in chat
+	-- after "LFG Forever: ".
+	SETTINGS_HIDE_DURATION_LABEL = "Hide players for",
+	SETTINGS_HIDE_DURATION_TOOLTIP = "How long a player or group stays hidden after you click Hide "
+		.. "this player or Hide this group. A change applies to the next ones you hide.",
+	HIDE_DURATION_RELOAD = "Until next reload",
+	HIDE_DURATION_HOUR = "1 hour",
+	HIDE_DURATION_DAY = "1 day",
+	HIDE_DURATION_WEEK = "1 week",
+	HIDE_DURATION_MONTH = "1 month",
+	SETTINGS_RESET_HIDDEN_LABEL = "Hidden players and groups",
+	SETTINGS_RESET_HIDDEN_TOOLTIP = "Show every player and group you hid again.",
+	HIDDEN_LISTINGS_SHOWN = "all hidden players and groups are shown again.",
 	-- The Raid manager: one key for the settings section's header and the
 	-- window's fourth tab (core/filterpanel.lua), so the two read alike; the
 	-- section's one checkbox and its tooltip, the author's sentence; and the

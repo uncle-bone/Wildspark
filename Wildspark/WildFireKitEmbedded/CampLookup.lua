@@ -3,6 +3,11 @@ local addonName, ns = ...
 ---------------------------------------------------------------------------
 -- Finding camps on other layers (1.12).
 --
+-- Since 1.14 this asks by hidden whisper first (CampWhisper.lua), which needs
+-- no channel. The lookup channel below is the backup: a searcher joins it
+-- only when a Search has found nothing that way. Its speakers stay in it as
+-- before, for those times and for searchers on older kits.
+--
 -- A zone channel (CampNet.lua) only carries its own layer's camps, so a camp
 -- with a Loom on another layer can't be seen. Putting every layer back on
 -- one channel would crowd it the way CampingKitNet was crowded. Instead each
@@ -73,6 +78,7 @@ local ASK_GAP = 10            -- never ask more often than this
 local IDLE_STOP = 600         -- a search left alone this long stops
 local AFTER_CLOSE = 120       -- seconds a search keeps going after its window closes
 local QUIET_AFTER_ASK = 6     -- seconds after asking with nothing heard: "nothing found"
+local BACKUP_AFTER = 8        -- seconds after a Search's last whisper with nothing found: try the lookup channel
 
 L.MAX_SPEAKERS = MAX_SPEAKERS
 
@@ -84,6 +90,7 @@ local function Settings()
 end
 
 local function Helping() return Settings().campLookupHelp ~= false end
+L.Helping = Helping
 
 local function Now() return Net().Now() end
 
@@ -156,7 +163,7 @@ end
 
 local function StartSpeaking(t)
     speaking, claimAt, speakSince = true, nil, t
-    Net().SendOn(zoneChan, ("S|%d|1"):format(VERSION))
+    Net().SendOn(zoneChan, ("S|%d|1|1"):format(VERSION)) -- (the last 1: reads hidden whispers)
     NextBeat(t)
     Changed()
 end
@@ -210,7 +217,7 @@ local function TickSpeaker(t)
         if not can or not StillOne(t) then
             StopSpeaking(zoneChan)
         elseif t >= beatAt then
-            N.SendOn(zoneChan, ("S|%d|1"):format(VERSION))
+            N.SendOn(zoneChan, ("S|%d|1|1"):format(VERSION))
             NextBeat(t)
         end
         return
@@ -243,7 +250,9 @@ local function Echoed(f, since)
     return false
 end
 
+-- want nil: any camp.
 local function Matches(spells, want)
+    if not want then return true end
     for _, s in ipairs(spells or {}) do
         if want[s] then return true end
     end
@@ -258,6 +267,37 @@ local function Contact(f)
     if f.mine or f.yours then return me end
     if f.fromFull and f.last and Now() - f.last <= CONTACT_FRESH then return f.fromFull end
     return me
+end
+L.Contact = Contact
+
+-- The camps on your layer in this zone to answer with (want nil: all of
+-- them): kit users' own, then Happy Camper's fires (heard first-hand, or
+-- passed on by a kit user who has Happy Camper) unless a kit camp is the
+-- same fire. Not chat posts: their layer isn't known.
+function L.Gather(want)
+    local N, Others, list = Net(), ns.CampOthers, {}
+    local layer = N.Layer()
+    if not layer then return list end
+    local function Fits(f)
+        return f.layer == layer and f.cont and f.wx and N.ZoneOf(f.map) == lookupZone and Matches(f.spells, want)
+            and not (Others and Others.NoFire(f))
+    end
+    local kit = N.Camps()
+    for _, f in ipairs(kit) do
+        if (not f.mine or N.Settled(f)) and Fits(f) then list[#list + 1] = f end
+    end
+    if Others and Others.camps and Settings().campOthers ~= false then
+        for _, f in pairs(Others.camps) do
+            if not f.chat and N.Alive(f) and Fits(f) then
+                local dup = false
+                for _, k in ipairs(kit) do
+                    if k.cont == f.cont and k.wx and Dist(k.wx, k.wy, f.wx, f.wy) <= SAME_FIRE then dup = true break end
+                end
+                if not dup then list[#list + 1] = f end
+            end
+        end
+    end
+    return list
 end
 
 local function EncodeAnswer(f)
@@ -274,35 +314,10 @@ end
 
 local function Answer(want, since)
     if not (speaking and lookupName) then return end
-    local N = Net()
-    local layer = N.Layer()
-    if not layer then return end
-    local Others = ns.CampOthers
-    local function Fits(f)
-        return f.layer == layer and f.cont and f.wx and N.ZoneOf(f.map) == lookupZone and Matches(f.spells, want)
-            and not (Others and Others.NoFire(f)) and not Echoed(f, since)
-    end
-    local sent, kit = 0, N.Camps()
-    for _, f in ipairs(kit) do
+    local sent = 0
+    for _, f in ipairs(L.Gather(want)) do
         if sent >= ANSWER_CAMPS then break end
-        if (not f.mine or N.Settled(f)) and Fits(f) then
-            if N.SendOn(lookupName, EncodeAnswer(f)) then sent = sent + 1 end
-        end
-    end
-    -- Happy Camper's fires on your layer too (heard first-hand, or passed on
-    -- by a kit user who has Happy Camper), unless a kit camp is the same fire.
-    -- Not chat posts: their layer isn't known.
-    if Others and Others.camps and Settings().campOthers ~= false then
-        for _, f in pairs(Others.camps) do
-            if sent >= ANSWER_CAMPS then break end
-            if not f.chat and N.Alive(f) and Fits(f) then
-                local dup = false
-                for _, k in ipairs(kit) do
-                    if k.cont == f.cont and k.wx and Dist(k.wx, k.wy, f.wx, f.wy) <= SAME_FIRE then dup = true break end
-                end
-                if not dup and N.SendOn(lookupName, EncodeAnswer(f)) then sent = sent + 1 end
-            end
-        end
+        if not Echoed(f, since) and Net().SendOn(lookupName, EncodeAnswer(f)) then sent = sent + 1 end
     end
 end
 
@@ -317,7 +332,7 @@ local function OnQuestion(msg, sender)
         if n >= MAX_SPELLS then break end
         want[tonumber(id)], n = true, n + 1
     end
-    if n == 0 then return end
+    if n == 0 then want = nil end -- any camp (1.14; older speakers don't answer this)
     local t = GetTime()
     if answered[sender] and t - answered[sender] < ANSWER_AGAIN then return end
     answered[sender] = t
@@ -341,12 +356,22 @@ end
 ---------------------------------------------------------------------------
 
 local picked = {}    -- [spell] = true: what you're looking for (kept between searches this session)
-local search         -- { touched, askAt, askedAt, closedAt, stopped } while looking
-L.results = {}       -- camps on other layers that answered, while you're looking
+local search         -- { touched, askAt, askedAt, closedAt, stopped, backup, channelAt } while looking
+L.results = {}       -- every camp on other layers heard of while you're looking (L.Found: the ones you want)
 
 local function AnyPicked() return next(picked) ~= nil end
 
-function L.Searching() return search ~= nil and not search.stopped and AnyPicked() end
+function L.Searching() return search ~= nil and not search.stopped end
+
+-- Is this camp one you're looking for? With nothing picked, they all are.
+function L.Wanted(f) return not AnyPicked() or Matches(f.spells, picked) end
+
+-- The camps on other layers with something you're looking for.
+function L.Found()
+    local list = {}
+    for _, f in ipairs(L.results) do if L.Wanted(f) then list[#list + 1] = f end end
+    return list
+end
 
 function L.Picked(spell) return picked[spell] == true end
 
@@ -372,19 +397,25 @@ end
 function L.SetPicked(spell, on)
     if not spell then return end
     picked[spell] = on and true or nil
-    -- What's no longer wanted goes from the results.
-    for i = #L.results, 1, -1 do
-        if not Matches(L.results[i].spells, picked) then table.remove(L.results, i) end
-    end
     Touch(on)
     Changed()
 end
 
 function L.ClearPicked()
     wipe(picked)
-    wipe(L.results)
     Touch()
     Changed()
+end
+
+-- Search clicked: everyone in the zone (CampWhisper.lua).
+function L.Search()
+    Touch()
+    if not ns.CampWhisper.Search() then return false end
+    search.clicked, search.askAt = GetTime(), GetTime() + ASK_EVERY
+    ns.CampWhisper.AskKnown()
+    search.askedAt = GetTime()
+    Changed()
+    return true
 end
 
 -- The search window opened (or something was picked): look, or keep looking.
@@ -400,7 +431,7 @@ function L.Closed()
 end
 
 function L.Stop()
-    if search then search.stopped = true end
+    if search then search.stopped, search.backup, search.clicked = true, nil, nil end
     wipe(L.results)
     Changed()
 end
@@ -408,23 +439,24 @@ end
 -- When you last asked, and whether the search stopped by itself.
 function L.SearchInfo()
     if not search then return nil end
-    return { askedAt = search.askedAt, stopped = search.stopped, idle = search.idle, closedAt = search.closedAt }
+    return { askedAt = search.askedAt, stopped = search.stopped, idle = search.idle, closedAt = search.closedAt,
+        clicked = search.clicked, backup = search.backup, channelAt = search.channelAt }
 end
 
+-- On the lookup channel (the backup).
 local function Ask(t)
     local N = Net()
     local list = L.PickedList()
     local msg = ("Q|%d|%s|%s"):format(VERSION, N.Layer() or "?", table.concat(list, ",", 1, math.min(#list, MAX_SPELLS)))
     if N.SendOn(lookupName, msg) then
-        search.askedAt = t
-        search.askAt = t + ASK_EVERY
+        search.askedAt, search.channelAt = t, t
         Changed()
     end
 end
 
 -- Nothing heard yet since the last question, and it's been a few seconds.
 function L.NothingFound()
-    return search and search.askedAt and GetTime() - search.askedAt >= QUIET_AFTER_ASK and #L.results == 0 or false
+    return search and search.askedAt and GetTime() - search.askedAt >= QUIET_AFTER_ASK and #L.Found() == 0 or false
 end
 
 local PruneResults
@@ -443,9 +475,23 @@ local function TickSearch(t)
     local before = #L.results
     PruneResults()
     if #L.results ~= before then Changed() end
-    if not (AnyPicked() and lookupName) then return end
-    local c = Net().Channel(lookupName)
-    if c and c.state == "in" and t >= search.askAt then Ask(t) end
+    if not lookupName then return end
+    if t >= search.askAt then
+        search.askAt = t + ASK_EVERY
+        search.channelAt = nil -- (and on the lookup channel, if you're in it)
+        if ns.CampWhisper.AskKnown() > 0 then
+            search.askedAt = t
+            Changed()
+        end
+    end
+    -- A Search that found nothing: the lookup channel, until you stop looking.
+    if search.clicked and not search.backup and t - search.clicked >= BACKUP_AFTER
+        and ns.CampWhisper.QuietFor(t) >= BACKUP_AFTER and #L.Found() == 0 then
+        search.backup = true
+        Changed()
+    end
+    local c = search.backup and Net().Channel(lookupName)
+    if c and c.state == "in" and not search.channelAt then Ask(t) end
 end
 
 local function DecodeAnswer(msg, sender)
@@ -455,18 +501,25 @@ local function DecodeAnswer(msg, sender)
         layer = p[3], cont = tonumber(p[4]), wx = tonumber(p[5]), wy = tonumber(p[6]),
         map = tonumber(p[7]), mx = tonumber(p[8]), my = tonumber(p[9]), tier = tonumber(p[10]) or 0,
         spells = {}, endsAt = tonumber(p[12]) or 0, spot = p[13] == "1", contact = p[14],
-        violet = p[15] == "1" or nil, viaHC = p[16] == "h" or nil, speaker = sender,
+        violet = p[15] == "1" or nil, viaHC = p[16] == "h" or nil,
     }
+    for id in (p[11] or ""):gmatch("%d+") do r.spells[#r.spells + 1] = tonumber(id) end
+    return r
+end
+
+-- A camp someone answered with, checked before it's believed. nil if it can't be right.
+local function Checked(r, sender)
     if not (r.layer and r.layer ~= "" and r.layer ~= "?" and r.cont and r.wx and r.wy and r.map) then return nil end
     if r.tier < 0 or r.tier > 3 then return nil end
-    for id in (p[11] or ""):gmatch("%d+") do
-        if #r.spells >= MAX_SPELLS then break end
-        local spell = tonumber(id)
-        if ns.Camp.ObjectBySpell(spell) then r.spells[#r.spells + 1] = spell end
+    if Net().ZoneOf(r.map) ~= lookupZone then return nil end
+    local spells = {}
+    for _, spell in ipairs(r.spells) do
+        if #spells >= MAX_SPELLS then break end
+        if ns.Camp.ObjectBySpell(spell) then spells[#spells + 1] = spell end
     end
-    if #r.spells == 0 then return nil end
+    r.spells = spells
     -- Who to whisper: a plain name, else whoever answered.
-    if type(r.contact) ~= "string" or r.contact == "" or #r.contact > 64 or r.contact:find("[%s|]") then
+    if type(r.contact) ~= "string" or r.contact == "" or #r.contact > 64 or r.contact:find("[%c|,;]") then -- (names can hold a space here)
         r.contact = sender
     end
     local now = Now()
@@ -506,8 +559,15 @@ local function AddResult(r)
     return f
 end
 
+-- A camp from a hidden whisper (CampWhisper.lua).
+function L.Take(r, sender)
+    r = Checked(r, sender)
+    if r and L.Searching() and r.layer ~= Net().Layer() then AddResult(r) end
+end
+
 local function OnAnswer(msg, sender)
     local r = DecodeAnswer(msg, sender)
+    r = r and Checked(r, sender)
     if not r then return end
     -- Speakers: another one has answered for this camp.
     if speaking then
@@ -518,7 +578,7 @@ local function OnAnswer(msg, sender)
         echoes[#echoes + 1] = { layer = r.layer, cont = r.cont, wx = r.wx, wy = r.wy, at = t }
     end
     -- Searchers: what you're looking for (others' questions get answers you hear too).
-    if L.Searching() and r.layer ~= Net().Layer() and Matches(r.spells, picked) then
+    if L.Searching() and r.layer ~= Net().Layer() then
         AddResult(r)
         Changed()
     end
@@ -552,21 +612,21 @@ function L.AddVisible(list)
     if not L.Searching() then return end
     PruneResults()
     local layer = Net().Layer()
-    for _, f in ipairs(L.results) do
+    for _, f in ipairs(L.Found()) do
         f.hereNow = (layer and f.layer == layer) or nil
         f.faded = not f.hereNow or nil
         list[#list + 1] = f
     end
 end
 
--- Camps you can already see (your layer) with something you're looking for.
+-- Camps you can already see (your layer) with something you're looking for (any, with nothing picked).
 function L.OnYourLayer()
     local N = Net()
     local layer = N.Layer()
     local list = {}
-    if not (layer and AnyPicked()) then return list end
+    if not layer then return list end
     for _, f in ipairs(N.Visible()) do
-        if not f.lookup and not f.mine and f.layer == layer and Matches(f.spells, picked)
+        if not f.lookup and not f.mine and f.layer == layer and L.Wanted(f)
             and N.ZoneOf(f.map) == lookupZone then
             list[#list + 1] = f
         end
@@ -587,6 +647,7 @@ function L.OnMessage(kind, msg, sender, on)
         local v, flag = msg:match("^S|(%d+)|([01])")
         if tonumber(v) ~= VERSION then return end
         speakers[full] = flag == "1" and GetTime() or nil
+        if msg:find("^S|%d+|1|1") and Net().Layer() then ns.CampWhisper.Learn(full, lookupZone, Net().Layer()) end
         return
     end
     if on and on ~= lookupName then return end
@@ -604,7 +665,7 @@ end
 
 local function Want(name)
     return function()
-        return Net().Enabled() and name == lookupName and (speaking or L.Searching())
+        return Net().Enabled() and name == lookupName and (speaking or (L.Searching() and search.backup) or false)
     end
 end
 
@@ -625,7 +686,8 @@ function L.Tick()
             wipe(answered)
             -- Another zone: the results were for the old one. Ask again on the new one.
             wipe(L.results)
-            if search and not search.stopped then search.askAt = t + ASK_SOON end
+            ns.CampWhisper.Forget()
+            if search and not search.stopped then search.askAt, search.clicked, search.backup, search.channelAt = t + ASK_SOON, nil, nil, nil end
             Changed()
         end
     end
@@ -639,12 +701,14 @@ function L.Tick()
             resumeUntil = t + RESUME_WAIT
         end
     end
-    if lookupName and (speaking or L.Searching()) and not N.Channel(lookupName) then
+    if lookupName and (speaking or (L.Searching() and search.backup)) and not N.Channel(lookupName) then
         local c = N.ManageChannel(lookupName, Want(lookupName))
         c.zone, c.lookup = true, true -- forgotten once left (CampNet.lua)
     end
     TickSpeaker(t)
     TickSearch(t)
+    ns.CampWhisper.Tick(t)
+    ns.CampJoin.Tick(t)
 end
 
 ---------------------------------------------------------------------------
@@ -652,7 +716,7 @@ end
 ---------------------------------------------------------------------------
 
 function L.Status()
-    local lines, t = {}, GetTime()
+    local lines, t = ns.CampWhisper.Status(), GetTime()
     local N = Net()
     if not lookupName then
         lines[#lines + 1] = "Other layers: no lookup channel until your zone's channel is known."
@@ -674,7 +738,8 @@ function L.Status()
             claimAt and (" (you'll offer in %d s)"):format(math.max(0, math.ceil(claimAt - t))) or "")
     end
     if L.Searching() then
-        lines[#lines + 1] = ("  Looking for %d object(s), %d camp(s) found on other layers."):format(#L.PickedList(), #L.results)
+        lines[#lines + 1] = ("  Looking for %d object(s), %d camp(s) found on other layers%s."):format(#L.PickedList(), #L.Found(),
+            search.backup and " (the lookup channel too: whispers found nothing)" or "")
     end
     return lines
 end

@@ -132,6 +132,11 @@ LFGF.SAVED_KEYS = {
 	-- they always had. .claude/rules/inline-note.md
 	{ key = "showListingNotes", scope = CHARACTER, variable = "LFGFOREVER_SHOW_LISTING_NOTES",
 		type = "boolean", default = true },
+	-- HIDE PLAYERS FOR: how long Hide this player and Hide this group last, one
+	-- of LFGF.HIDE_DURATIONS (core/hiddenlistings.lua, which reads it on each
+	-- hide). .claude/rules/hide-listing.md
+	{ key = "hideDuration", scope = ACCOUNT, variable = "LFGFOREVER_HIDE_DURATION",
+		type = "string", default = "day" },
 
 	-- THE MINIMAP BUTTON (core/minimap.lua). The addon compartment entry is
 	-- declared in the TOC and is not governed by this: it is Blizzard's menu.
@@ -256,6 +261,12 @@ LFGF.SAVED_KEYS = {
 	-- .claude/rules/player-notes.md). A removed setting once saved a boolean
 	-- under this name; anything but a table reads as no notes.
 	{ key = "playerNotes", scope = ACCOUNT, type = "table" },
+	-- Who is hidden from the players list: a player's "Firstname Surname", or a
+	-- group's partyGUID -> the server time the hide ends. Only
+	-- core/hiddenlistings.lua reads and writes them. Not kept here: whoever is
+	-- hidden until the next reload. .claude/rules/hide-listing.md
+	{ key = "hiddenPlayers", scope = ACCOUNT, type = "table" },
+	{ key = "hiddenGroups", scope = ACCOUNT, type = "table" },
 	-- The last forty players who joined your party or raid, newest first,
 	-- each with their name, class, level, GUID, your zone and the time they
 	-- joined (core/recentparty.lua; added in 1.5.0-dev.14,

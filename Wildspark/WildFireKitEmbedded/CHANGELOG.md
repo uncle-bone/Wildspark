@@ -1,17 +1,23 @@
-## Camping Kit 1.12.2
+## Camping Kit 1.14.0
+
+**New**
+- **Find a camp searches the whole zone.** Its new Search button asks up to 50 players in your zone, on every layer, and those with Camping Kit answer with the camps on their map. Search again in a busy zone to ask more. Nothing shows in anyone's chat, and it adds no channel to your list.
+- **See every camp in the zone.** Pick nothing in Find a camp and it lists them all, on any layer, nearest first.
+- **Join a camp on another layer.** The Join button asks a player there for a group invite, which puts you on their layer. They get a small window with an Invite button. Settings can have your kit invite players who ask automatically, or turn them down.
+  - Search and Join only reach players who also have 1.14 or later. Older versions of the kit are still asked, through the kit's search channel, when a search finds nothing.
+
+## Camping Kit 1.13.0
+
+**New**
+- **"Your pick" slots remind you by what's in them.** Put an elixir or a flask in a slot and it reminds you while that buff isn't on you, the way food and weapon buffs already did. Change what's in the slot and the reminder changes with it. The time left on the buff shows below the slot, and the tooltip says whether you have it.
+  - Any flask on you counts for a flask. Rumsey Rum and Blessed Sunfruit remind you too.
+  - Healing potions, combat potions and bandages never remind you.
+  - An item the kit doesn't know, such as a stat scroll, starts reminding you once you've used it while it's in a slot.
+  - Elixirs, flasks, potions and scrolls have to be allowed in the slots first: settings, Your pick slots. Each slot's Remind and Glow boxes turn its reminder off.
+- **Remind before buffs run out.** On the Buttons page of the settings: your slots, Camp Benefits and Well Fed can remind you from 30 seconds to 5 minutes before they run out, with the time left on them. Off to start with. Click a button's name to give it a time of its own.
+  - With a weapon in each hand, a stone, oil or poison goes by the one that runs out first.
+  - If you hide the kit while you have Camp Benefits, it comes back in time for this reminder.
+- In dungeons and raids, where the game hides your buffs from addons, the kit goes by the last time it saw them and what you've used since.
 
 **Fixed**
-- **The kit no longer gets stuck to your mouse when a fight starts.** If you were dragging the kit just as combat began, it stayed attached to the mouse and took every click, so you couldn't click your spells or anything else until you reloaded. Now the kit drops where it is as the fight starts. The same goes for the pin that holds several kits together.
-
-**Also new, from the shared kit code**
-- The kit remembers whether you left it open: open when you log out or reload, it opens again when you're back. It's saved per character.
-- A kit in a tuck box opens and closes in combat too, where it sits in the box.
-
-## Camping Kit 1.12.1
-
-**The kit's channels stay at the end of your channel list**
-- Fixed: the kit's hidden camp channel could take /1, pushing General to /2 and every other channel down one. It happened when the kit joined before General after a login or a loading screen. Once it had /1, each new zone's channel took /1 again.
-- The kit now moves its own channels behind all of your other channels, one step at a time. General gets /1 back and the rest keep their order.
-- A channel you join yourself goes in front of the kit's too, so its number can drop by one or two just after you join.
-- Only the kit's channels are moved, and never during combat.
-- `/ck net` says whether the kit's channels are at the end of the list.
+- **Reminders for buffs you already have when you enter a battleground.** Zoning in could make the kit tell you Camp Benefits or Well Fed was missing with it still on, for the whole match. Your buffs come back a moment after the loading screen, and in a battleground the game then hides them, so the first empty look stuck. The kit now remembers what you had on when you zoned, and gives your buffs a few seconds to come back.

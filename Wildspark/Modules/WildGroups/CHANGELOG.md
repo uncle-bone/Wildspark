@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.4.0
+
+- New: "Hide players for" in LFG Forever's settings, under Search. Choose how long Hide this player and Hide this group last: until next reload, 1 hour, 1 day, 1 week or 1 month. It works for all your characters.
+- Changed: players and groups you hide now stay hidden for 1 day, even after a /reload. Before, they came back after every /reload. Pick "Until next reload" to get that back.
+- New: "Hidden players and groups" right under it. Click Reset to show everyone you hid again.
+
 ## 4.3.0
 
 - Changed: the popup about a 1-star player in your group has a cleaner look. The player, your rating and your note are now in rows that line up, with the player's class icon beside the name and the name in the class's color.

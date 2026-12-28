@@ -216,15 +216,191 @@ local function ScanClashes()
     end
 end
 
+-- A loading screen, and the few seconds after it. Your buffs come back a
+-- moment after the screen does, and in a battleground the client then hides
+-- them: a look taken too soon ("no Camp Benefits, not Well Fed") stuck for
+-- the whole match. So until things settle, a buff that's missing is kept,
+-- unless it would have run out by now. Only the buffs that travel with you:
+-- a campfire's own (nearby, welcoming, violet) stay behind.
+local TRAVELS = { benefits = true, boosted = true, wellRested = true }
+local settling, settles = true, 0
+local function Keep(was)
+    return settling and was and (not was.exp or was.exp <= 0 or was.exp > GetTime()) and was or nil
+end
+
+-- None of your buffs showing can also be the client hiding them without an
+-- error: true if it says it is.
+-- spellID: just that buff (some are never hidden).
+local function AurasHidden(spellID)
+    local Ask = C_Secrets and (spellID and C_Secrets.ShouldSpellAuraBeSecret or C_Secrets.ShouldAurasBeSecret)
+    if not Ask then return false end
+    local ok, hidden = pcall(Ask, spellID)
+    return ok and not U.Sealed(hidden) and hidden and true or false
+end
+
+---------------------------------------------------------------------------
+-- What the items in your "your pick" slots put on you (elixirs, flasks and
+-- the like), the way Consumables Manager does it: by the buff's spell ID, so
+-- in any game language. While the game hides your buffs (in a fight, and in
+-- dungeons and raids) it goes by what it last saw, plus what you use since:
+-- your own cast of an item's buff, or one leaving your bags.
+---------------------------------------------------------------------------
+local Buffs = {
+    on = {},        -- [spellID] = { exp, dur }: every helpful buff on you
+    hidden = false, -- the game isn't showing your buffs right now
+    groups = {},    -- [grp] = { spellID, ... }: only one of these at a time
+    bags = {},      -- [itemID] = how many you had at the last look
+}
+for _, d in pairs(ns.SLOT_BUFFS) do
+    if d.grp then
+        local g = Buffs.groups[d.grp] or {}
+        Buffs.groups[d.grp] = g
+        g[#g + 1] = d.buff
+    end
+end
+
+function Buffs.Scan()
+    if not (C_UnitAuras and C_UnitAuras.GetAuraDataByIndex) then return end
+    local fresh = {}
+    for i = 1, 60 do
+        local ok, a = pcall(C_UnitAuras.GetAuraDataByIndex, "player", i, "HELPFUL")
+        if not ok or U.Sealed(a) or (a and U.Sealed(a.spellId)) then Buffs.hidden = true return end
+        if not a then break end
+        if a.spellId then
+            local exp, dur = a.expirationTime, a.duration
+            if U.Sealed(exp) or U.Sealed(dur) then exp, dur = nil, nil end
+            fresh[a.spellId] = { exp = exp, dur = dur }
+        end
+    end
+    if not next(fresh) and AurasHidden() then Buffs.hidden = true return end
+    for id, was in pairs(Buffs.on) do
+        if not fresh[id] then fresh[id] = Keep(was) end -- (just after a loading screen)
+    end
+    Buffs.on, Buffs.hidden = fresh, false
+end
+
+-- Seconds left on a buff ({ exp, dur }) and its full length: false if it's
+-- not on (or has run out since the game hid it), math.huge if it has no end.
+function Buffs.TimeLeft(b)
+    if not b then return false end
+    if not (b.exp and b.exp > 0) then return math.huge end
+    local left = b.exp - GetTime()
+    if left <= 0 then return false end
+    return left, b.dur
+end
+
+-- The spell an item's Use: casts.
+function Buffs.ItemSpell(id)
+    if not (id and C_Item and C_Item.GetItemSpell) then return nil end
+    local _, spell = C_Item.GetItemSpell(id)
+    return spell
+end
+
+-- The buff an item keeps on you: { buff, dur, grp }, or nil for one that
+-- doesn't (healing potions, bandages, plain food). From the list
+-- (ns.SLOT_BUFFS), or, for one that isn't in it, learned from using it.
+function Buffs.Of(kit, id)
+    local d = ns.SLOT_BUFFS[id]
+    if d then return d end
+    local spell = Buffs.ItemSpell(id)
+    local dur = spell and kit.db.learnedBuffs and kit.db.learnedBuffs[spell]
+    return dur and { buff = spell, dur = dur } or nil
+end
+
+-- An item in a slot that isn't in the list, with its own spell on you as a
+-- buff of 10 minutes or more: one to keep up from now on (a stat scroll, or
+-- an elixir newer than the list).
+Buffs.LONG = 600
+function Buffs.Learn(kit)
+    if Buffs.hidden then return end
+    for _, s in ipairs(ns.SLOTS) do
+        local id = s.pick and kit.cdb.picks[s.key]
+        if id and not ns.SLOT_BUFFS[id] and not ns.WELL_FED_FOOD[id] then
+            local spell = Buffs.ItemSpell(id)
+            local b = spell and Buffs.on[spell]
+            if b and b.dur and b.dur >= Buffs.LONG then
+                kit.db.learnedBuffs = kit.db.learnedBuffs or {}
+                kit.db.learnedBuffs[spell] = b.dur
+            end
+        end
+    end
+end
+
+-- Time left on the buff an item gives, and its full length: nil if it isn't
+-- one to keep up, false if it's not on you, math.huge if it has no end. Any
+-- flask counts for a flask, and any Zanza potion for a Zanza (one at a time);
+-- any Well Fed counts for food.
+function Buffs.Left(kit, id)
+    if ns.WELL_FED_FOOD[id] then return Buffs.TimeLeft(auras.wellFed) end
+    local d = Buffs.Of(kit, id)
+    if not d then return nil end
+    local best, full = Buffs.TimeLeft(Buffs.on[d.buff])
+    for _, spell in ipairs(d.grp and Buffs.groups[d.grp] or {}) do
+        local left, dur = Buffs.TimeLeft(Buffs.on[spell])
+        if left and (not best or left > best) then best, full = left, dur end
+    end
+    return best, full
+end
+
+-- Used while the game hides your buffs: count its buff as on.
+function Buffs.NoteUse(kit, id)
+    if not Buffs.hidden then return end
+    if ns.WELL_FED_FOOD[id] then
+        -- (15 minutes, a few seconds into eating)
+        auras.wellFed = { exp = GetTime() + 910, dur = 900, icon = auras.wellFed and auras.wellFed.icon }
+        return
+    end
+    local d = Buffs.Of(kit, id)
+    if d then Buffs.on[d.buff] = { exp = d.dur > 0 and (GetTime() + d.dur) or 0, dur = d.dur } end
+end
+
+-- Your own cast (always readable): is it the buff of something in a slot?
+function Buffs.OnCast(kit, unit, spellID)
+    if not Buffs.hidden or U.Sealed(unit) or U.Sealed(spellID) or unit ~= "player" then return end
+    for _, s in ipairs(ns.SLOTS) do
+        local id = s.pick and kit.cdb.picks[s.key]
+        local d = id and not ns.WELL_FED_FOOD[id] and Buffs.Of(kit, id)
+        if d and d.buff == spellID then Buffs.NoteUse(kit, id) end
+    end
+end
+
+-- Your bags changed: one fewer of something means you used it.
+function Buffs.OnBags(kit)
+    for _, list in ipairs({ ns.WELL_FED_FOOD, ns.SLOT_BUFFS }) do
+        for id in pairs(list) do
+            local n = U.ItemCount(id)
+            if Buffs.bags[id] == n + 1 then Buffs.NoteUse(kit, id) end
+            Buffs.bags[id] = n
+        end
+    end
+end
+
 -- Keeps what it last knew when the client won't say (usually in combat).
 local lastScanVersion
 local function ScanAuras()
     for key, id in pairs(ns.AURA) do
+        local was = auras[key]
         local ok, a = ReadAura(id)
-        if ok then auras[key] = a end
+        if ok and (a or not AurasHidden(id)) then auras[key] = a or (TRAVELS[key] and Keep(was)) or nil end
     end
+    local fed = auras.wellFed
     ScanWellFed()
+    if not auras.wellFed then auras.wellFed = fed and (AurasHidden() and fed or Keep(fed)) or nil end
     ScanClashes()
+    Buffs.Scan()
+end
+
+-- The world coming up after a loading screen: done runs once it's settled.
+local function Settle(done)
+    settles = settles + 1
+    local mine = settles
+    settling = true
+    local function Settled()
+        if mine ~= settles then return end -- (another loading screen since)
+        settling = false
+        done()
+    end
+    if C_Timer then C_Timer.After(5, Settled) else Settled() end
 end
 
 local function AtCamp() return auras.nearby ~= nil end
@@ -494,25 +670,29 @@ end
 local function IsPoison(id) return id and ns.WEAPON_BUFF_KIND[id] == "poison" or false end
 local function IsImbue(id) return id and ns.WEAPON_BUFF_KIND[id] == "imbue" or false end
 
--- The time left on the first weapon this item fits (main hand first), and
--- whether a weapon it fits is missing it. A poison looks for a poison
+-- The time left on the first weapon this item fits (main hand first),
+-- whether a weapon it fits is missing it, and the least time left on any
+-- weapon it fits. A poison looks for a poison
 -- enchant; a Firestone or Spellstone for an imbue, on the main hand only
 -- (it goes on one weapon); a stone or oil for any other temporary enchant.
 local function WeaponBuffState(id)
     local poison, imbue = IsPoison(id), IsImbue(id)
-    local left, bare = nil, false
+    local left, bare, least = nil, false, nil
     for _, h in ipairs(Hands()) do
         if Fits(id, h.sub) and not (imbue and h.slot ~= 16) then
             local mine
             if poison then mine = h.poison elseif imbue then mine = h.imbue else mine = h.stone end
             if mine then
-                if mine > 0 then left = left or mine end
+                if mine > 0 then
+                    left = left or mine
+                    least = math.min(least or mine, mine)
+                end
             else
                 bare = true
             end
         end
     end
-    return left, bare
+    return left, bare, least
 end
 
 -- Snoozing (from the tent's right-click menu): every reminder glow, and the
@@ -549,20 +729,50 @@ end
 local function RemindOn(kit, key) return kit.db["pop_" .. key] ~= false end
 local function GlowOn(kit, key) return kit.db["glow_" .. key] ~= false end
 
--- What a pick slot's reminder is waiting for, or nil: "weapon" while a
--- weapon its stone, oil or poison fits has none on it (with one in your bags,
--- or a Firestone or Spellstone you can make), "food" while it holds food
--- that makes you Well Fed (ns.WELL_FED_FOOD) and you aren't. Nothing while
--- the reminders are snoozed.
+-- Reminding before a buff runs out, not only once it's gone (as Warlock Kit
+-- does). kit.db.earlyAt: how long before, in seconds, for every reminder (0:
+-- off); kit.db.early[key]: one reminder's own (0: off for that one; nil: the
+-- one for all). key: a pick slot's, or "dial_" and a timer's.
+local Early = {
+    CHOICES = { 30, 60, 120, 180, 300 },     -- for all of them
+    OWN = { 30, 60, 120, 180, 300, 600 },    -- one reminder's own
+}
+function Early.At(kit, key)
+    local db = kit.db
+    local v = type(db.early) == "table" and db.early[key]
+    if not v then v = db.earlyAt end
+    return tonumber(v) or 0
+end
+-- left: seconds left; full: how long the buff lasts, if known (a time as
+-- long as the buff itself would remind you all the time: not then).
+function Early.Low(kit, key, left, full)
+    local at = Early.At(kit, key)
+    if not left or at <= 0 or (full and full > 0 and at >= full) then return false end
+    return left < at
+end
+
+-- What a pick slot's reminder is waiting for, or nil. It depends on what the
+-- slot holds: "weapon" while a weapon its stone, oil or poison fits has none
+-- on it (with one in your bags, or a Firestone or Spellstone you can make);
+-- "buff" while you don't have the buff of the elixir, flask or food in it
+-- (ns.SLOT_BUFFS, ns.WELL_FED_FOOD); "soon" while either is running out,
+-- with the seconds left. Nothing while the reminders are snoozed.
 local function PickNeed(kit, btn)
     local id = btn.itemID
     if not id or Snoozed(kit) then return nil end
+    local key = btn.slot.key
     if IsWeaponBuff(id) then
         if not (U.Owned(id) or CreateFor(id)) then return nil end
-        local _, bare = WeaponBuffState(id)
-        return bare and "weapon" or nil
+        local _, bare, least = WeaponBuffState(id)
+        if bare then return "weapon" end
+        if Early.Low(kit, key, least) then return "soon", least end
+        return nil
     end
-    if ns.WELL_FED_FOOD[id] and not auras.wellFed and U.Owned(id) then return "food" end
+    if not U.Owned(id) then return nil end
+    local left, full = Buffs.Left(kit, id)
+    if left == nil then return nil end
+    if left == false then return "buff" end
+    if Early.Low(kit, key, left, full) then return "soon", left end
     return nil
 end
 
@@ -739,7 +949,11 @@ local function PaintTimers(kit)
         local always = t.always and (not t.needsItem or U.Owned(t.needsItem))
         if t.showSetting and not kit.db[t.showSetting] then a, always = nil, false end -- turned off
         f.stack:SetText(a and a.count and a.count > 1 and a.count or "")
-        local missing = not a and always and not Snoozed(kit)
+        -- (missing, or running out with "Remind before buffs run out" on)
+        local left, full = Buffs.TimeLeft(a)
+        if a and not left then a = nil end -- (it ran out while the game hid your buffs)
+        local missing = always and not Snoozed(kit)
+            and (not a or Early.Low(kit, "dial_" .. f.key, left, full))
         f.wantPop = (missing and kit.db[t.popSetting] ~= false) and true or false
         f.wantGlow = (missing and kit.db[t.glowSetting] ~= false) and true or false
         local compact = kit.compactAngle ~= nil
@@ -778,16 +992,16 @@ local function PaintTimers(kit)
 end
 
 ---------------------------------------------------------------------------
--- What wants your attention: a missing buff (with its Remind or Glow on), or
--- a pick slot whose reminder is due (a weapon needs its stone, oil or
--- poison; time to eat). When that set changes, the kit refreshes so the
+-- What wants your attention: a buff missing or running out (with its Remind
+-- or Glow on), or a pick slot whose reminder is due (a weapon needs its
+-- stone, oil or poison; time to eat, or drink an elixir). When that set changes, the kit refreshes so the
 -- right things pop out, by the tent or in the reminder panel.
 ---------------------------------------------------------------------------
 
 local function AttentionReasons(kit)
     local why = {}
     for _, f in ipairs(dials) do
-        if f.wantPop or f.wantGlow then why[#why + 1] = (f.label or f.key) .. " missing" end
+        if f.wantPop or f.wantGlow then why[#why + 1] = (f.label or f.key) .. " wanted" end
     end
     for _, slot in ipairs(ns.SLOTS) do
         local btn = slot.pick and kit.slots[slot.key]
@@ -824,14 +1038,22 @@ end
 -- Painting helpers
 ---------------------------------------------------------------------------
 
--- Pick slot extras: the time left on the weapon its item fits, below it, and
--- a glow while its reminder is due (PickNeed) and its Glow box is on. The
+-- Pick slot extras: the time left on its item's buff (on the weapon it fits,
+-- or on you; for food, only once it's running out, as the Well Fed timer has
+-- it already), below it, and a glow while its reminder is due (PickNeed) and its Glow box is on. The
 -- copy in the reminder panel follows.
 local function PaintPickSlot(kit, btn)
     local id = btn.itemID
-    local left = id and IsWeaponBuff(id) and WeaponBuffState(id)
-    btn.note:SetText(left and U.FormatLeft(left) or "")
-    kit:SetGlow(btn, (GlowOn(kit, btn.slot.key) and PickNeed(kit, btn)) and true or false)
+    local need, left = PickNeed(kit, btn)
+    if id and not left then
+        if IsWeaponBuff(id) then
+            left = WeaponBuffState(id)
+        elseif not ns.WELL_FED_FOOD[id] then
+            left = Buffs.Left(kit, id)
+        end
+    end
+    btn.note:SetText(left and left < math.huge and U.FormatLeft(left) or "")
+    kit:SetGlow(btn, (need and GlowOn(kit, btn.slot.key)) and true or false)
     if btn.twin and kit.MirrorTwin then kit:MirrorTwin(btn) end
 end
 
@@ -1000,6 +1222,16 @@ local function SlotTooltip(kit, btn)
         GameTooltip:AddLine("Drag " .. AcceptsText(kit.db) .. " here, or right-click to choose from what you carry. Weapon buffs are sharpening stones, weightstones, oils, poisons, Firestones and Spellstones.", 1, 1, 1, true)
     elseif id then
         GameTooltip:SetItemByID(id)
+        -- An elixir, flask or food: whether you have its buff.
+        local left = nil
+        if data.pick and not IsWeaponBuff(id) then left = Buffs.Left(kit, id) end
+        if left == false then
+            GameTooltip:AddLine(" ")
+            GameTooltip:AddLine("You don't have this buff.", GLOW[1], GLOW[2], GLOW[3])
+        elseif left then
+            GameTooltip:AddLine(" ")
+            GameTooltip:AddLine(left < math.huge and ("You have this buff: " .. U.FormatLeft(left) .. " left.") or "You have this buff.", 0.3, 1, 0.4)
+        end
         if not U.Owned(id) then
             GameTooltip:AddLine(" ")
             local create = data.pick and CreateFor(id)
@@ -1292,9 +1524,8 @@ for _, s in ipairs(ns.SLOTS) do
             SlotPaint(kit, btn)
             PickTwinSetup(btn)
         end
-        -- With the kit closed, a pick slot whose reminder is due (a weapon
-        -- needs its stone, oil or poison; Well Fed food while you're not
-        -- Well Fed) pops out, if its Remind box is on: beside the tent, or in
+        -- With the kit closed, a pick slot whose reminder is due (its buff
+        -- is missing or running out: PickNeed) pops out, if its Remind box is on: beside the tent, or in
         -- the reminder panel. Pinned, it stays by the tent and its copy goes
         -- in the panel too (panelPinned, below).
         d.Pop = function(kit, btn) return RemindOn(kit, s.key) and PickNeed(kit, btn) ~= nil end
@@ -1361,10 +1592,21 @@ local function BenefitsLeft()
     return b.exp - GetTime()
 end
 
+-- How many seconds before Camp Benefits runs out the kit comes back: its own
+-- setting, or sooner if the Camp Benefits reminder is set to remind sooner.
+local function BenefitsShowAt(kit)
+    local db = kit.db
+    local at = (db.benefitsShowAt or 0) * 60
+    if db.showBenefits ~= false and (db.benefitsPop ~= false or db.benefitsGlow ~= false) then
+        at = math.max(at, Early.At(kit, "dial_benefits"))
+    end
+    return at
+end
+
 local function CoveredByBenefits(kit)
     if not kit.db.hideWithBenefits then return false end
     local left = BenefitsLeft()
-    return left ~= nil and left > (kit.db.benefitsShowAt or 0) * 60
+    return left ~= nil and left > BenefitsShowAt(kit)
 end
 
 local function WantAway(kit)
@@ -1379,8 +1621,8 @@ local function WakeForBenefits(kit)
     if not (C_Timer and kit.away and CoveredByBenefits(kit)) then return end
     local left = BenefitsLeft()
     if left == math.huge then return end -- (no timer: the buff dropping refreshes the kit)
-    local wait = left - (kit.db.benefitsShowAt or 0) * 60 + 0.5
-    local key = auras.benefits.exp .. ":" .. (kit.db.benefitsShowAt or 0)
+    local wait = left - BenefitsShowAt(kit) + 0.5
+    local key = auras.benefits.exp .. ":" .. BenefitsShowAt(kit)
     if kit.benefitsWake == key then return end -- (already set for this buff and time)
     kit.benefitsWake = key
     C_Timer.After(math.max(1, wait), function()
@@ -1486,6 +1728,7 @@ ns.kit = Core.NewKit({
         pop_food = true, glow_food = true, pop_food2 = true, glow_food2 = true,
         pop_pick5 = true, glow_pick5 = true, pop_weapon = true, glow_weapon = true,
         pop_weapon2 = true, glow_weapon2 = true,
+        earlyAt = 0,          -- remind this many seconds before a buff runs out too (0: only once it's gone); early[key]: one reminder's own (Early)
         -- Extra kinds the "your pick" slots take (ns.PICK_EXTRAS), all off:
         pickPotions = false, pickElixirs = false, pickFlasks = false,
         pickScrolls = false, pickBandages = false, pickGadgets = false,
@@ -1503,7 +1746,8 @@ ns.kit = Core.NewKit({
         campRow = true,       -- open kit at a camp: what's there, in a row over the kit
         campAnnounce = true,  -- the chat button that announces the camp
         campShare = true,     -- share camps with other kit users on your layer (CampNet.lua)
-        campLookupHelp = true, -- may answer for your layer when others look for camps (CampLookup.lua)
+        campLookupHelp = true, -- answer when others look for camps on your layer (CampWhisper.lua, CampLookup.lua)
+        campJoin = "ask",    -- a player wants an invite to a camp on your layer: "ask" you, "auto" invite, "never" (CampJoin.lua)
         campOthers = false,   -- optional reports from other addons and chat (CampOthers.lua)
         campWorldMap = true,  -- tent pins for camps on the world map
         campMinimap = true,   -- ... and on the minimap
@@ -1697,6 +1941,7 @@ ns.kit = Core.NewKit({
             lastScanVersion = version
             ScanAuras()
         end
+        Buffs.Learn(kit)
         ApplyAway(kit)
         ResolveProfessions()
         -- Which timers show decides where everything sits on an edge, so
@@ -1719,8 +1964,14 @@ ns.kit = Core.NewKit({
         CheckAttention(kit)
     end,
     events = {
+        PLAYER_LEAVING_WORLD = function() settling = true end, -- (a loading screen: Settle)
+        PLAYER_ENTERING_WORLD = function(kit) Settle(function() Refresh(kit) end) end,
         UI_ERROR_MESSAGE = function(kit, ...) ns.Camp.OnError(kit, ...) end,
-        UNIT_SPELLCAST_SUCCEEDED = function(kit, ...) ns.Camp.OnCast(kit, ...) end,
+        UNIT_SPELLCAST_SUCCEEDED = function(kit, unit, castGUID, spellID)
+            Buffs.OnCast(kit, unit, spellID)
+            ns.Camp.OnCast(kit, unit, castGUID, spellID)
+        end,
+        BAG_UPDATE_DELAYED = Buffs.OnBags, -- (Kit Core refreshes the kit after)
         SKILL_LINES_CHANGED = Refresh,
         PLAYER_EQUIPMENT_CHANGED = function(kit) RequestRefresh(kit) end, -- weapon swapped
         UNIT_INVENTORY_CHANGED = function(kit, unit) if unit == "player" then kit:PaintAll() end end, -- weapon buff on/off
@@ -1744,7 +1995,33 @@ ns.kit = Core.NewKit({
         local function Box(key, tip, off)
             return { tbl = db, key = key, default = true, fn = both, tip = tip, off = off }
         end
+        local function Ago(v) return v >= 60 and (math.floor(v / 60) .. " min") or (v .. " sec") end
+        -- One reminder's own time, in its row (opened).
+        local function EarlyTime(key)
+            local list = { { "all", "As above" }, { 0, "Off" } }
+            for _, v in ipairs(Early.OWN) do list[#list + 1] = { v, Ago(v) } end
+            return {
+                kind = "dropdown", name = "Before it runs out", list = list,
+                tip = "How long before it runs out this one reminds you, with the time left on it. As above: the time at the top of this page. Off: only once it's gone.",
+                get = function()
+                    local at = tonumber(db.earlyAt) or 0
+                    list[1][2] = "As above (" .. (at > 0 and Ago(at) or "Off") .. ")"
+                    local v = type(db.early) == "table" and db.early[key]
+                    return v or "all"
+                end,
+                set = function(v)
+                    db.early = type(db.early) == "table" and db.early or {}
+                    db.early[key] = v ~= "all" and v or nil
+                end,
+                fn = both,
+            }
+        end
         S.Header("Buttons")
+        local earlyList = { { 0, "Off" } }
+        for _, v in ipairs(Early.CHOICES) do earlyList[#earlyList + 1] = { v, Ago(v) } end
+        S.Dropdown(db, "earlyAt", "Remind before buffs run out",
+            "What's in your 'your pick' slots, Camp Benefits and Well Fed remind you this long before they run out, not only once they're gone, with the time left on them. Off: only once they're gone. To give one its own time, click its name below.",
+            0, earlyList, both)
         S.Note("Click a button's name for more. Hover a box for what it does. Which reminders go in the reminder panel is on its own page.")
 
         local rows = { { group = "Your pick slots" } }
@@ -1757,7 +2034,8 @@ ns.kit = Core.NewKit({
                         local b = kit.slots and kit.slots[s.key]
                         return b and b.itemID and U.ItemIcon(b.itemID) or nil
                     end,
-                    hint = "What it reminds you of depends on what it holds: a sharpening stone, weightstone, oil or poison while a weapon it fits has none on it; a Firestone or Spellstone while your main hand doesn't have it (with none left, a click makes one); food or drink that makes you Well Fed while you're not Well Fed. Anything else in it doesn't remind you.",
+                    hint = "What it reminds you of depends on what it holds: a sharpening stone, weightstone, oil or poison while a weapon it fits has none on it; a Firestone or Spellstone while your main hand doesn't have it (with none left, a click makes one); food or drink that makes you Well Fed while you're not Well Fed; an elixir, flask or anything else with a long buff while you don't have that buff. Healing potions, bandages and the like don't remind you. Something the kit doesn't know yet starts reminding you once you've used it from the slot.",
+                    more = { EarlyTime(s.key) },
                     cells = {
                         pin = Pin(s.key),
                         remind = Box("pop_" .. s.key, "With the kit closed, " .. s.label .. " pops out beside the tent while its reminder is due (or in the reminder panel, if you've put it there). Pinned, it's out anyway, and its copy goes in the reminder panel too."),
@@ -1770,6 +2048,7 @@ ns.kit = Core.NewKit({
         rows[#rows + 1] = {
             label = "Camp Benefits", icon = SpellIcon(ns.AURA.benefits),
             hint = "The timer under the tent, greyed out while you don't have the buff. Show or hide it on General.",
+            more = { EarlyTime("dial_benefits") },
             cells = {
                 pin = Pin("dial_benefits", "Always beside the tent when the kit is closed, even while you have the buff (this character only). Shift-right-clicking the timer does the same."),
                 remind = Box("benefitsPop", "With the kit closed, the Camp Benefits timer shows beside the tent while you don't have the buff.", function() return db.showBenefits == false end),
@@ -1779,6 +2058,7 @@ ns.kit = Core.NewKit({
         rows[#rows + 1] = {
             label = "Well Fed", icon = SpellIcon(ns.WELL_FED_SPELL),
             hint = "The timer under the tent, greyed out while you're not Well Fed. Food that makes you Well Fed in a 'your pick' slot reminds you too, on its own row. Show or hide the timer on General.",
+            more = { EarlyTime("dial_wellFed") },
             cells = {
                 pin = Pin("dial_wellFed", "Always beside the tent when the kit is closed, even while you're Well Fed (this character only). Shift-right-clicking the timer does the same."),
                 remind = Box("wellFedPop", "With the kit closed, the Well Fed timer shows beside the tent while you're not Well Fed.", function() return db.showWellFed == false end),
@@ -1895,8 +2175,12 @@ ns.kit = Core.NewKit({
             true, function() ns.CampNet.Apply() end)
         S.Only(function() return db.campShare ~= false end)
         S.Checkbox(db, "campLookupHelp", "Help WildFire users on other layers find camps",
-            "Find a camp (the tent's right-click menu) looks for camps with a Loom, a Laboratory and so on, on every layer of your zone. Two WildFire or Camping Kit users on each layer answer for the camps on their map. When it's you, the kit is in one more hidden channel, and a player looking may whisper you for an invite to your layer. Off: it's never you. You can still look yourself.",
+            "Find a camp (the tent's right-click menu) looks for camps on every layer of your zone. When a WildFire user looks, your kit tells theirs about the camps on your map, by a whisper neither of you sees. Two WildFire users on each layer also wait in one more hidden channel, as a backup and for older versions of the kit. Off: your kit doesn't answer. You can still look yourself.",
             true, function() ns.CampNet.Apply() end)
+        S.Only(function() return db.campShare ~= false end)
+        S.Dropdown(db, "campJoin", "When a player asks to join a camp",
+            "A player on another layer found a camp on yours and would like a group invite to get there. Ask me: a window with an Invite button comes up (not in combat). Invite them: your kit invites them right away and says so in chat. Turn them down: your kit says no for you.",
+            "ask", { { "ask", "Ask me" }, { "auto", "Invite them automatically" }, { "never", "Turn them down" } })
         S.Checkbox(db, "campOthers", "Show camps from other addons and chat",
             "Adds camps from other camping addons, and map pins players post about a camp in chat. The kit doesn't join another addon's channel or send anything there: kit users who also have that addon installed pass on its camps in their zone and on their layer to the rest of the kit users there (you do too, if you have it). Chat posts stay on your map. Faded means it can't tell if that camp is on your layer, or it was only posted in chat or roughly placed.",
             true, function() ns.CampOthers.Apply() end)

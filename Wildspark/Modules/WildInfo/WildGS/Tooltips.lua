@@ -219,11 +219,13 @@ local function OnUnitTooltip(tooltip, data)
   if not guid then return end
 
   AddTargetLine(tooltip, unit, guid)
-  if not NS.DB().showUnitTooltip then return end
+  -- score et spécialisation : deux options indépendantes, une même inspection
+  local db = NS.DB()
+  if not (db.showUnitTooltip or db.showTalentTooltip) then return end
 
   local entry
   if guid == NS.GUID("player") then
-    entry = NS.GetPlayerEntry()
+    entry = db.showUnitTooltip and NS.GetPlayerEntry()
   else
     entry = NS.GetCached(guid)
     if not entry then
@@ -232,7 +234,7 @@ local function OnUnitTooltip(tooltip, data)
       entry = NS.GetKnownByName(NS.FullName(unit), NS.UnitClassToken(unit)) or NS.GetKnown(guid)
     end
   end
-  if entry and entry.score > 0 then
+  if db.showUnitTooltip and entry and entry.score > 0 then
     AddUnitLines(tooltip, entry)
   end
   AddTalentLine(tooltip, guid)
@@ -241,13 +243,11 @@ end
 -- Quand une inspection se termine, compléter l'infobulle déjà affichée.
 NS.OnScoreUpdated(function(guid, entry)
   if not NS.Enabled() or not GameTooltip:IsShown() then return end
-  if not NS.DB().showUnitTooltip or entry.score <= 0 then return end
   local unit = CurrentTooltipUnit(GameTooltip, guid)
-  if unit and NS.GUID(unit) == guid then
-    AddUnitLines(GameTooltip, entry)
-    AddTalentLine(GameTooltip, guid)
-    GameTooltip:Show()
-  end
+  if not unit or NS.GUID(unit) ~= guid then return end
+  local showScore = NS.DB().showUnitTooltip and entry.score > 0
+  if showScore then AddUnitLines(GameTooltip, entry) end
+  if AddTalentLine(GameTooltip, guid) or showScore then GameTooltip:Show() end
 end)
 
 -- Talents lus un peu après le score (relectures différées de Talents.lua).

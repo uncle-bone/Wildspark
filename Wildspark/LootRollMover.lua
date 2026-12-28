@@ -1,5 +1,5 @@
--- WildRolls 1.3.13 - WoW Forever 1.60.1 / Interface 16001
--- Native loot windows support Alt+drag through frame-independent cursor polling.
+-- WildRolls 1.3.14 - WoW Forever 1.60.1 / Interface 16001
+-- Native loot windows support Alt+drag through guarded temporary mouse capture.
 -- Edit Mode, the controller loot UI and Blizzard native roll actions remain intact.
 -- Built from the working 1.2.6 positioning path; saved positions are preserved.
 
@@ -7,7 +7,7 @@ local ADDON_NAME, root = ...
 local MOD = root.WildLootRolls or {}
 root.WildLootRolls = MOD
 _G.WildLootRolls = MOD
-local ADDON_VERSION = "1.3.13"
+local ADDON_VERSION = "1.3.14"
 
 WildLootRollCharDB = WildLootRollCharDB or {}
 
@@ -1294,22 +1294,38 @@ anchor:SetScript("OnDragStop", function(self) EndEditDrag(self) end)
 popupAnchor:SetScript("OnDragStart", function(self) BeginEditDrag(self) end)
 popupAnchor:SetScript("OnDragStop", function(self) EndEditDrag(self) end)
 
--- Hold Alt to enable a temporary, invisible mouse-capturing surface above
--- each shown native roll frame. This prevents the game-world camera from
--- receiving the drag's initial mouse-down. Without Alt, the surface is hidden
--- and all original Blizzard loot buttons remain fully clickable.
+-- Alt+drag uses a temporary mouse surface. Never leave an invisible
+-- mouse catcher active after Alt release, even if a modifier event is lost.
 local altDragging = false
 local dragCursorX, dragCursorY = nil, nil
 local dragStartX, dragStartY = nil, nil
 local dragPoint, dragRelativePoint = nil, nil
 local dragDriver = CreateFrame("Frame")
-
 local altDragSurfaces = {}
+local MouseGuard = {driver = CreateFrame("Frame"), elapsed = 0}
+
+function MouseGuard.Visible(frame)
+    if not frame or not frame.IsShown or not frame:IsShown() then return false end
+    if frame.IsVisible and not frame:IsVisible() then return false end
+    if frame.GetEffectiveAlpha and frame:GetEffectiveAlpha() <= 0 then return false end
+    return true
+end
+
+function MouseGuard.Disable(surface)
+    -- Separate calls so a failed mouse update cannot prevent hiding.
+    pcall(surface.EnableMouse, surface, false)
+    pcall(surface.Hide, surface)
+end
+
 local function StopAltDragging()
     if not altDragging then return end
+    local target = MouseGuard.target
     altDragging = false
+    MouseGuard.target, MouseGuard.owner = nil, nil
     dragDriver:SetScript("OnUpdate", nil)
     dragCursorX, dragCursorY = nil, nil
+    -- The diagnostic sample is entirely isolated from saved loot positions.
+    if target ~= anchor then return end
     SafeCall("save drag", SaveRollPosition)
     if not InCombat() then
         SafeCall("roll anchor", PositionAnchor)
@@ -1322,7 +1338,6 @@ local function CanAltMove()
     if not WildLootRollCharDB or WildLootRollCharDB.enabled == false then return false end
     if editModeActive then return false end
     if type(InCombatLockdown) == "function" and InCombatLockdown() then
-        -- Avoid modifying native protected Blizzard roll frames in combat.
         return false
     end
     return type(GetCursorPosition) == "function"
@@ -1330,43 +1345,20 @@ local function CanAltMove()
         and type(IsMouseButtonDown) == "function"
 end
 
-local function CursorOver(frame, cursorX, cursorY)
-    if not frame or not frame.IsShown or not frame:IsShown() then return false end
-    if frame.IsMouseOver and frame:IsMouseOver() then return true end
-    -- The native window may have a child consuming mouse input; geometry
-    -- fallback still recognizes the cursor inside the parent loot window.
-    if not frame.GetLeft or not frame.GetRight or not frame.GetTop or not frame.GetBottom then return false end
-    local left, right, top, bottom = frame:GetLeft(), frame:GetRight(), frame:GetTop(), frame:GetBottom()
-    return left and right and top and bottom
-        and cursorX >= left and cursorX <= right
-        and cursorY >= bottom and cursorY <= top
-end
-
-local function IsCursorOverLoot(cursorX, cursorY)
-    if gamepadTestPreview and CursorOver(gamepadTestPreview, cursorX, cursorY) then return true end
-    local gamepad = _G.GamepadGroupLootRollFrame
-    if gamepad and CursorOver(gamepad, cursorX, cursorY) then return true end
-    for i = 1, MAX_LOOT_FRAMES do
-        if CursorOver(GetLootFrame(i), cursorX, cursorY) then return true end
-    end
-    return false
-end
-
 local UpdateAltDrag
-local function StartAltDragging(cursorX, cursorY)
-    if not CanAltMove() or altDragging then return end
-    local point, _, relativePoint, x, y = anchor:GetPoint(1)
+local function StartAltDragging(cursorX, cursorY, owner)
+    if not CanAltMove() or not IsAltKeyDown() or altDragging or not MouseGuard.Visible(owner) then return end
+    local target = owner == MouseGuard.testFrame and owner or anchor
+    local point, _, relativePoint, x, y = target:GetPoint(1)
     if not point then return end
+    MouseGuard.target, MouseGuard.owner = target, owner
     dragPoint, dragRelativePoint = point, relativePoint or point
     dragStartX, dragStartY = Finite(x, 0), Finite(y, 0)
     dragCursorX, dragCursorY = cursorX, cursorY
     altDragging = true
     dragDriver:SetScript("OnUpdate", function()
         if not SafeCall("Alt drag", UpdateAltDrag) then
-            for _, surface in pairs(altDragSurfaces) do
-                pcall(surface.EnableMouse, surface, false)
-                pcall(surface.Hide, surface)
-            end
+            for _, surface in pairs(altDragSurfaces) do MouseGuard.Disable(surface) end
             StopAltDragging()
         end
     end)
@@ -1374,34 +1366,46 @@ end
 
 UpdateAltDrag = function()
     if not altDragging then return end
-    if not CanAltMove() then
+    if not CanAltMove() or not IsAltKeyDown() or not MouseGuard.Visible(MouseGuard.owner) then
+        RefreshAltInput()
+        return
+    end
+    if not IsMouseButtonDown("LeftButton") then
         StopAltDragging()
         return
     end
-    local leftDown = IsMouseButtonDown("LeftButton") and true or false
-    local altDown = IsAltKeyDown() and true or false
     local rawX, rawY = GetCursorPosition()
     local scale = UIParent:GetEffectiveScale()
     if not scale or scale == 0 then scale = 1 end
-    local cursorX, cursorY = rawX / scale, rawY / scale
-    if altDragging then
-        if not leftDown or not altDown then
-            StopAltDragging()
-        else
-            local deltaX, deltaY = cursorX - dragCursorX, cursorY - dragCursorY
-            local x, y = dragStartX + deltaX, dragStartY + deltaY
-            local _, _, _, oldX, oldY = anchor:GetPoint(1)
-            if x ~= oldX or y ~= oldY then
-                anchor:ClearAllPoints()
-                anchor:SetPoint(dragPoint, UIParent, dragRelativePoint, x, y)
-            end
-        end
+    local x = dragStartX + rawX / scale - dragCursorX
+    local y = dragStartY + rawY / scale - dragCursorY
+    local target = MouseGuard.target
+    local _, _, _, oldX, oldY = target:GetPoint(1)
+    if x ~= oldX or y ~= oldY then
+        target:ClearAllPoints()
+        target:SetPoint(dragPoint, UIParent, dragRelativePoint, x, y)
     end
 end
 
--- A temporary child surface handles only Alt+mouse-down; its mouse events
--- never reach the game world, unlike a global cursor poll alone. It does not
--- replace or reparent the Blizzard buttons, and is hidden without Alt.
+-- The guard is idle unless a capture surface was armed. In particular,
+-- it covers a missed MODIFIER_STATE_CHANGED even before a drag starts.
+function MouseGuard.Wake()
+    if MouseGuard.watching then return end
+    MouseGuard.watching = true
+    MouseGuard.elapsed = 0
+    MouseGuard.driver:SetScript("OnUpdate", function(_, dt)
+        MouseGuard.elapsed = MouseGuard.elapsed + dt
+        if MouseGuard.elapsed < 0.05 then return end
+        MouseGuard.elapsed = 0
+        RefreshAltInput()
+    end)
+end
+
+function MouseGuard.Sleep()
+    MouseGuard.watching = false
+    MouseGuard.driver:SetScript("OnUpdate", nil)
+end
+
 local function RegisterAltDrag(frame)
     if not frame or not frame.CreateFontString or not frame.GetFrameLevel then return end
     if altDragSurfaces[frame] then return end
@@ -1410,58 +1414,146 @@ local function RegisterAltDrag(frame)
     surface:SetFrameLevel(frame:GetFrameLevel() + 30)
     surface:EnableMouse(false)
     surface:RegisterForDrag("LeftButton")
-    surface:SetScript("OnMouseDown", function(self, button)
-        if button ~= "LeftButton" or not CanAltMove() or not IsAltKeyDown() then return end
+    local function Begin()
+        if not CanAltMove() or not IsAltKeyDown() then
+            RefreshAltInput()
+            return
+        end
         local x, y = GetCursorPosition()
         local scale = UIParent:GetEffectiveScale()
         if not scale or scale == 0 then scale = 1 end
-        StartAltDragging(x / scale, y / scale)
+        StartAltDragging(x / scale, y / scale, frame)
+    end
+    surface:SetScript("OnMouseDown", function(_, button)
+        if button == "LeftButton" then Begin() end
     end)
-    surface:SetScript("OnMouseUp", function(self, button)
-        if button == "LeftButton" then StopAltDragging() end
+    surface:SetScript("OnMouseUp", function(_, button)
+        if button == "LeftButton" then StopAltDragging(); RefreshAltInput() end
     end)
-    surface:SetScript("OnDragStart", function(self)
-        if not altDragging and CanAltMove() and IsAltKeyDown() then
-            local x, y = GetCursorPosition()
-            local scale = UIParent:GetEffectiveScale()
-            if not scale or scale == 0 then scale = 1 end
-            StartAltDragging(x / scale, y / scale)
-        end
+    surface:SetScript("OnDragStart", function()
+        if not altDragging then Begin() end
     end)
-    surface:SetScript("OnDragStop", function() StopAltDragging() end)
+    surface:SetScript("OnDragStop", function() StopAltDragging(); RefreshAltInput() end)
     surface:Hide()
     altDragSurfaces[frame] = surface
+    if frame.HookScript then
+        frame:HookScript("OnHide", function()
+            MouseGuard.Disable(surface)
+            if MouseGuard.owner == frame then StopAltDragging() end
+            RefreshAltInput()
+        end)
+    end
     if RefreshAltInput then RefreshAltInput() end
 end
 RegisterGamepadTestSurface = RegisterAltDrag
 
+function MouseGuard.Allowed(frame)
+    return MouseGuard.Visible(frame) and
+        (frame == _G.GamepadGroupLootRollFrame or frame == gamepadTestPreview
+        or frame == MouseGuard.testFrame or not EUIOwnsKeyboardRolls())
+end
+
 local function UpdateAltDragSurfaces()
-    -- Keep the active surface visible until mouse release, even if Alt was
-    -- released a fraction of a frame earlier. Normal votes are unobstructed.
     local active = CanAltMove() and IsAltKeyDown()
+    local anyActive = false
     for frame, surface in pairs(altDragSurfaces) do
-        local allowed = frame == _G.GamepadGroupLootRollFrame or frame == gamepadTestPreview or not EUIOwnsKeyboardRolls()
-        local visible = active and allowed and frame.IsShown and frame:IsShown()
-        if visible then
+        if active and MouseGuard.Allowed(frame) then
             local desired = frame:GetFrameLevel() + 30
             if surface:GetFrameLevel() ~= desired then surface:SetFrameLevel(desired) end
-            surface:EnableMouse(true)
+            if not surface.IsMouseEnabled or not surface:IsMouseEnabled() then
+                surface:EnableMouse(true)
+            end
             if not surface:IsShown() then surface:Show() end
+            anyActive = true
         else
-            surface:EnableMouse(false)
-            if surface:IsShown() then surface:Hide() end
+            MouseGuard.Disable(surface)
+        end
+    end
+    -- Do the input cleanup before any position-saving code can fail.
+    if anyActive then MouseGuard.Wake() else MouseGuard.Sleep() end
+    if altDragging and (not active or not MouseGuard.Allowed(MouseGuard.owner)) then
+        StopAltDragging()
+    end
+    if MouseGuard.testPending and not active then
+        local test = altDragSurfaces[MouseGuard.testFrame]
+        if test then
+            local disabled = not test:IsShown() and
+                (not test.IsMouseEnabled or not test:IsMouseEnabled())
+            MouseGuard.testPending = false
+            MouseGuard.testStatus:SetText(disabled and "Stale overlay: PASS" or "Stale overlay: FAIL")
+            Print(disabled and "PASS: stale capture cleared automatically." or "FAIL: stale capture remains.")
         end
     end
 end
 
 RefreshAltInput = function()
-    if altDragging and (not CanAltMove() or not IsAltKeyDown()) then StopAltDragging() end
     if not SafeCall("Alt input", UpdateAltDragSurfaces) then
-        for _, surface in pairs(altDragSurfaces) do
-            pcall(surface.EnableMouse, surface, false)
-            pcall(surface.Hide, surface)
+        for _, surface in pairs(altDragSurfaces) do MouseGuard.Disable(surface) end
+        MouseGuard.Sleep()
+        StopAltDragging()
+        if MouseGuard.testPending then
+            MouseGuard.testPending = false
+            MouseGuard.testStatus:SetText("Stale overlay: ERROR")
+            Print("Mouse capture test encountered an error.")
         end
     end
+end
+
+-- Solo diagnostic: a fake window uses the very same mouse surface as real
+-- rolls. A real clickable button verifies normal input after Alt release.
+-- A deliberately stale capture is armed only on this sample, then the
+-- watchdog must clear it without relying on a modifier event.
+function MouseGuard.ToggleTest()
+    if MouseGuard.testFrame and MouseGuard.testFrame:IsShown() then
+        MouseGuard.testPending = false
+        MouseGuard.testFrame:Hide()
+        RefreshAltInput()
+        Print("mouse test closed.")
+        return
+    end
+    if not CanAltMove() or IsAltKeyDown() then
+        Print("close Edit Mode, leave combat and release Alt before starting the mouse test.")
+        return
+    end
+    local frame = MouseGuard.testFrame
+    if not frame then
+        frame = CreateFrame("Frame", "WildRollsMouseTest", UIParent)
+        MouseGuard.testFrame = frame
+        frame:SetSize(277, 100)
+        frame:SetFrameStrata("DIALOG")
+        frame:SetClampedToScreen(true)
+        frame:EnableMouse(false)
+        local bg = frame:CreateTexture(nil, "BACKGROUND")
+        bg:SetAllPoints(frame)
+        bg:SetColorTexture(0.06, 0.07, 0.08, 0.95)
+        CosmeticText(frame, "Loot roll - mouse test", "GameFontNormal", 260, 18,
+            "TOP", frame, "TOP", 0, -6)
+        MouseGuard.testStatus = CosmeticText(frame, "Stale overlay: checking...", "GameFontHighlightSmall", 260, 18,
+            "TOP", frame, "TOP", 0, -27)
+        local button = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+        button:SetSize(210, 26)
+        button:SetPoint("BOTTOM", frame, "BOTTOM", 0, 9)
+        MouseGuard.testButton, MouseGuard.testClicks = button, 0
+        button:SetScript("OnClick", function(self)
+            MouseGuard.testClicks = MouseGuard.testClicks + 1
+            self:SetText("Click OK (" .. MouseGuard.testClicks .. ")")
+        end)
+        frame:Hide()
+    end
+    frame:ClearAllPoints()
+    frame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+    MouseGuard.testClicks = 0
+    MouseGuard.testButton:SetText("Click test (0)")
+    MouseGuard.testStatus:SetText("Stale overlay: checking...")
+    frame:Show()
+    RegisterAltDrag(frame)
+    local surface = altDragSurfaces[frame]
+    MouseGuard.testPending = true
+    surface:EnableMouse(true)
+    surface:Show()
+    MouseGuard.Wake()
+    Print("click the test button, then Alt+drag the sample. Release Alt and click again.")
+    Print("The counter should increase on every normal click. /wildrolls testclick closes the sample.")
 end
 
 local hookRoll = false
@@ -1959,6 +2051,10 @@ local function UpdateEditMode()
         StopAltDragging()
         UpdateAltDrag()
         if gamepadTestPreview then gamepadTestPreview:Hide() end
+        if MouseGuard.testFrame then
+            MouseGuard.testPending = false
+            MouseGuard.testFrame:Hide()
+        end
         PositionAnchor()
         PositionPopupAnchor()
         EnsureEditSettings()
@@ -2073,6 +2169,8 @@ SlashCmdList["WILDROLLS"] = function(message)
         PositionLootFrames()
         if RefreshPreviewLayout then RefreshPreviewLayout() end
         Print("loot roll stacking: " .. argument)
+    elseif command == "testclick" then
+        MouseGuard.ToggleTest()
     elseif command == "testpad" or command == "testgamepad" then
         ToggleGamepadTestPreview()
     elseif command == "status" then
@@ -2087,7 +2185,7 @@ SlashCmdList["WILDROLLS"] = function(message)
     else
         -- Legacy unlock/lock commands remain retired; no unlock toggle required.
         Print("Use Esc > Edit Mode, or hold Alt and drag a real loot-roll window to reposition it.")
-        Print("Options: /wildrolls reset [roll|received|all], /wildrolls preview on|off, /wildrolls stack up|down, /wildrolls testpad, /wildrolls scale 0.70-1.40, /wildrolls spacing 0-24, /wildrolls counts on|off, /wildrolls timer on|off, /wildrolls opacity 20-100, /wildrolls ontop on|off, /wildrolls status")
+        Print("Options: /wildrolls reset [roll|received|all], /wildrolls preview on|off, /wildrolls stack up|down, /wildrolls testpad, /wildrolls testclick, /wildrolls scale 0.70-1.40, /wildrolls spacing 0-24, /wildrolls counts on|off, /wildrolls timer on|off, /wildrolls opacity 20-100, /wildrolls ontop on|off, /wildrolls status")
     end
 end
 
