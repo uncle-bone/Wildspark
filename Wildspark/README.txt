@@ -1,3 +1,6 @@
+WildSpark 2.15.8
+2.15.8: Adds a WildInfo option, "Hide friendly nameplates in cities". Friendly player, pet and NPC nameplates are hidden in cities and sanctuaries; enemy nameplates stay visible; leaving the city or turning the option off shows them again. The game's own nameplate settings are not changed.
+
 WildSpark 2.15.7
 2.15.7: Updates WildFire to Camping Kit 1.14.0 (whole-zone camp search and Join invites), WildGroups to LFG Forever 4.4.0 (Hide players for, Hidden players and groups reset), WildGS to GearScore Forever 1.6.5 (talent tooltip option), and WildRolls to ForeverLootRollMover 1.3.14 (guarded Alt+drag capture). Guards the WildInfo ability tooltip preview when WildInfo is disabled. Refreshes the GearScore database (aotc.gg 1.1.0-20261228, 1,293,118 players) and bundles Warcraft Logs US PvE snapshot 2026-12-28T17:46:29Z (13,212 players, 63,560 boss rows).
 

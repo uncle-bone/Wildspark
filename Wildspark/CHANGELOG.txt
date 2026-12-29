@@ -1,3 +1,7 @@
+WildSpark 2.15.8
+- Add a WildInfo option, "Hide friendly nameplates in cities" (off by default). While you are in a city or sanctuary, nameplates for friendly players, pets and NPCs are hidden. Enemy nameplates stay visible. Leaving the city or turning the option off shows them again. WildInfo does not change the game's own nameplate settings.
+- Existing saved settings are kept. Package checks passed; live in-game behavior was not tested.
+
 WildSpark 2.15.7
 - Update WildFire to Camping Kit 1.14.0: Find a camp searches the whole zone by hidden whispers, lists every camp in the zone nearest first, and Join asks a player on another layer for a group invite. Add the new "When a player asks to join a camp" setting (Ask me, Invite them automatically, Turn them down). Keep the WildFire name, artwork, settings and Camping Kit sharing compatibility.
 - Update WildGroups to LFG Forever 4.4.0: add "Hide players for" (until next reload, 1 hour, 1 day, 1 week or 1 month) and a Hidden players and groups Reset button in settings. Hidden players and groups stay hidden across reloads.

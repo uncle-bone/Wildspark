@@ -19,6 +19,7 @@ ns.defaults = {
     buffCastersDebuffs = true, -- include debuff auras
     buffCastersOthers = false, -- also show casters on other units
     buffCastersNative = true, -- use the game's caster line (works with AuraContainer tooltips)
+    hideCityNameplates = false, -- hide friendly nameplates in cities
 }
 
 -- ns.db is the saved settings table, available from ADDON_LOADED on.
@@ -113,6 +114,9 @@ end
 function ns.ReleaseData()
     if ns.dataReleased then return end
     ns.dataReleased = true
+    if addonNS.WildInfoNameplates and addonNS.WildInfoNameplates.Shutdown then
+        pcall(addonNS.WildInfoNameplates.Shutdown)
+    end
     if addonNS.WildInfoWcl and addonNS.WildInfoWcl.CacheStatic then
         pcall(addonNS.WildInfoWcl.CacheStatic)
     end

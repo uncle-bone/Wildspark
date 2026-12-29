@@ -58,6 +58,22 @@ function module.SetGatherSourcesEnabled(enabled)
     db.gatherSources = enabled and true or false
 end
 
+function module.GetHideCityNameplates()
+    local db = settings()
+    return module.IsEnabled() and db ~= nil and db.hideCityNameplates == true
+end
+
+function module.SetHideCityNameplates(enabled)
+    local db = settings()
+    if not db then return end
+    local on = enabled and true or false
+    if core and core.SetOption then
+        core.SetOption("hideCityNameplates", on)
+    else
+        db.hideCityNameplates = on
+    end
+end
+
 function module.GetBuffCastersEnabled()
     local db = settings()
     return module.IsEnabled() and db ~= nil and db.buffCasters ~= false
