@@ -1693,14 +1693,16 @@ events:SetScript("OnUpdate", function(_, elapsed)
 		return
 	end
 	sincePoll = sincePoll + elapsed
-	if sincePoll >= POLL_INTERVAL then
-		sincePoll = 0
+	if sincePoll < POLL_INTERVAL then return end
+	sincePoll = 0
+	-- A disabled WildSpark does nothing here: no CVars, no target checks.
+	if db.enabled then
 		glow.softTargetSafety.Update(elapsed)
 		WatchLine()
 		EnsureIconCVars()
 		Evaluate()
-		if ns.AutoPushSpells then ns.AutoPushSpells.Drain() end
 	end
+	if ns.AutoPushSpells then ns.AutoPushSpells.Drain() end
 end)
 
 local handlers = {}
@@ -1979,7 +1981,7 @@ end
 function handlers.NAME_PLATE_UNIT_ADDED(unit)
 	ns.NotifyLifecycle("onNameplateAdded", unit)
 	activeUnits[unit] = true
-	Evaluate()
+	if db.enabled then Evaluate() end
 end
 
 function handlers.NAME_PLATE_UNIT_REMOVED(unit)

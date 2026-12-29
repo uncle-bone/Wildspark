@@ -518,7 +518,7 @@ end
 -- Plain buttons laid over the boss tiles while Shift is held, so a Shift-click
 -- clears that boss's death mark instead of targeting it. They stay hidden in
 -- combat, where only the secure target buttons work.
-local shiftClicks, shiftDriver, shiftAge
+local shiftClicks, shiftDriver, shiftAge, shiftActive
 
 local function shiftButton(i)
   if not shiftClicks then shiftClicks = {} end
@@ -580,6 +580,14 @@ local function ensureShiftDriver()
   shiftDriver = CreateFrame("Frame", nil, UIParent)
   shiftDriver:Hide()
   shiftDriver:SetScript("OnUpdate", function(_, elapsed)
+    if not IsShiftKeyDown() then
+      if shiftActive then
+        shiftActive = nil
+        hideShiftClicks()
+      end
+      return
+    end
+    shiftActive = true
     shiftAge = (shiftAge or 0) + (elapsed or 0)
     if shiftAge < 0.05 then return end
     shiftAge = 0
@@ -642,6 +650,7 @@ function UI.Hide()
     if markPop and not inCombat() then markPop:Hide() end
     frame:Hide()
   end
+  shiftActive = nil
   hideShiftClicks()
   if shiftDriver then shiftDriver:Hide() end
   GameTooltip:Hide()

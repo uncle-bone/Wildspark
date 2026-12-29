@@ -871,8 +871,10 @@ end
 
 local function EdgeTick(_, dt)
     if InCombatLockdown() then return end
+    local edges = Edges()
+    if #edges == 0 then return end
     local now = GetTime()
-    for _, g in ipairs(Edges()) do
+    for _, g in ipairs(edges) do
         local k = g.keys[1]
         local api = k and D.kits[k]
         local st = k and D.edgeState[k]

@@ -797,8 +797,10 @@ end
 
 local GLOW_HALF = 0.7
 C.glows = C.glows or setmetatable({}, { __mode = "k" })
+C.glowOn = C.glowOn or 0
 C.glowClock = C.glowClock or CreateFrame("Frame")
 C.glowClock:SetScript("OnUpdate", function()
+    if C.glowOn <= 0 then return end
     local t = GetTime() % (GLOW_HALF * 2) / GLOW_HALF
     local k = t <= 1 and t or (2 - t)
     k = 0.5 - 0.5 * math.cos(k * math.pi)
@@ -1219,9 +1221,13 @@ function Kit:SetGlow(frame, on, color)
     if on then
         local c = color or self.cfg.glowColor or { 1, 0.82, 0.3 }
         frame.glow:SetVertexColor(c[1], c[2], c[3])
-        if not frame.glow:IsShown() then frame.glow:Show() end
+        if not frame.glow:IsShown() then
+            frame.glow:Show()
+            C.glowOn = (C.glowOn or 0) + 1
+        end
     elseif frame.glow:IsShown() then
         frame.glow:Hide()
+        C.glowOn = math.max(0, (C.glowOn or 0) - 1)
     end
 end
 
@@ -1524,15 +1530,17 @@ end
 -- True when a spell is short of the power it costs (mana, mostly) right
 -- now. Looked up as the rank you'd cast, so a cheaper rank still counts.
 -- Anything the game won't tell an addon (a secret value) counts as fine.
+local function SpellNotUsable(f, key)
+    local _, noMana = f(key)
+    return noMana and true or false
+end
+
 function U.OutOfMana(spell)
     if not spell then return false end
     local key = type(spell) == "number" and spell or U.SpellByName(spell) or spell
     local f = (C_Spell and C_Spell.IsSpellUsable) or IsUsableSpell
     if not f then return false end
-    local ok, short = pcall(function()
-        local _, noMana = f(key)
-        return noMana and true or false
-    end)
+    local ok, short = pcall(SpellNotUsable, f, key)
     return ok and short or false
 end
 

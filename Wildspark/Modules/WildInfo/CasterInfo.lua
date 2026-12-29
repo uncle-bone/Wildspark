@@ -17,6 +17,15 @@ _G.WildInfoCasterInfo = API
 local NATIVE_CVAR = "tooltipShowAuraCasterNames"
 local NATIVE_LINE_TYPE = 51 -- Enum.TooltipDataLineType.AuraCaster (12.1.5+)
 
+local function Index(t, k) return t[k] end
+local AURA_FILTERS = { "HELPFUL", "HARMFUL" }
+local TOOLTIP_SIDES = { "TextLeft", "TextRight" }
+local CASTER_TOKENS = { "player", "pet", "target", "focus", "mouseover" }
+for i = 1, 4 do CASTER_TOKENS[#CASTER_TOKENS + 1] = "party" .. i end
+for i = 1, 40 do CASTER_TOKENS[#CASTER_TOKENS + 1] = "raid" .. i end
+for i = 1, 8 do CASTER_TOKENS[#CASTER_TOKENS + 1] = "boss" .. i end
+for i = 1, 5 do CASTER_TOKENS[#CASTER_TOKENS + 1] = "arena" .. i end
+
 local debugMode = false
 local stats = { callbacks = 0, methods = 0, tooltip = 0, matched = 0, shown = 0, captured = 0, missing = 0, ambiguous = 0, getter = 0, native = 0, nonGame = 0, addFailed = 0, unresolved = 0, deltas = 0 }
 local cache = {} -- auraInstanceID -> { spellID, name, class, guid, unit }
@@ -52,7 +61,7 @@ end
 
 local function Field(data, key)
 	if data == nil or not Safe(data) then return nil end
-	local ok, value = pcall(function() return data[key] end)
+	local ok, value = pcall(Index, data, key)
 	if ok and Safe(value) then return value end
 end
 
@@ -106,23 +115,19 @@ end
 -------------------------------------------------------------------------------
 
 local function GetCVarValue(name)
-	local ok, okCall, value = pcall(function()
-		local fn = (C_CVar and C_CVar.GetCVar) or GetCVar
-		if type(fn) ~= "function" then return false end
-		return true, fn(name)
-	end)
-	if ok and okCall and Safe(value) then return value end
+	local fn = (C_CVar and C_CVar.GetCVar) or GetCVar
+	if type(fn) ~= "function" then return nil end
+	local ok, value = pcall(fn, name)
+	if ok and Safe(value) then return value end
 end
 
 local function SetCVarValue(name, value)
 	if GetCVarValue(name) == nil then return false end
 	local wanted = tostring(value)
-	local ok, okSet, result = pcall(function()
-		local fn = (C_CVar and C_CVar.SetCVar) or SetCVar
-		if type(fn) ~= "function" then return false end
-		return true, fn(name, wanted)
-	end)
-	if not ok or not okSet or result == false then return false end
+	local fn = (C_CVar and C_CVar.SetCVar) or SetCVar
+	if type(fn) ~= "function" then return false end
+	local ok, result = pcall(fn, name, wanted)
+	if not ok or result == false then return false end
 	return GetCVarValue(name) == wanted
 end
 
@@ -255,12 +260,7 @@ local function CasterFromGUID(guid)
 			end
 		end
 	end
-	local tokens = { "player", "pet", "target", "focus", "mouseover" }
-	for i = 1, 4 do tokens[#tokens + 1] = "party" .. i end
-	for i = 1, 40 do tokens[#tokens + 1] = "raid" .. i end
-	for i = 1, 8 do tokens[#tokens + 1] = "boss" .. i end
-	for i = 1, 5 do tokens[#tokens + 1] = "arena" .. i end
-	for _, token in ipairs(tokens) do
+	for _, token in ipairs(CASTER_TOKENS) do
 		if UnitHasGUID(token, guid) then
 			local fullName = TokenName(token)
 			if fullName then
@@ -410,7 +410,7 @@ local function ScanUnit(unit)
 	if not Safe(unit) or type(unit) ~= "string" or unit == "" then return end
 	local active = {}
 	local complete = true
-	for _, filter in ipairs({ "HELPFUL", "HARMFUL" }) do
+	for _, filter in ipairs(AURA_FILTERS) do
 		for index = 1, 255 do
 			local aura, readable = AuraByIndex(unit, index, filter)
 			if not readable then complete = false break end
@@ -446,7 +446,7 @@ local function CaptureList(unit, updateInfo)
 	local added = Field(updateInfo, "addedAuras")
 	if not Safe(added) or type(added) ~= "table" then return end
 	for i = 1, 64 do
-		local ok, aura = pcall(function() return added[i] end)
+		local ok, aura = pcall(Index, added, i)
 		if not ok or aura == nil then break end
 		if Safe(aura) and type(aura) == "table" then Capture(aura, unit) end
 	end
@@ -494,7 +494,7 @@ end
 
 local function MatchingSpell(spell)
 	local found
-	for _, filter in ipairs({ "HELPFUL", "HARMFUL" }) do
+	for _, filter in ipairs(AURA_FILTERS) do
 		for index = 1, 255 do
 			local aura = AuraByIndex("player", index, filter)
 			if not aura then break end
@@ -510,7 +510,7 @@ end
 local function MatchingName(name)
 	if type(name) ~= "string" or name == "" then return nil end
 	local found
-	for _, filter in ipairs({ "HELPFUL", "HARMFUL" }) do
+	for _, filter in ipairs(AURA_FILTERS) do
 		for index = 1, 255 do
 			local aura = AuraByIndex("player", index, filter)
 			if not aura then break end
@@ -532,7 +532,7 @@ end
 -- pcall for every tooltip lookup so one protected tooltip cannot break others.
 local function TooltipMethod(tooltip, name)
 	if not tooltip then return nil end
-	local ok, fn = pcall(function() return tooltip[name] end)
+	local ok, fn = pcall(Index, tooltip, name)
 	if ok and type(fn) == "function" then return fn end
 end
 
@@ -570,7 +570,7 @@ local function HasTooltipLine(tooltip, wanted)
 	local nameOK, name = pcall(nameFn, tooltip)
 	if not nameOK or not Safe(name) or type(name) ~= "string" or name == "" then return false end
 	for i = 1, count do
-		for _, side in ipairs({ "TextLeft", "TextRight" }) do
+		for _, side in ipairs(TOOLTIP_SIDES) do
 			local line = rawget(_G, name .. side .. i)
 			if line and type(line.GetText) == "function" then
 				local textOK, text = pcall(line.GetText, line)
@@ -724,13 +724,13 @@ end
 -- (for example under combat secrecy).
 local function NativeLineState(data)
 	if not Safe(data) then return false, false end
-	local ok, lines = pcall(function() return data.lines end)
-	if not ok or not Safe(lines) or type(lines) ~= "table" then return false, false end
+	local okLines, lines = pcall(Index, data, "lines")
+	if not okLines or not Safe(lines) or type(lines) ~= "table" then return false, false end
 	local wanted = (Enum and Enum.TooltipDataLineType and Enum.TooltipDataLineType.AuraCaster)
 		or NATIVE_LINE_TYPE
 	local readable = true
 	for i = 1, 64 do
-		local okLine, line = pcall(function() return lines[i] end)
+		local okLine, line = pcall(Index, lines, i)
 		if not okLine then
 			readable = false
 			break
@@ -740,7 +740,7 @@ local function NativeLineState(data)
 			readable = false
 			break
 		end
-		local okType, lineType = pcall(function() return line.type end)
+		local okType, lineType = pcall(Index, line, "type")
 		if not okType or not Safe(lineType) then
 			readable = false
 			break
@@ -897,35 +897,48 @@ events:RegisterEvent("PLAYER_LOGIN")
 events:RegisterEvent("PLAYER_REGEN_ENABLED")
 events:RegisterEvent("ADDON_LOADED")
 events:SetScript("OnEvent", function(_, event, arg1, arg2)
-	InstallTooltipHook()
-	InstallAuraMethodHooks()
-	InstallElvHooks()
 	if event == "ADDON_LOADED" then
 		if type(arg1) == "string" and arg1 ~= ADDON_NAME then return end
+		InstallTooltipHook()
+		InstallAuraMethodHooks()
+		InstallElvHooks()
 		ApplyNative()
 		return
 	end
-	ApplyNative()
-	if not Enabled() then
-		waiting = {}
-		return
-	end
 	if event == "PLAYER_ENTERING_WORLD" or event == "PLAYER_LOGIN" then
+		InstallTooltipHook()
+		InstallAuraMethodHooks()
+		InstallElvHooks()
+		ApplyNative()
+		if not Enabled() then
+			waiting = {}
+			return
+		end
 		cache = {}
 		waiting = {}
 		ScanUnit("player")
 	elseif event == "PLAYER_REGEN_ENABLED" then
+		ApplyNative()
+		if not Enabled() then
+			waiting = {}
+			return
+		end
 		ScanUnit("player")
 	elseif event == "UNIT_AURA" then
+		if not Enabled() then return end
 		local unit = arg1
 		if not Safe(unit) or type(unit) ~= "string" or unit == "" then return end
+		if unit ~= "player" then
+			if not OthersShown() then return end
+			if not (unit:match("^party%d+$") or unit:match("^raid%d+$")) then return end
+		end
 		if Restricted() then return end
 		if unit == "player" then
 			if not ApplyDelta("player", arg2) then
 				CaptureList("player", arg2)
 				ScanUnit("player")
 			end
-		elseif OthersShown() and (unit:match("^party%d+$") or unit:match("^raid%d+$")) then
+		else
 			CaptureList(unit, arg2)
 			ScanUnit(unit)
 		end

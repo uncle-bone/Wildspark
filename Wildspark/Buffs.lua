@@ -291,19 +291,59 @@ local function BasicOK(unit, inPvPInstance)
   return true
 end
 
-local UNITS = { "player", "target", "focus" }
-for i = 1, 4  do UNITS[#UNITS + 1] = "party" .. i end
-for i = 1, 40 do UNITS[#UNITS + 1] = "raid" .. i end
-for i = 1, 40 do UNITS[#UNITS + 1] = "nameplate" .. i end
+local CORE_UNITS = { "player", "target", "focus" }
+local FALLBACK_NAMEPLATE_UNITS = {}
+for i = 1, 40 do FALLBACK_NAMEPLATE_UNITS[#FALLBACK_NAMEPLATE_UNITS + 1] = "nameplate" .. i end
 
 local skipUntil = {}
+local lastPrune = 0
 
 local function FindTarget()
   local fUnit, fBuff, fID, count = nil, nil, nil, 0
   local byBuff = {}
   local seen, now = {}, GetTime()
   local inPvPInstance = InPvPInstance()
-  for _, unit in ipairs(UNITS) do
+  -- Drop old skip/blocked records now and then so the tables stay small.
+  if now - lastPrune > 60 then
+    lastPrune = now
+    for guid, untilAt in pairs(skipUntil) do
+      if untilAt <= now then skipUntil[guid] = nil end
+    end
+    for guid, list in pairs(blocked) do
+      local any = false
+      for spell, untilAt in pairs(list) do
+        if untilAt <= now then list[spell] = nil else any = true end
+      end
+      if not any then blocked[guid] = nil end
+    end
+  end
+  -- Only look at units that can exist now: the group you are in and the
+  -- nameplates the client actually shows.
+  local units = { CORE_UNITS[1], CORE_UNITS[2], CORE_UNITS[3] }
+  if type(IsInGroup) == "function" and IsInGroup() then
+    if type(IsInRaid) == "function" and IsInRaid() then
+      local n = type(GetNumGroupMembers) == "function" and GetNumGroupMembers() or 40
+      if n > 40 then n = 40 end
+      for i = 1, n do units[#units + 1] = "raid" .. i end
+    else
+      for i = 1, 4 do units[#units + 1] = "party" .. i end
+    end
+  end
+  local okPlates, plates = false, nil
+  if type(C_NamePlate) == "table" and type(C_NamePlate.GetNamePlates) == "function" then
+    okPlates, plates = pcall(C_NamePlate.GetNamePlates)
+  end
+  if okPlates then
+    if type(plates) == "table" then
+      for _, plate in ipairs(plates) do
+        local token = plate.namePlateUnitToken
+        if type(token) == "string" then units[#units + 1] = token end
+      end
+    end
+  else
+    for _, token in ipairs(FALLBACK_NAMEPLATE_UNITS) do units[#units + 1] = token end
+  end
+  for _, unit in ipairs(units) do
     if BasicOK(unit, inPvPInstance) then
       local guid = UnitGUID(unit)
       if guid and not seen[guid] and not (skipUntil[guid] and skipUntil[guid] > now) then
@@ -670,7 +710,7 @@ local t = 0
 holder:SetScript("OnUpdate", function(_, dt)
   if not BuffsEnabled() then return end
   t = t + dt
-  if t < 0.25 then return end
+  if t < 0.5 then return end
   t = 0
 
   -- The visibility frame should already be hidden in paused areas. Keep the scan itself
@@ -691,6 +731,11 @@ holder:SetScript("OnUpdate", function(_, dt)
     moreText:SetText("")
     label:SetText("In combat")
     bg:SetColorTexture(0.5, 0, 0, 0.6)
+    return
+  end
+
+  if ForeverBuffs_CharDB and ForeverBuffs_CharDB.hidden then
+    SetGlow(false)
     return
   end
 

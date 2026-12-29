@@ -1026,6 +1026,12 @@ local function RequestRefresh(kit, delay)
     end
 end
 
+-- Aura changes come in bursts (procs, totems, buffs): coalesce them into one
+-- refresh instead of a full kit refresh for every event.
+local function AuraChanged(kit)
+    RequestRefresh(kit, 0.25)
+end
+
 local function CheckAttention(kit)
     local sig = table.concat(AttentionReasons(kit), "|")
     if sig ~= lastAttention then
@@ -1977,7 +1983,7 @@ ns.kit = Core.NewKit({
         UNIT_INVENTORY_CHANGED = function(kit, unit) if unit == "player" then kit:PaintAll() end end, -- weapon buff on/off
     },
     unitEvents = {
-        UNIT_AURA = { units = { "player" }, fn = Refresh },
+        UNIT_AURA = { units = { "player" }, fn = AuraChanged },
     },
 
     -- A Buttons page of the kit's own, right after General (Kit Core v24), in

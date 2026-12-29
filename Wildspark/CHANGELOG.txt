@@ -1,3 +1,7 @@
+WildSpark 2.15.9
+- Performance pass to reduce lag and stuttering. WildFire merges player aura changes into one queued refresh (0.25 s) instead of a full kit refresh for every aura event; WildBuffs scans every 0.5 s and checks only your real group and the nameplates the game shows; WildInfo buff casters no longer reinstall hooks or rewrite CVars on aura events; the WildInfo "Hide friendly nameplates in cities" option registers its events and 2 s safety check only while it is on; WildTarget's Shift-click overlay updates only while Shift is held; WildSpark stops polling CVars and targets while it is off; WildFire glows and the kit edge ticker idle without work; old WildBuffs and WildGS Nearby session records are pruned.
+- Bundled Warcraft Logs US PvE rankings: snapshot 2026-12-29T09:32:10Z (13,965 US PvE players, 68,494 boss rows). aotc.gg ranking tooltips are not bundled; only the WildGS GearScore lookup table uses the aotc.gg snapshot.
+- Existing saved settings are kept. Package checks passed; live in-game behavior was not tested.
 WildSpark 2.15.8
 - Add a WildInfo option, "Hide friendly nameplates in cities" (off by default). While you are in a city or sanctuary, nameplates for friendly players, pets and NPCs are hidden. Enemy nameplates stay visible. Leaving the city or turning the option off shows them again. WildInfo does not change the game's own nameplate settings.
 - Existing saved settings are kept. Package checks passed; live in-game behavior was not tested.

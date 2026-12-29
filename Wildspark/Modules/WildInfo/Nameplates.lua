@@ -3,6 +3,7 @@
 -- pet and NPC nameplates while the player is in a city and shows them again
 -- when leaving. Enemy nameplates stay visible. The game's nameplate CVars are
 -- not changed, so the game's own nameplate options stay as the player set them.
+-- Events and the safety ticker exist only while the option is on.
 
 local _, addonNS = ...
 local ns = addonNS.WildInfoCore or {}
@@ -38,17 +39,21 @@ local CITY_NAMES = {
     ["dalaran"] = true,
 }
 
-local EVENT_NAMES = {
+local ZONE_EVENTS = {
     "PLAYER_ENTERING_WORLD",
     "ZONE_CHANGED",
     "ZONE_CHANGED_INDOORS",
     "ZONE_CHANGED_NEW_AREA",
+}
+local PLATE_EVENTS = {
     "NAME_PLATE_UNIT_ADDED",
     "NAME_PLATE_UNIT_REMOVED",
 }
 
 local frame, ticker
 local installed = false
+local eventsRegistered = false
+local tickerRunning = false
 
 local function IsSecret(value)
     if type(ns.IsSecret) == "function" then return ns.IsSecret(value) end
@@ -101,14 +106,17 @@ function module.IsInCity()
     return false
 end
 
+local function IsActive()
+    return type(ns.IsActive) == "function" and ns.IsActive()
+end
+
 local function OptionEnabled()
     local db = ns.db or rawget(_G, "WildInfoCharDB")
     return type(db) == "table" and db.hideCityNameplates == true
 end
 
 local function ShouldHide()
-    return installed and type(ns.IsActive) == "function" and ns.IsActive()
-        and OptionEnabled() and module.IsInCity()
+    return installed and OptionEnabled() and IsActive() and module.IsInCity()
 end
 
 local function RestoreAlpha(unitFrame)
@@ -150,17 +158,19 @@ local function IsFriendly(unit)
     return friendly == true
 end
 
+-- Plain accessors so the pcall calls below do not create a closure per plate.
+local function ReadUnitFrame(plate) return plate.UnitFrame end
+local function ReadUnitToken(plate) return plate.namePlateUnitToken or plate.unitToken end
+
 local function UnitFrameOf(plate)
     if not plate then return nil end
-    local ok, unitFrame = pcall(function() return plate.UnitFrame end)
+    local ok, unitFrame = pcall(ReadUnitFrame, plate)
     if ok then return unitFrame end
 end
 
 local function UnitOf(plate)
     if not plate then return nil end
-    local ok, unit = pcall(function()
-        return plate.namePlateUnitToken or plate.unitToken
-    end)
+    local ok, unit = pcall(ReadUnitToken, plate)
     if ok and unit then return unit end
     local unitFrame = UnitFrameOf(plate)
     return unitFrame and unitFrame.unit or nil
@@ -169,32 +179,38 @@ end
 local function ApplyPlate(plate, hide)
     local unitFrame = UnitFrameOf(plate)
     if not unitFrame then return end
-    local unit = UnitOf(plate)
-    if hide and unit and IsFriendly(unit) then
-        Hide(unitFrame)
-    else
-        Restore(unitFrame, true)
+    if hide then
+        local unit = UnitOf(plate)
+        if unit and IsFriendly(unit) then
+            Hide(unitFrame)
+            return
+        end
     end
+    Restore(unitFrame, true)
+end
+
+local function GetPlates()
+    if type(C_NamePlate) ~= "table" or type(C_NamePlate.GetNamePlates) ~= "function" then return nil end
+    local ok, plates = pcall(C_NamePlate.GetNamePlates)
+    if ok and type(plates) == "table" then return plates end
+    return nil
 end
 
 local function Apply()
     if not installed then return end
-    if not (type(ns.IsActive) == "function" and ns.IsActive()) then
+    if not IsActive() then
         module.RestoreAll()
         return
     end
-    local getPlates = type(C_NamePlate) == "table" and C_NamePlate.GetNamePlates
-    local ok, plates = pcall(getPlates or function() return EMPTY end)
-    if not ok or type(plates) ~= "table" then plates = EMPTY end
+    local plates = GetPlates()
+    if not plates then return end
     local hide = ShouldHide()
     for _, plate in ipairs(plates) do ApplyPlate(plate, hide) end
 end
 
 function module.RestoreAll()
-    local getPlates = type(C_NamePlate) == "table" and C_NamePlate.GetNamePlates
-    if type(getPlates) ~= "function" then return end
-    local ok, plates = pcall(getPlates)
-    if not ok or type(plates) ~= "table" then return end
+    local plates = GetPlates()
+    if not plates then return end
     for _, plate in ipairs(plates) do
         local unitFrame = UnitFrameOf(plate)
         if unitFrame then Restore(unitFrame, true) end
@@ -204,18 +220,18 @@ end
 local function DelayedApply()
     if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
         C_Timer.After(0.25, function()
-            if installed then Apply() end
+            if installed and OptionEnabled() then Apply() end
         end)
     end
 end
 
 local function OnEvent(_, event, arg)
-    if not installed then return end
+    if not installed or not OptionEnabled() then return end
     if event == "NAME_PLATE_UNIT_ADDED" then
         local unit = arg
         if type(unit) ~= "string" then return end
-        local getPlate = type(C_NamePlate) == "table" and C_NamePlate.GetNamePlateForUnit
-        local ok, plate = pcall(getPlate or function() return nil end, unit)
+        if type(C_NamePlate) ~= "table" or type(C_NamePlate.GetNamePlateForUnit) ~= "function" then return end
+        local ok, plate = pcall(C_NamePlate.GetNamePlateForUnit, unit)
         if not ok or not plate then return end
         local unitFrame = UnitFrameOf(plate)
         if not unitFrame then return end
@@ -225,8 +241,8 @@ local function OnEvent(_, event, arg)
         -- The driver may already have released the UnitFrame; when it is still
         -- here, put its alpha back and keep the hidden marker so a reused frame
         -- is shown again in NAME_PLATE_UNIT_ADDED.
-        local getPlate = type(C_NamePlate) == "table" and C_NamePlate.GetNamePlateForUnit
-        local ok, plate = pcall(getPlate or function() return nil end, arg)
+        if type(C_NamePlate) ~= "table" or type(C_NamePlate.GetNamePlateForUnit) ~= "function" then return end
+        local ok, plate = pcall(C_NamePlate.GetNamePlateForUnit, arg)
         if not ok or not plate then return end
         local unitFrame = UnitFrameOf(plate)
         if unitFrame then RestoreAlpha(unitFrame) end
@@ -236,40 +252,81 @@ local function OnEvent(_, event, arg)
     end
 end
 
+local function SetEvents(on)
+    if on == eventsRegistered then return end
+    if not frame then
+        if not on then return end
+        frame = CreateFrame("Frame")
+    end
+    eventsRegistered = on
+    if on then
+        frame:SetScript("OnEvent", OnEvent)
+        for _, event in ipairs(ZONE_EVENTS) do frame:RegisterEvent(event) end
+        for _, event in ipairs(PLATE_EVENTS) do frame:RegisterEvent(event) end
+    else
+        frame:UnregisterAllEvents()
+        frame:SetScript("OnEvent", nil)
+    end
+end
+
+local function Tick()
+    if not (installed and OptionEnabled()) then return end
+    if not IsActive() then
+        module.RestoreAll()
+        return
+    end
+    -- Only a city needs the safety pass; leaving a city restores plates
+    -- through the zone events.
+    if not module.IsInCity() then return end
+    Apply()
+end
+
+local function SetTicker(on)
+    if on == tickerRunning then return end
+    if on then
+        if type(C_Timer) ~= "table" or type(C_Timer.NewTicker) ~= "function" then return end
+        tickerRunning = true
+        ticker = C_Timer.NewTicker(2, Tick)
+    else
+        tickerRunning = false
+        if ticker then
+            pcall(ticker.Cancel, ticker)
+            ticker = nil
+        end
+    end
+end
+
+-- Events and the ticker follow the option: off means no nameplate events and
+-- no timer at all.
+local function Sync()
+    if not installed then return end
+    local on = OptionEnabled() and IsActive()
+    if not on then
+        SetEvents(false)
+        SetTicker(false)
+        module.RestoreAll()
+        return
+    end
+    SetEvents(true)
+    SetTicker(true)
+    Apply()
+    DelayedApply()
+end
+
 function module.Install()
     if installed then return end
     installed = true
-    if not frame then
-        frame = CreateFrame("Frame")
-        frame:SetScript("OnEvent", OnEvent)
-    end
-    for _, event in ipairs(EVENT_NAMES) do frame:RegisterEvent(event) end
-    if type(C_Timer) == "table" and type(C_Timer.NewTicker) == "function" then
-        ticker = C_Timer.NewTicker(2, function()
-            if installed and OptionEnabled() then Apply() end
-        end)
-    end
-    Apply()
-    DelayedApply()
+    Sync()
 end
 
 function module.Shutdown()
     if not installed then return end
     installed = false
-    if frame then
-        frame:UnregisterAllEvents()
-        frame:SetScript("OnEvent", nil)
-    end
-    if ticker then
-        pcall(ticker.Cancel, ticker)
-        ticker = nil
-    end
+    SetEvents(false)
+    SetTicker(false)
     module.RestoreAll()
 end
 
 if type(ns.OnLogin) == "function" then ns.OnLogin(module.Install) end
-if type(ns.OnRefresh) == "function" then
-    ns.OnRefresh(function()
-        if installed then Apply() end
-    end)
-end
+if type(ns.OnRefresh) == "function" then ns.OnRefresh(Sync) end
+if type(ns.OnSettingChanged) == "function" then ns.OnSettingChanged("hideCityNameplates", Sync) end

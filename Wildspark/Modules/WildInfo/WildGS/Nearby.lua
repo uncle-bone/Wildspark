@@ -19,7 +19,7 @@ for i = 1, 4 do units[#units + 1] = "party" .. i end
 for i = 1, 40 do units[#units + 1] = "raid" .. i end
 for i = 1, 40 do units[#units + 1] = "nameplate" .. i end
 
-local tried, last = {}, 0
+local tried, last, lastPrune = {}, 0, 0
 
 local function Wanted(guid, now)
   if tried[guid] and now - tried[guid] < RETRY then return false end
@@ -33,6 +33,12 @@ local function Tick()
   if not db or (not db.autoInspect and not db.inspectNearby) then return end
   if InCombatLockdown() or NS.InspectedElsewhere(QUIET) then return end
   local now = GetTime()
+  if now - lastPrune > 60 then
+    lastPrune = now
+    for guid, at in pairs(tried) do
+      if now - at >= RETRY then tried[guid] = nil end
+    end
+  end
   -- le joueur survolé d'abord : sa demande a pu tomber entre deux inspections
   if db.autoInspect and NS.GUID("mouseover") and NS.RequestInspect("mouseover") then return end
   if not db.inspectNearby or now - last < GAP then return end
