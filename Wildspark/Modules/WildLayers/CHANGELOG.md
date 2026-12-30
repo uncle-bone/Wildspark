@@ -1,5 +1,13 @@
 # Layer Anarchy
 
+## 0.2.9
+
+- Fixed: a password box could pop up at every login when a channel Layer Anarchy uses had been given a password. Layer Anarchy now closes it whenever the game asks and leaves that channel alone for a day. With Gamepad UI on, where only you can close it, it shows once a day at most.
+- Layer Anarchy now holds at most 5 chat channels, counting the ones the game refused, which stay in your list until you log out.
+- The swap limit notice now says the limit is the game's, **Game cap in Felwood · reset in ~15m**, and wraps onto a second line instead of being cut off in zones with long names.
+- VoidLayer 0.6.24 added a player whose random channel picks are followed at once; Layer Anarchy follows them too.
+- EZSwitchLayers, Forever Layer Atlas and LayerDrift count as other layer addons, since they invite, accept or leave groups by themselves.
+
 ## 0.2.8
 
 - Fixed: a channel join in combat or in chat lockdown, such as AutoLayer's switch to the next day's channel, was blocked by the game ("tried to call the protected function"). Joins now wait until the game allows them.

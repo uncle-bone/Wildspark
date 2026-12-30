@@ -1,6 +1,6 @@
 local ADDON = select(1, ...)
 local LA = select(2, ...).WildLayers
-LA.VERSION = C_AddOns.GetAddOnMetadata(ADDON, "X-WildLayers-Version") or "0.2.8"
+LA.VERSION = C_AddOns.GetAddOnMetadata(ADDON, "X-WildLayers-Version") or "0.2.9"
 
 local TITLE = "|cffe8cc6aWildLayers|r"
 local DEFAULTS = {
@@ -13,7 +13,7 @@ local OTHERS = {
   "ForeverLayerHop", "VoidLayer", "VoidSweep", "VoidQuest", "VoidGather", "VoidBounty", "VoidDungeon", "VoidMap", "VoidHonor",
   "ChangeLayer", "LayerHop", "MerrinxUI_LayerHop", "Meshly", "MyLayerTracker",
   "ForeverLayerSwapCombined", "!LayerSwapperNoRestrictions", "LayerAnarchyGroups", "SwapForever", "UnlimitedLayerHop",
-  "LayerPanic", "WaymakerLayers", "ReLayerRelayer_Layers", "Beckon",
+  "LayerPanic", "WaymakerLayers", "ReLayerRelayer_Layers", "Beckon", "EZSwitchLayers", "ForeverLayerAtlas", "LayerDrift",
 }
 local API_CHECKS = {
   "JoinTemporaryChannel", "JoinChannelByName", "JoinPermanentChannel", "GetSelectedDisplayChannel",
@@ -30,7 +30,6 @@ local COUNTDOWN_MINUTES = { 5, 10, 15, 30, 45 }
 local BORDER_BEFORE, BORDER_AFTER, TRANSFER_SETTLE, SIGHTINGS_HELD = 10, 2, 2, 3
 local NOT_FOUND_FOR, OFFLINE_FOR, GATE_MAX, GATE_AGE = 30, 1800, 256, 300
 local BOOK_DAYS, BOOK_MAX, PARTY_SIZE, RAID_SIZE, MAP_CLIMB = 7, 300, 4, 40, 10
-local CHANNEL_DELAY, JOIN_TIMEOUT = 10, 10
 local GROUP_QUIET_FOR = 60
 local MAX_WINDOWS = Constants.ChatFrameConstants.MaxChatWindows
 local ZONE = Enum.UIMapType.Zone
@@ -64,13 +63,20 @@ local LEFT = { YOU_LEFT = true, SUSPENDED = true }
 -- Forever answers a join it refuses (a ban) with NOT_ALLOWED_IN_CHANNEL, then lists the channel as joined but disabled
 -- until logout: it can't be left, and joining it again sends nothing
 local REFUSED = { WRONG_PASSWORD = true, BANNED = true, NOT_ALLOWED_IN_CHANNEL = true, password = true }
--- refused channels count toward the game's limit until logout; the player keeps room for their own
-local FREE_KEPT = 2
--- the game's notice for a channel we left or that refused us comes after we've let it go
-local QUIET_FOR = 10
--- a join sent before the server has let go of a channel we just left is refused (VoidLayer 0.6.8): joins wait for
--- the leave, and a refused join is tried once more after leaving the refused entry
-local LEAVE_WAIT, LEAVE_POLL, RETRY_AFTER = 6, 0.5, 3
+local CHAN = {
+  DELAY = 10, JOIN_TIMEOUT = 10,
+  -- refused channels count toward the game's limit until logout: the player keeps room for their own, and ours stop
+  -- at OURS_MAX entries, refused ones included
+  FREE_KEPT = 2, OURS_MAX = 5,
+  -- the game's notice for a channel we left or that refused us comes after we've let it go
+  QUIET_FOR = 10,
+  -- a join sent before the server has let go of a channel we just left is refused (VoidLayer 0.6.8): joins wait for
+  -- the leave, and a refused join is tried once more after leaving the refused entry
+  LEAVE_WAIT = 6, LEAVE_POLL = 0.5, RETRY_AFTER = 3,
+  -- a channel that asks for a password asks at every login, and with Gamepad UI on only the player can close the
+  -- popup: it isn't joined again for a day
+  PASSWORD_FOR = DAY,
+}
 local MAP_EVENTS = { "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA", "PLAYER_ENTERING_WORLD" }
 local NOTICE_EVENTS = { "CHAT_MSG_CHANNEL_NOTICE", "CHAT_MSG_CHANNEL_NOTICE_USER" }
 local EMPTY = {}
@@ -496,7 +502,7 @@ end
 
 local function letGo(name)
   LA.db.channels[name] = nil
-  quiet[name:lower()] = GetTime() + QUIET_FOR
+  quiet[name:lower()] = GetTime() + CHAN.QUIET_FOR
 end
 
 -- a channel the game refused stays listed, disabled, until logout; after a /reload only the list remembers it
@@ -511,12 +517,14 @@ local function listed(name) return (LA.Safe(GetChannelName(name)) or 0) > 0 end
 local function stillLeaving()
   local now = GetTime()
   for name, at in pairs(leaving) do
-    if not listed(name) or now - at > LEAVE_WAIT then leaving[name] = nil end
+    if not listed(name) or now - at > CHAN.LEAVE_WAIT then leaving[name] = nil end
   end
   return next(leaving) ~= nil
 end
 
-local function leave(name)
+local function leave(name, force)
+  local ord = LA._order
+  if not force and ord and ord.defer(name) then return end
   pcall(LeaveChannelByName, name)
   leaving[name] = GetTime()
 end
@@ -528,7 +536,7 @@ function LA.ChatLocked() return InCombatLockdown() or C_ChatInfo.InChatMessaging
 local function sendJoin(job)
   local name = job.name
   if joins[name] ~= job then return end
-  if stillLeaving() then return LA.After(LEAVE_POLL, sendJoin, job) end
+  if stillLeaving() then return LA.After(CHAN.LEAVE_POLL, sendJoin, job) end
   -- the game blocks an addon's channel join in combat and in chat lockdown
   if LA.ChatLocked() then
     if not job.lockedOut then LA.Log("channel-wait", name, InCombatLockdown() and "combat" or "chat lockdown") end
@@ -538,12 +546,12 @@ local function sendJoin(job)
   job.lockedOut = nil
   if job.leaveFirst then
     job.leaveFirst = nil
-    quiet[name:lower()] = GetTime() + QUIET_FOR
-    leave(name)
+    quiet[name:lower()] = GetTime() + CHAN.QUIET_FOR
+    leave(name, true)
     return sendJoin(job)
   end
   if job.retried then LA.Log("channel-retry", name, listed(name) and "refused entry still listed" or "refused entry left") end
-  job.timer = LA.After(JOIN_TIMEOUT, finishJoin, name)
+  job.timer = LA.After(CHAN.JOIN_TIMEOUT, finishJoin, name)
   local ok, err = pcall(JoinTemporaryChannel or JoinChannelByName or JoinPermanentChannel, name, job.pw)
   if not ok then finishJoin(name, err) end
 end
@@ -566,12 +574,13 @@ finishJoin = function(name, why)
   if id and listedDisabled(name) then id, why = nil, "NOT_ALLOWED_IN_CHANNEL" end
   if why == "NOT_ALLOWED_IN_CHANNEL" and not job.retried then
     job.retried = true
-    quiet[name:lower()] = GetTime() + QUIET_FOR
-    leave(name)
-    return LA.After(RETRY_AFTER, sendJoin, job)
+    quiet[name:lower()] = GetTime() + CHAN.QUIET_FOR
+    leave(name, true)
+    return LA.After(CHAN.RETRY_AFTER, sendJoin, job)
   end
   joins[name] = nil
   if REFUSED[why] then refused[name:lower()] = why end
+  if why == "password" or why == "WRONG_PASSWORD" then LA.char.passwords[name:lower()] = time() end
   if not id then
     why = why or "timeout"
     letGo(name)
@@ -580,6 +589,7 @@ finishJoin = function(name, why)
   end
   claim(name)
   hideChannel(name)
+  if LA._order then LA._order.schedule() end
   job.onDone(name, id)
 end
 
@@ -591,12 +601,26 @@ local function startJoin(job)
   if id then
     if mine[name:lower()] then return job.onDone(name, id) end
     -- our channels outlive a /reload but not a logout: one already joined at login is the player's
-    if reloaded and LA.db.channels[name] then claim(name) else LA.db.channels[name] = nil end
+    if reloaded and LA.db.channels[name] then
+      claim(name)
+      if LA._order then LA._order.schedule() end
+    else
+      LA.db.channels[name] = nil
+    end
     return job.onDone(name, id)
   end
-  local used, cap = C_ChatInfo.GetNumActiveChannels(), Constants.ChatFrameConstants.MaxChatChannels
-  if used >= cap - FREE_KEPT then
-    LA.Log("channel-skipped", name, ("%d of %d channels"):format(used, cap))
+  local asked = LA.char.passwords[name:lower()]
+  if asked and time() - asked < CHAN.PASSWORD_FOR then
+    refused[name:lower()] = "password"
+    return job.onDone(name, nil, "password")
+  end
+  local used, cap, ours = C_ChatInfo.GetNumActiveChannels(), Constants.ChatFrameConstants.MaxChatChannels, 0
+  for _, listedName in channelList() do
+    local low = type(listedName) == "string" and listedName:lower()
+    if low and (mine[low] or refused[low]) then ours = ours + 1 end
+  end
+  if used >= cap - CHAN.FREE_KEPT or ours >= CHAN.OURS_MAX then
+    LA.Log("channel-skipped", name, ("%d of %d channels, %d ours"):format(used, cap, ours))
     return job.onDone(name, nil, "full")
   end
   joins[name] = job
@@ -613,12 +637,17 @@ end
 function LA.RetryChannel(owner, name, pw, onDone)
   if joins[name] then return end
   refused[name:lower()] = nil
+  -- a channel the player is already in is theirs: use it as it is, never leave it and join it again
+  if LA.ChannelId(name) and not mine[name:lower()] and not listedDisabled(name) then
+    return LA.JoinChannel(owner, name, pw, onDone)
+  end
   wanted[name], LA.db.channels[name] = owner, owner
   joins[name] = { owner = owner, name = name, pw = pw, onDone = onDone, retried = true, leaveFirst = true }
   sendJoin(joins[name])
 end
 
 function LA.LeaveChannels(owner, keep)
+  keep = keep or EMPTY
   local channels = LA.db.channels
   for name, by in pairs(channels) do
     if by == owner and not keep[name] then
@@ -676,18 +705,169 @@ local function onChannelNotice(_, kind, _, _, _, _, _, _, index, base)
       finishJoin(base)
     elseif REFUSED[kind] then
       finishJoin(base, kind)
+      if LA._order then LA._order.schedule() end
     end
     return
   end
-  if not mine[low] then return onPlayerChannel(kind, index, low) end
-  if LEFT[kind] then mine[low] = nil end
+  if not mine[low] then
+    onPlayerChannel(kind, index, low)
+    if JOINED[kind] or LEFT[kind] then if LA._order then LA._order.schedule() end end
+    return
+  end
+  if LEFT[kind] then
+    mine[low] = nil
+    if LA._order then LA._order.schedule() end
+  end
 end
 
+-- The game hands a joining channel the lowest free number: a channel of ours that sits in front of the player's
+-- channels (General, Trade and so on) holds the number one of theirs would get. WildLayers keeps its own channels
+-- behind every other channel, moving one of ours one step back at a time so the player's channels keep their
+-- numbers and their order. Only our channels move, and one of ours is left only from the back, so its number is
+-- not left open in front of theirs. The helpers live in one block so the main chunk keeps its Lua 5.1 local limit.
+do
+local ORDER_GAP, ORDER_TAKE, ORDER_MAX, ORDER_WINDOW, ORDER_PAUSE = 0.5, 5, 30, 300, 600
+local order = { swaps = {}, stuck = {}, pausedUntil = -math.huge }
+local orderPending
+
+local function orderLineup()
+  local lineup
+  for id, listedName in channelList() do
+    if type(id) == "number" and type(listedName) == "string" then
+      local low = listedName:lower()
+      lineup = lineup or {}
+      lineup[#lineup + 1] = { id = id, low = low, ours = (mine[low] or refused[low] or (order.leaving and order.leaving[low])) ~= nil }
+    end
+  end
+  if not lineup then return nil end
+  table.sort(lineup, function(a, b) return a.id < b.id end)
+  return lineup
+end
+
+local function orderSignature(lineup)
+  local parts = {}
+  for i = 1, #lineup do parts[i] = lineup[i].id .. ":" .. lineup[i].low end
+  return table.concat(parts, ",")
+end
+
+-- the first channel of ours with a channel that is not ours right after it, and that channel
+local function orderOutOfPlace(lineup)
+  for i = 1, #lineup - 1 do
+    local a, b = lineup[i], lineup[i + 1]
+    if a.ours and not order.stuck[a.low] and not b.ours then return a, b end
+  end
+end
+
+local function orderSwapFn()
+  return C_ChatInfo and C_ChatInfo.SwapChatChannelsByChannelIndex
+end
+
+local function orderWanted()
+  return LA.Active() and (next(mine) ~= nil or order.leaving ~= nil or order.swap ~= nil)
+end
+
+local function orderFlushLeaves()
+  local pending = order.leaving
+  if not pending then return end
+  order.leaving = nil
+  for low, name in pairs(pending) do
+    if not wanted[name] and LA.ChannelId(name) then
+      pcall(LeaveChannelByName, name)
+      leaving[name] = GetTime()
+    end
+  end
+end
+
+local function orderTick()
+  orderPending = nil
+  if not LA.Active() then return orderFlushLeaves() end
+  if not (next(mine) or order.leaving or order.swap) then return end
+  local now = GetTime()
+  local lineup = orderLineup()
+  if not lineup then return orderFlushLeaves() end
+  local sig = orderSignature(lineup)
+  local swap = order.swap
+  if swap then
+    if sig == swap.sig then
+      if now - swap.at < ORDER_TAKE then
+        orderPending = LA.After(ORDER_GAP, orderTick)
+        return
+      end
+      -- the swap did not change the list: leave this channel where the game keeps it
+      order.stuck[swap.low], order.swap = true, nil
+    else
+      order.swap = nil
+    end
+  end
+  if now < order.pausedUntil then return orderFlushLeaves() end
+  local a, b = orderOutOfPlace(lineup)
+  if not a then return orderFlushLeaves() end
+  local swapFn = orderSwapFn()
+  if not swapFn or LA.ChatLocked() then return orderFlushLeaves() end
+  for i = #order.swaps, 1, -1 do
+    if now - order.swaps[i] > ORDER_WINDOW then table.remove(order.swaps, i) end
+  end
+  if #order.swaps >= ORDER_MAX then
+    order.pausedUntil = now + ORDER_PAUSE
+    wipe(order.swaps)
+    return orderFlushLeaves()
+  end
+  order.swaps[#order.swaps + 1] = now
+  order.swap = { low = a.low, sig = sig, at = now }
+  if not pcall(swapFn, a.id, b.id) then
+    order.swap, order.stuck[a.low] = nil, true
+    return orderFlushLeaves()
+  end
+  orderPending = LA.After(ORDER_GAP, orderTick)
+end
+
+local function orderSchedule(delay)
+  if orderPending or not orderWanted() then return end
+  orderPending = LA.After(delay or ORDER_GAP, orderTick)
+end
+
+-- called by leave(): hold one of our channels that sits in front of another channel until it has moved behind it
+local function orderDefer(name)
+  local low = name:lower()
+  if not (LA.Active() and mine[low] and orderWanted()) then return false end
+  if not orderSwapFn() or LA.ChatLocked() then return false end
+  local lineup = orderLineup()
+  if not lineup then return false end
+  for i = 1, #lineup - 1 do
+    if lineup[i].low == low and not lineup[i + 1].ours then
+      order.leaving = order.leaving or {}
+      order.leaving[low] = name
+      orderSchedule(0)
+      return true
+    end
+  end
+  return false
+end
+
+LA._order = { schedule = orderSchedule, defer = orderDefer }
+end
+
+-- the request can come for a channel we've stopped joining (after its refusal notice, or late) and in another case
 local function onPasswordRequest(_, name)
   name = LA.Safe(name)
-  if not (name and joins[name]) then return end
-  if not InputUtil.IsGamepadUIEnabled() then LA.After(0, StaticPopup_Hide, "CHAT_CHANNEL_PASSWORD", name) end
-  finishJoin(name, "password")
+  if type(name) ~= "string" then return end
+  local low, job = name:lower(), nil
+  local ours = mine[low] or refused[low] or (quiet[low] or 0) > GetTime()
+  for _, list in ipairs({ joins, wanted, LA.db.channels }) do
+    for listedName, v in pairs(list) do
+      if listedName:lower() == low then
+        ours = true
+        if list == joins then job = v end
+      end
+    end
+  end
+  if not ours then return end
+  if not InputUtil.IsGamepadUIEnabled() then
+    StaticPopup_Hide("CHAT_CHANNEL_PASSWORD", name)
+    LA.After(0, StaticPopup_Hide, "CHAT_CHANNEL_PASSWORD", name)
+  end
+  if job then return finishJoin(job.name, "password") end
+  LA.char.passwords[low] = time()
 end
 
 local function isOurNotice(_, _, _, _, _, _, _, _, _, _, base)
@@ -926,7 +1106,7 @@ function Limit.CapText(zone)
   local resetAt = Limit.CappedUntil(zone)
   if not resetAt then return nil end
   local text, nextIn = LA.Countdown(resetAt - time())
-  return "Capped in " .. LA.ZoneName(zone) .. " · reset in " .. text, nextIn
+  return "Game cap in " .. LA.ZoneName(zone) .. " · reset in " .. text, nextIn
 end
 
 function Limit.ZoneMoves(zone) return (select(2, window(LA.char, zone, time()))) end
@@ -1258,6 +1438,10 @@ local function watchChat()
     LA.On(event, onChannelNotice)
   end
   LA.On("CHANNEL_PASSWORD_REQUEST", onPasswordRequest)
+  LA.On("CHANNEL_UI_UPDATE", function() if LA._order then LA._order.schedule() end end)
+  for _, event in ipairs({ "ZONE_CHANGED_NEW_AREA", "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED", "ENCOUNTER_END", "ADDON_RESTRICTION_STATE_CHANGED" }) do
+    LA.On(event, function() if LA._order then LA._order.schedule(1) end end)
+  end
   router:RegisterEvent("CHAT_MSG_ADDON")
   router:RegisterEvent("CHAT_MSG_ADDON_LOGGED")
 end
@@ -1287,7 +1471,7 @@ local function start()
     watchTransfers()
     LA.Host.Init()
     LA.Swap.Init()
-    LA.After(CHANNEL_DELAY, openChannels)
+    LA.After(CHAN.DELAY, openChannels)
   end
   LA.Try("ui", LA.UI.Init)
   LA.Refresh()
@@ -1344,7 +1528,10 @@ local function charRecord(guid, name)
   local c = chars[guid] or (name and chars[name]) or { epoch = 0 }
   chars[guid] = c
   if name then chars[name] = nil end
-  c.moves, c.refusals = c.moves or {}, c.refusals or {}
+  c.moves, c.refusals, c.passwords = c.moves or {}, c.refusals or {}, c.passwords or {}
+  for channel, at in pairs(c.passwords) do
+    if time() - at >= CHAN.PASSWORD_FOR then c.passwords[channel] = nil end
+  end
   return c
 end
 
@@ -1421,7 +1608,7 @@ local function channelsText()
   for name, owner in pairs(wanted) do
     local id = LA.ChannelId(name)
     local low = name:lower()
-    local note = refused[low] and ", refused" or mine[low] and ", ours" or ""
+    local note = refused[low] and (", refused " .. refused[low]) or mine[low] and ", ours" or ""
     list[#list + 1] = { id or math.huge, ("%s %s (%s%s)"):format(id or "–", name, owner, note) }
   end
   table.sort(list, function(a, b) return a[1] < b[1] end)

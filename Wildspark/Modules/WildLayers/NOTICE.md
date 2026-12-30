@@ -1,6 +1,6 @@
 # WildLayers attribution
 
-WildLayers incorporates and adapts Layer Anarchy v0.2.8 by srhinos
+WildLayers incorporates and adapts Layer Anarchy v0.2.9 by srhinos
 (https://github.com/srhinos/LayerAnarchy), included with the author's
 permission. Layer Anarchy is licensed under GPL-3.0.
 

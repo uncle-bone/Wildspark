@@ -1,5 +1,5 @@
 -- WildInfo buff and debuff casters.
--- Adapted from NewBuffWhoDis v1.0.38 by DairyManilow, with permission.
+-- Adapted from NewBuffWhoDis v1.0.39 by DairyManilow, with permission.
 -- Original MIT license and copyright notice: CasterInfo-LICENSE.txt.
 --
 -- WoW Forever 1.60.1 can draw the caster line itself for every unit aura
