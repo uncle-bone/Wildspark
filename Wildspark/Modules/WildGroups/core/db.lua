@@ -132,6 +132,11 @@ LFGF.SAVED_KEYS = {
 	-- they always had. .claude/rules/inline-note.md
 	{ key = "showListingNotes", scope = CHARACTER, variable = "LFGFOREVER_SHOW_LISTING_NOTES",
 		type = "boolean", default = true },
+	-- SHOW CLASS ICONS FOR GROUPS: each member's class, as a small icon on
+	-- their role icon, on a 5-player group's row (UpdateClassIcons, core/listpanel.lua).
+	-- Off by default. .claude/rules/group-class-icons.md
+	{ key = "showGroupClassIcons", scope = CHARACTER, variable = "LFGFOREVER_SHOW_GROUP_CLASS_ICONS",
+		type = "boolean", default = false },
 	-- HIDE PLAYERS FOR: how long Hide this player and Hide this group last, one
 	-- of LFGF.HIDE_DURATIONS (core/hiddenlistings.lua, which reads it on each
 	-- hide). .claude/rules/hide-listing.md

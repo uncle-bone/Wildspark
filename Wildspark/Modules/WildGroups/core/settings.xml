@@ -98,4 +98,37 @@
 			</Layer>
 		</Layers>
 	</Frame>
+
+	<!--
+		LFG Forever's settings row for a choice of several: Sort players by, Hide
+		players for and Character link region. Blizzard's dropdown row opens a
+		Blizzard menu, which with Gamepad UI (Beta) on taints Blizzard's gamepad
+		manager (.claude/rules/gamepad-dropdown.md). The label and its hover area
+		are the message row's; the dropdown and its two arrows are made in Lua on
+		the first Init, as every dropdown of ours is (core/dropdown.lua).
+
+		The same rule as the rows above: no Blizzard row, no Blizzard row mixin,
+		no script. The mixin holds Init and Release alone.
+	-->
+	<Frame name="LFGForeverSettingsDropdownRowTemplate" mixin="LFGForeverSettingsDropdownRowMixin" virtual="true">
+		<Size x="280" y="26"/>
+		<Layers>
+			<Layer level="OVERLAY">
+				<FontString parentKey="Text" inherits="GameFontNormal" justifyH="LEFT" wordwrap="false"/>
+			</Layer>
+		</Layers>
+		<Frames>
+			<Frame parentKey="Tooltip">
+				<Anchors>
+					<Anchor point="TOPLEFT"/>
+					<Anchor point="BOTTOMRIGHT" relativePoint="BOTTOM" x="-80"/>
+				</Anchors>
+				<Layers>
+					<Layer level="BACKGROUND">
+						<Texture parentKey="HoverBackground" inherits="HoverBackgroundTemplate"/>
+					</Layer>
+				</Layers>
+			</Frame>
+		</Frames>
+	</Frame>
 </Ui>

@@ -1,3 +1,15 @@
+## Camping Kit 1.14.1
+
+**Changed**
+- **Each character keeps its own spots.** Where the kit sits is now saved per character: its place on your screen, the pin, screen edges and tuck boxes. Moving or docking it on one character no longer moves it on the others. Characters you already play start from where things are now; a new one starts at the kit's usual spot.
+
+**New**
+- **Lost the kit?** Type `/ck find` and it's back in the middle of your screen, wherever it had got to. There's a button for it too, on the settings' General page. Out of combat only.
+
+**Fixed**
+- **An Iron Oven showed as Cookie's Feast** in the list of what's at the camp, on camp pins and in announcements, and a Cookie's Feast you placed could show as an Iron Oven. The kit had the two items mixed up.
+- **Close the kit by itself** and **Fade when left open** could stop working until a reload, with the kit staying open though the mouse was nowhere near it. It now checks where the mouse really is.
+
 ## Camping Kit 1.14.0
 
 **New**

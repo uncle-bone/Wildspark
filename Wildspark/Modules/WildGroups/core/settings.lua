@@ -6,8 +6,9 @@
 -- Auto-whisper on Ask to Join and on Invite, each with its message, Enable
 -- advanced messaging); Search
 -- (Show all level activities, Show suggested level ranges, the two guild /
--- friend mark options, Sort players by, Show listing notes, Hide players for,
--- a Reset hidden players and groups button); Raid manager
+-- friend mark options, Sort players by, Show listing notes, Show class icons
+-- for groups, Hide players for, a Reset hidden players and groups button);
+-- Raid manager
 -- (Enable Raid manager); Player ratings (Enable player ratings, Ask for a
 -- note when rating, a Reset player ratings and notes button); and
 -- Miscellaneous (the Open WildGroups key binding, Show minimap button,
@@ -189,6 +190,19 @@ local function OnParentSettingChanged(row)
 	row:EvaluateState()
 end
 
+--- Make `control` the row's one stop for the D-pad. SmartNavigation goes to the
+--- nearest control within 45 degrees of a press, and Blizzard's rows all
+--- measure from the row's left edge (SettingsListElementMixin:
+--- SetSmartNavCursorAnchor, Blizzard_SettingControls.lua). Measured from its
+--- own centre, ours would be too far to the side and passed over. Right stays
+--- put, as on Blizzard's rows; left leaves for the category list.
+local function MakePadStop(row, control)
+	if LFGF.CanWriteGamepadNavigation() then
+		SmartNavigation_SetCustomCursorAnchorPointForFrame(control, CreateAnchor("RIGHT", row, "LEFT", 30))
+		SmartNavigation_AddJumpNavigationOverride(control, SMART_NAV_INPUT_DIRECTION.RIGHT, true)
+	end
+end
+
 --- What an OnLoad would do, done on the row's first Init, inside Blizzard's
 --- protected call: the callback container Blizzard's rows make in theirs
 --- (Blizzard_SettingControls.lua:286-288), Blizzard's hover frame behind the
@@ -275,6 +289,7 @@ function MessageRow:Init(initializer)
 		end
 	end)
 	self:EvaluateState()
+	MakePadStop(self, self.EditBox)
 end
 
 --- The setting changed from elsewhere -- the Defaults button, or another row.
@@ -299,6 +314,14 @@ function MessageRow:EvaluateState()
 	local color = enabled and NORMAL_FONT_COLOR or GRAY_FONT_COLOR
 	self.Text:SetTextColor(color.r, color.g, color.b)
 	self:DesaturateHierarchy(enabled and 0 or 1)
+	-- The D-pad passes over a greyed row, as over Blizzard's (DisplayEnabled).
+	if LFGF.CanWriteGamepadNavigation() then
+		if enabled then
+			SmartNavigation_ClearIgnoreStatus(self.EditBox)
+		else
+			SmartNavigation_MarkFrameIgnored(self.EditBox)
+		end
+	end
 end
 
 --- The panel let the frame go: drop focus and every callback, so a pooled
@@ -308,6 +331,205 @@ function MessageRow:Release()
 	self.EditBox:ClearFocus()
 	self.cbrHandles:Unregister()
 	self.data = nil
+end
+
+-------------------------------------------------------
+---------- The dropdown row (Sort players by, Hide players for, Character link region)
+-------------------------------------------------------
+-- A ROW OF OUR OWN, not Blizzard's Settings.CreateDropdown. Blizzard's opens a
+-- Blizzard menu filled by our options, and with Gamepad UI (Beta) on that
+-- taints Blizzard's gamepad manager: closing the settings then raises
+-- ADDON_ACTION_FORBIDDEN. This one holds one of LFG Forever's dropdowns
+-- (core/dropdown.lua), so it opens our list with Gamepad UI on and Blizzard's
+-- menu otherwise. Looks, places, menu, tooltip and the arrows' rules are those
+-- of Blizzard's row (SettingsDropdownControlMixin,
+-- Blizzard_SettingControls.lua). .claude/rules/gamepad-dropdown.md
+local DROPDOWN_ROW_TEMPLATE = "LFGForeverSettingsDropdownRowTemplate"
+
+--- Global, namespaced and small for the message row's reasons (above): ONLY
+--- Init and Release, which Blizzard calls inside its protected calls.
+LFGForeverSettingsDropdownRowMixin = {}
+local DropdownRow = LFGForeverSettingsDropdownRowMixin
+
+--- A button's background in the settings page's dropdown art, and its hover.
+--- The art reaches 7 past each edge, as WowStyle2DropdownTemplate's
+--- (MenuTemplates.xml).
+---
+--- NOT that template, nor WowStyle2IconButtonTemplate: both have an OnShow
+--- script, and nothing on a row of ours may run when Blizzard's list shows it
+--- (.claude/rules/settings-list-taint.md).
+---
+--- Returns the frame to draw the button's words or icon on. The hover art is a
+--- whole button and the HIGHLIGHT layer is above every other layer of its
+--- frame, so anything drawn on the button itself disappears under it (Blizzard
+--- swaps the background instead: GetBackgroundAtlas, MenuTemplates.lua). A
+--- child frame is drawn over its parent; this one takes no mouse.
+local function AddDropdownArt(button, hoverAtlas)
+	button.Background = button:CreateTexture(nil, "BACKGROUND")
+	button.Background:SetAtlas("common-dropdown-c-button")
+	button.Background:SetPoint("TOPLEFT", button, "TOPLEFT", -7, 7)
+	button.Background:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", 7, -7)
+	local hover = button:CreateTexture(nil, "HIGHLIGHT")
+	hover:SetAtlas(hoverAtlas)
+	hover:SetAllPoints(button.Background)
+	local front = CreateFrame("Frame", nil, button)
+	front:SetAllPoints(button)
+	return front
+end
+
+--- Where the setting's value sits in the row's options, nil when it is none
+--- of them, and the options.
+local function CurrentOption(row)
+	local options = row.data.options()
+	local value = row.data.setting:GetValue()
+	for index, option in ipairs(options) do
+		if option.value == value then
+			return index, options
+		end
+	end
+	return nil, options
+end
+
+--- The choices the two arrows go to. A value that is no choice has them all
+--- before it, as Blizzard's dropdown reads one (DropdownButton.lua,
+--- CollectSelectionData): back goes to the last, next nowhere.
+local function NeighbourOptions(row)
+	local index, options = CurrentOption(row)
+	if index == nil then
+		return options[#options], nil
+	end
+	return options[index - 1], options[index + 1]
+end
+
+local function DrawArrow(arrow, enabled)
+	local suffix = enabled and "" or "-disabled"
+	arrow:SetEnabled(enabled)
+	arrow.Background:SetAtlas("common-dropdown-c-button" .. suffix)
+	arrow.Icon:SetAtlas(arrow.iconAtlas .. suffix, true)
+end
+
+--- The current choice's name, and which arrows have somewhere to go.
+local function DrawChoice(row)
+	local index, options = CurrentOption(row)
+	row.Dropdown.Label:SetText(index and options[index].label or CUSTOM)
+	local back, forward = NeighbourOptions(row)
+	DrawArrow(row.Previous, back ~= nil)
+	DrawArrow(row.Next, forward ~= nil)
+end
+
+--- One arrow: `side` is 1 for back, 2 for next, NeighbourOptions' order. The
+--- setting's own callback redraws the row.
+local function BuildArrow(row, side, iconAtlas)
+	local arrow = CreateFrame("Button", nil, row)
+	arrow:SetSize(26, 25)
+	arrow.iconAtlas = iconAtlas
+	local front = AddDropdownArt(arrow, "common-dropdown-c-button-hover-2")
+	arrow.Icon = front:CreateTexture(nil, "ARTWORK")
+	arrow.Icon:SetPoint("CENTER")
+	arrow:SetScript("OnClick", function()
+		local option = select(side, NeighbourOptions(row))
+		if option then
+			row.data.setting:SetValue(option.value)
+			LFGF.PlayClick()
+		end
+	end)
+	return arrow
+end
+
+--- What an OnLoad would do, done on the row's first Init, inside Blizzard's
+--- protected call, as the message row does. The panel pools rows: one frame
+--- serves any of the three settings later.
+local function SetUpDropdownRow(row)
+	if row.cbrHandles then
+		return
+	end
+	row.cbrHandles = Settings.CreateCallbackHandleContainer()
+
+	local dropdown = LFGF.CreateDropdown(row)
+	dropdown:SetSize(220, 25)
+	dropdown:SetPoint("LEFT", row, "CENTER", -46, 3)
+	dropdown.menuMixin = MenuStyle2Mixin
+	local front = AddDropdownArt(dropdown, "common-dropdown-c-button-hover-1")
+	dropdown.Label = front:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+	dropdown.Label:SetPoint("LEFT", dropdown, "LEFT", 13, 0)
+	dropdown.Label:SetPoint("RIGHT", dropdown, "RIGHT", -13, 0)
+	dropdown.Label:SetWordWrap(false)
+	row.Dropdown = dropdown
+
+	row.Previous = BuildArrow(row, 1, "common-dropdown-icon-back")
+	row.Previous:SetPoint("RIGHT", dropdown, "LEFT", -5, 0)
+	row.Next = BuildArrow(row, 2, "common-dropdown-icon-next")
+	row.Next:SetPoint("LEFT", dropdown, "RIGHT", 4, 0)
+
+	for _, hover in ipairs({ row.Tooltip, dropdown }) do
+		Mixin(hover, DefaultTooltipMixin)
+		hover:OnLoad()
+	end
+end
+
+function DropdownRow:Init(initializer)
+	SetUpDropdownRow(self)
+	self.data = initializer.data
+	local setting, options = self.data.setting, self.data.options
+
+	self.Text:SetText(initializer:GetName())
+	self.Text:SetPoint("LEFT", self, "LEFT", LABEL_INSET, 0)
+	self.Text:SetPoint("RIGHT", self, "CENTER", -85, 0)
+
+	-- Blizzard's own dropdown tooltip: the title, the sentence, and a line for
+	-- each option that has one (Blizzard_Settings.lua, CreateOptionsInitTooltip).
+	local tooltip = Settings.CreateOptionsInitTooltip(setting, initializer:GetName(),
+		initializer:GetTooltip(), options)
+	self.Tooltip:SetTooltipFunc(tooltip)
+	self.Dropdown:SetTooltipFunc(tooltip)
+
+	-- The menu Blizzard's settings rows have (Settings.InitDropdown,
+	-- CreateDropdownOptionInserter). A pick answers nothing, so it closes.
+	local function IsSelected(value)
+		return setting:GetValue() == value
+	end
+	local function Select(value)
+		setting:SetValue(value)
+	end
+	-- Its highlight radios carry hover handlers for Blizzard's own menu row
+	-- (HighlightBGTex, MenuTemplates.lua), which our list's rows are not, so
+	-- our list gets plain radios. Run at each open.
+	self.Dropdown:SetupMenu(function(_, rootDescription)
+		rootDescription:SetGridMode(MenuConstants.VerticalGridDirection)
+		local createRadio = LFGF.GamepadUIOn() and rootDescription.CreateRadio
+			or rootDescription.CreateHighlightRadio
+		for _, option in ipairs(options()) do
+			createRadio(rootDescription, option.label, IsSelected, Select, option.value)
+		end
+	end)
+
+	self.cbrHandles:SetOnValueChangedCallback(setting:GetVariable(), DrawChoice, self)
+	DrawChoice(self)
+
+	-- One stop on the pad: A opens the list with every choice, so the arrows
+	-- are the mouse's.
+	MakePadStop(self, self.Dropdown)
+	if LFGF.CanWriteGamepadNavigation() then
+		SmartNavigation_MarkFrameIgnored(self.Previous)
+		SmartNavigation_MarkFrameIgnored(self.Next)
+	end
+end
+
+--- The panel let the frame go (another page, a scroll): an open menu goes with
+--- it, and the frame no longer follows this row's setting.
+function DropdownRow:Release()
+	if self.Dropdown:IsMenuOpen() then
+		self.Dropdown:CloseMenu()
+	end
+	self.cbrHandles:Unregister()
+	self.data = nil
+end
+
+--- Add a dropdown row to the page, with Settings.CreateDropdown's `options`:
+--- a function answering a list of { value, label, tooltip }.
+local function AddDropdownRow(layout, setting, options, tooltip)
+	layout:AddInitializer(Settings.CreateSettingInitializer(DROPDOWN_ROW_TEMPLATE,
+		Settings.CreateSettingInitializerData(setting, options, tooltip)))
 end
 
 -------------------------------------------------------
@@ -367,15 +589,13 @@ local MARK_FRIENDS_TOOLTIP = L.SETTINGS_MARK_FRIENDS_TOOLTIP
 -------------------------------------------------------
 ---------- Sort players by (the last row of Search)
 -------------------------------------------------------
--- Blizzard's own dropdown row (Settings.CreateDropdown, Blizzard_Settings.lua
--- :410), built the way BugSack builds its font-size dropdown on this client.
--- Each option's tooltip becomes a line of the row's own tooltip (:416-496).
+-- Our own dropdown row (above). Each option's tooltip becomes a line of the
+-- row's own tooltip.
 -- It orders the Players box of the list (core/listpanel.lua), which sorts
 -- again on the announcement below. .claude/rules/player-sort-order.md
 
---- The options, in LFGF.PLAYER_SORT_ORDERS' order. A FUNCTION, as Blizzard's
---- menu calls it every time it is built (CreateDropdownOptionInserter,
---- :524-526); each option is saved by its name (core/main.lua).
+--- The options, in LFGF.PLAYER_SORT_ORDERS' order. A FUNCTION, called every
+--- time the menu is built; each option is saved by its name (core/main.lua).
 local function PlayerSortOptions()
 	local words = {
 		newest = { L.PLAYER_SORT_NEWEST, L.PLAYER_SORT_NEWEST_TOOLTIP },
@@ -400,8 +620,7 @@ end
 -- reach core/hiddenlistings.lua, which reads the setting on each hide, so the
 -- dropdown needs no change event. .claude/rules/hide-listing.md
 
---- The options, in LFGF.HIDE_DURATIONS' order. A FUNCTION, as Blizzard's menu
---- calls it every time it is built (:524-526); each is saved by its name.
+--- The options, in LFGF.HIDE_DURATIONS' order; each is saved by its name.
 local function HideDurationOptions()
 	local words = {
 		reload = L.HIDE_DURATION_RELOAD,
@@ -428,13 +647,11 @@ end
 -------------------------------------------------------
 -- Which region View character armory and View Warcraft Logs link to
 -- (core/main.lua): Auto, the game's own region, or one of the four.
--- Blizzard's dropdown row, built as Sort players by is; the names alone say what each option is, so no option
--- has a tooltip line. Read when a link is built, so it needs no change event.
+-- Built as Sort players by is; the names alone say what each option is, so no
+-- option has a tooltip line. Read when a link is built, so it needs no change event.
 -- .claude/rules/armory-link.md
 
---- The options, in LFGF.ARMORY_REGIONS' order. A FUNCTION, as Blizzard's
---- menu calls it every time it is built (:524-526); each option is saved by
---- its name.
+--- The options, in LFGF.ARMORY_REGIONS' order; each is saved by its name.
 local function ArmoryRegionOptions()
 	local words = {
 		auto = L.ARMORY_REGION_AUTO,
@@ -780,8 +997,8 @@ EventUtil.ContinueOnAddOnLoaded(addonName, function()
 
 	-- Search: a header, then Show all level activities (Blizzard's Group Finder
 	-- has the same option), Show suggested level ranges (which it has not), the
-	-- two marks, Sort players by, Show listing notes, Hide players for and
-	-- Hidden players and groups.
+	-- two marks, Sort players by, Show listing notes, Show class icons for
+	-- groups, Hide players for and Hidden players and groups.
 	layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(SEARCH_HEADER))
 
 	local showAllLevelRanges = RegisterSetting(category, "showAllLevelRanges",
@@ -808,8 +1025,7 @@ EventUtil.ContinueOnAddOnLoaded(addonName, function()
 	-- the chosen order. Its change is re-announced over EventRegistry, so the
 	-- list sorts again without knowing the Settings API.
 	local playerSortOrder = RegisterSetting(category, "playerSortOrder", L.SETTINGS_PLAYER_SORT_LABEL)
-	Settings.CreateDropdown(category, playerSortOrder, PlayerSortOptions,     -- :410
-		L.SETTINGS_PLAYER_SORT_PARTS_TOOLTIP)
+	AddDropdownRow(layout, playerSortOrder, PlayerSortOptions, L.SETTINGS_PLAYER_SORT_PARTS_TOOLTIP)
 	Settings.SetOnValueChangedCallback(SAVED.playerSortOrder.variable, function(_, _, value)
 		EventRegistry:TriggerEvent(LFGF.EVENT_PLAYER_SORT_ORDER_CHANGED, value)
 	end)
@@ -821,12 +1037,21 @@ EventUtil.ContinueOnAddOnLoaded(addonName, function()
 		L.SETTINGS_SHOW_LISTING_NOTES_LABEL)
 	Settings.CreateCheckbox(category, showListingNotes, L.SETTINGS_SHOW_LISTING_NOTES_TOOLTIP)
 
+	-- Show class icons for groups: right after it, the other choice about what a
+	-- row shows. Its change is announced, so the rows follow with no new search.
+	-- .claude/rules/group-class-icons.md
+	local showGroupClassIcons = RegisterSetting(category, "showGroupClassIcons",
+		L.SETTINGS_SHOW_GROUP_CLASS_ICONS_LABEL)
+	Settings.CreateCheckbox(category, showGroupClassIcons, L.SETTINGS_SHOW_GROUP_CLASS_ICONS_TOOLTIP)
+	Settings.SetOnValueChangedCallback(SAVED.showGroupClassIcons.variable, function(_, _, value)
+		EventRegistry:TriggerEvent(LFGF.EVENT_GROUP_CLASS_ICONS_CHANGED, value)
+	end)
+
 	-- Hide players for, then the button that shows them all again: the last two
 	-- rows of Search. `false`: no search tags of ours on Blizzard's initializer
 	-- (settings-list-taint.md). .claude/rules/hide-listing.md
 	local hideDuration = RegisterSetting(category, "hideDuration", L.SETTINGS_HIDE_DURATION_LABEL)
-	Settings.CreateDropdown(category, hideDuration, HideDurationOptions,      -- :410
-		L.SETTINGS_HIDE_DURATION_TOOLTIP)
+	AddDropdownRow(layout, hideDuration, HideDurationOptions, L.SETTINGS_HIDE_DURATION_TOOLTIP)
 	layout:AddInitializer(CreateSettingsButtonInitializer(L.SETTINGS_RESET_HIDDEN_LABEL, L.RESET,
 		ShowAllHiddenListings, L.SETTINGS_RESET_HIDDEN_TOOLTIP, false))
 
@@ -939,8 +1164,7 @@ EventUtil.ContinueOnAddOnLoaded(addonName, function()
 	-- account-wide, by the author's decisions. .claude/rules/armory-link.md
 	local armoryRegion = RegisterSetting(category, "armoryRegion",
 		L.SETTINGS_CHARACTER_LINK_REGION_LABEL)
-	Settings.CreateDropdown(category, armoryRegion, ArmoryRegionOptions,      -- :410
-		L.SETTINGS_CHARACTER_LINK_REGION_TOOLTIP)
+	AddDropdownRow(layout, armoryRegion, ArmoryRegionOptions, L.SETTINGS_CHARACTER_LINK_REGION_TOOLTIP)
 
 	-- Window scale: one of Blizzard's slider rows, right after Character link
 	-- region and right before Report a bug, 50% to 150% (the saved key's
@@ -1003,6 +1227,13 @@ EventUtil.ContinueOnAddOnLoaded(addonName, function()
 		if defaulted and defaulted:GetID() == category:GetID() then
 			ResetOnDefaults()
 		end
+	end, category)
+
+	-- The settings closed with a dropdown row's list still open: Blizzard
+	-- announces its own OnHide (Blizzard_SettingsPanel.lua, SettingsPanelMixin:
+	-- OnHide), so nothing of ours sits on the panel.
+	EventRegistry:RegisterCallback("SettingsPanel.OnHide", function()
+		LFGF.CloseOwnMenu()
 	end, category)
 
 	Settings.RegisterAddOnCategory(category)                                -- :134

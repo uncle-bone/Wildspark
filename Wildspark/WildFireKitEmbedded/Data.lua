@@ -205,8 +205,8 @@ ns.CAMPFIRES = {
 
 -- Cooking's own camp objects (not campfires): spell, kit item.
 ns.COOKING_OBJECTS = {
-    { spell = 1263067, item = 279957, effect = "Cooking station" }, -- Iron Oven
-    { spell = 1262978, item = 279982, effect = "Stamina when eaten" }, -- Cookie's Feast
+    { spell = 1263067, item = 279982, effect = "Cooking station" }, -- Iron Oven
+    { spell = 1262978, item = 279957, effect = "Stamina when eaten" }, -- Cookie's Feast
 }
 
 -- Camp objects whose name in the world isn't their item or spell name (the

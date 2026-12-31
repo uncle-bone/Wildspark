@@ -156,6 +156,12 @@ local L = {
 	SETTINGS_SHOW_LISTING_NOTES_LABEL = "Show listing notes",
 	SETTINGS_SHOW_LISTING_NOTES_TOOLTIP = "Show the details text players and groups wrote for "
 		.. "their listing on a line of its own in the players list. Takes effect on your next search.",
+	-- "Show class icons for groups", right after it: each member of a 5-player
+	-- group with a small class icon on their role icon (core/listpanel.lua,
+	-- UpdateClassIcons).
+	SETTINGS_SHOW_GROUP_CLASS_ICONS_LABEL = "Show class icons for groups",
+	SETTINGS_SHOW_GROUP_CLASS_ICONS_TOOLTIP = "Show each group member's class in the players list, "
+		.. "as a small icon on their role. Applies to groups of up to 5 players.",
 	-- "Hide players for", in Search: how long Hide this player and Hide this
 	-- group last, and its five options (core/hiddenlistings.lua). Then the row
 	-- whose Reset button shows everyone again, and the line it prints in chat

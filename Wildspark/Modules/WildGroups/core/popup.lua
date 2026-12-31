@@ -1,9 +1,10 @@
 -- LFGForever -- core/popup.lua
 --
 -- Every WildGroups popup opens through LFGF.ShowPopup, from its
--- StaticPopupDialogs definition. While the window last opened with Blizzard's
--- Gamepad UI (Beta) off, that is Blizzard's StaticPopup; while it opened with
--- Gamepad UI on, a popup of our own that runs the same definition.
+-- StaticPopupDialogs definition. With Blizzard's Gamepad UI (Beta) off, that is
+-- Blizzard's StaticPopup; with it on, a popup of our own that runs the same
+-- definition. Read at every show, since many popups open with no window: from
+-- the settings page, or when a player joins.
 --
 -- Why: a StaticPopup an addon shows runs Blizzard's gamepad popup handler as
 -- that addon (Blizzard_StaticPopup/StaticPopupGamepad.lua, its PopupOpened
@@ -30,17 +31,8 @@ local BUTTON_WIDTH, BUTTON_HEIGHT, BUTTON_GAP = 128, 21, 10
 -- A line's height when the text's cannot be read.
 local LINE_HEIGHT = 12
 
--- Whether popups open as ours, read when the window opens (core/gamepadui.lua).
-local ownPopups = false
 -- Our popup, built on its first show. One at a time, by the author's decision.
 local popup
-
---- Whether LFGF.ShowPopup opens our popup (true) or Blizzard's, until the
---- next call. core/gamepadui.lua calls it each time the window opens, with
---- whether Gamepad UI is on.
-function LFGF.UseOwnPopups(on)
-	ownPopups = on == true
-end
 
 --- The height a line of text takes, or LINE_HEIGHT when it cannot be read.
 local function LineHeight(fontString)
@@ -220,10 +212,14 @@ end
 --- Open the popup `which` (a StaticPopupDialogs key) with StaticPopup_Show's
 --- arguments: the text's two format arguments, the data every handler is
 --- given, and a frame to place inside. Answers the dialog. Blizzard's
---- StaticPopup unless the window last opened with Gamepad UI on; then ours,
---- which closes an open one first (its OnHide runs) and takes its place.
+--- StaticPopup with Gamepad UI off; with it on, ours, which closes an open one
+--- first (its OnHide runs) and takes its place.
 function LFGF.ShowPopup(which, text1, text2, data, insertedFrame)
-	if not ownPopups then
+	if not LFGF.GamepadUIOn() then
+		-- One at a time still, when Gamepad UI was turned off under ours.
+		if popup then
+			popup:Hide()
+		end
 		return StaticPopup_Show(which, text1, text2, data, insertedFrame)
 	end
 	if popup == nil then

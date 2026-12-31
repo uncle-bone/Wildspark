@@ -21,25 +21,25 @@
 -- With Gamepad UI on, any Blizzard menu an addon opens taints the manager,
 -- and Blizzard's own code then raises ADDON_ACTION_FORBIDDEN
 -- 'SetPreferredGamepadInteractTarget()' when its last window closes (the
--- chain: .claude/rules/gamepad-ui.md). So when the window opens with Gamepad
--- UI on, WildGroups's dropdowns and the Raid groups grid's cell menu open a
--- list of our own instead (core/dropdown.lua), which this file puts on the
--- manager's list as it does the window. The player rows' right-click menus
--- stay Blizzard's, and still taint (.claude/rules/gamepad-dropdown.md).
+-- chain: .claude/rules/gamepad-ui.md). So with Gamepad UI on, WildGroups's
+-- dropdowns and the Raid groups grid's cell menu open a list of our own
+-- instead (core/dropdown.lua), which this file puts on the manager's list as
+-- it does the window. The player rows' right-click menus stay Blizzard's, and
+-- still taint (.claude/rules/gamepad-dropdown.md).
 --
 -- Blizzard's popups taint the same way, through their own gamepad handler,
 -- so WildGroups's popups open as a popup of our own then too
 -- (core/popup.lua), put on the list the same way. It stays open when the
--- window closes, as Blizzard's popups do (.claude/rules/gamepad-popup.md).
+-- window closes, as Blizzard's popups do, and opens with no window at all
+-- from the settings page or on a join (.claude/rules/gamepad-popup.md).
 
 local _, root = ...
 local LFGF = root.WildGroups
 
 local COMBAT = Enum.AddOnRestrictionType.Combat
 
--- The window, from its first show, our list (core/dropdown.lua) and our
--- popup (core/popup.lua), from their first. Nothing is told before the
--- window exists.
+-- The window, our list (core/dropdown.lua) and our popup (core/popup.lua),
+-- each from its first show, in any order.
 local window, list, popup
 
 local function Manager()
@@ -56,7 +56,7 @@ end
 --- during the restriction-state event's dispatch, so a leave as combat starts
 --- is allowed (RestrictedActionsDocumentation.lua).
 local function CanTell()
-	if not InputUtil.IsGamepadUIEnabled() then
+	if not LFGF.GamepadUIOn() then
 		return false
 	end
 	return not C_RestrictedActions.IsAddOnRestrictionActive(COMBAT)
@@ -67,7 +67,7 @@ end
 --- repeat: FrameShown adds a frame once, and FrameHidden does nothing for a
 --- frame it does not hold.
 local function Tell(frame, shown)
-	if not window or not CanTell() then
+	if not CanTell() then
 		return false
 	end
 	local manager = Manager()
@@ -93,16 +93,9 @@ end
 
 --- Called by the window's OnShow, once it is placed: Blizzard sorts its
 --- windows by where they are on screen (FrameControlsManager.lua, FrameShown).
---- Whether Gamepad UI is on is read here, once per open, and decides whether
---- menus and popups open as ours until the next open (LFGF.UseOwnMenus,
---- LFGF.UseOwnPopups), and whether the D-pad's links are written
---- (LFGF.GamepadNav.Use).
 function LFGF.GamepadUIWindowShown(frame)
 	window = frame
-	local gamepadUI = InputUtil.IsGamepadUIEnabled() == true
-	LFGF.UseOwnMenus(gamepadUI)
-	LFGF.UseOwnPopups(gamepadUI)
-	LFGF.GamepadNav.Use(gamepadUI, frame)
+	LFGF.GamepadNav.WindowShown(frame)
 	Tell(window, true)
 end
 
@@ -143,18 +136,19 @@ function LFGF.GamepadUIPopupHidden(frame)
 	Tell(popup, false)
 end
 
-local events = CreateFrame("Frame")
-events:RegisterEvent("ADDON_RESTRICTION_STATE_CHANGED")
-events:SetScript("OnEvent", function(_, _, restrictionType, state)
-	if LFGF.IsEnabled and not LFGF.IsEnabled() then return end
-	if restrictionType ~= COMBAT or not window then
+--- Combat starting: everything of ours leaves the manager's list; ending:
+--- what is still open goes back. Tell does nothing with Gamepad UI off.
+local function OnRestrictionChanged(restrictionType, state)
+	if restrictionType ~= COMBAT then
 		return
 	end
 	if state == Enum.AddOnRestrictionState.Activating then
 		-- Fired before the restriction is enforced: the last moment to leave.
 		-- Our list closes first, as when the window closes.
 		LFGF.CloseOwnMenu()
-		Tell(window, false)
+		if window then
+			Tell(window, false)
+		end
 		-- Our popup stays open through combat, as Blizzard's do, off the list.
 		if popup and popup:IsShown() then
 			Tell(popup, false)
@@ -163,7 +157,9 @@ events:SetScript("OnEvent", function(_, _, restrictionType, state)
 		-- Fired after it is lifted: back on the list if still open. A window
 		-- closed in combat is told again too, which changes nothing. A list
 		-- opened in combat joins after the window, so the pad goes to it.
-		Tell(window, window:IsShown())
+		if window then
+			Tell(window, window:IsShown())
+		end
 		if list and list:IsShown() then
 			Tell(list, true)
 		end
@@ -173,5 +169,20 @@ events:SetScript("OnEvent", function(_, _, restrictionType, state)
 		end
 		-- The D-pad's links missed during combat, which refuses every write.
 		LFGF.GamepadNav.Schedule()
+	end
+end
+
+local events = CreateFrame("Frame")
+events:RegisterEvent("ADDON_RESTRICTION_STATE_CHANGED")
+-- (newMode, oldMode): Gamepad UI turned on or off in the options while the
+-- game runs (InputDocumentation.lua, InputDeviceInterfaceTransition). A
+-- dropdown made with it already on is armed as it is made.
+events:RegisterEvent("INPUT_DEVICE_INTERFACE_TRANSITION")
+events:SetScript("OnEvent", function(_, event, ...)
+	if event == "ADDON_RESTRICTION_STATE_CHANGED" then
+		if LFGF.IsEnabled and not LFGF.IsEnabled() then return end
+		OnRestrictionChanged(...)
+	elseif (...) == Enum.InputDeviceInterfaceType.Gamepad then
+		LFGF.ArmDropdowns()
 	end
 end)

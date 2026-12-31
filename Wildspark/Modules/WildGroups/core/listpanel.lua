@@ -683,6 +683,11 @@ local function InlineNote(info)
 	return (comment:match("^%s*(.-)%s*$"):gsub("%s+", " "))
 end
 
+-- Where the note ends, from the row's right edge. Before the icons: 4 clear of
+-- Blizzard's fifth role icon (row button 4 + 24, gap 2, inset 40, 5 x 27).
+local NOTE_END = -8
+local NOTE_END_BEFORE_ICONS = -209
+
 --- Show the note under the activity line, after Blizzard's friends-list note
 --- icon (Camelot/FriendsFrame.xml:863-868), or nothing. `note` is the one the
 --- tree was built with (ListingNode), so the line and the row's height (the
@@ -690,7 +695,8 @@ end
 ---
 --- Two corner anchors give the text its width, so the client cuts a long note
 --- with "..." at the row's end; LEFT / RIGHT would pin the vertical centre
---- too (patterns-ui.md). Built once per pooled row, set on every update.
+--- too (patterns-ui.md). Built once per pooled row, set on every update;
+--- UpdateRow sets the right corner, which class icons move.
 local function UpdateNote(row, note)
 	if not row.LFGFNote then
 		local icon = row:CreateTexture(nil, "ARTWORK")
@@ -701,7 +707,6 @@ local function UpdateNote(row, note)
 
 		local text = row:CreateFontString(nil, "ARTWORK", "GameFontDisableLeft")
 		text:SetPoint("TOPLEFT", row.ActivityName, "BOTTOMLEFT", 16, -2)
-		text:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", -8, 10)
 		text:SetWordWrap(false)
 		row.LFGFNote = text
 	end
@@ -857,6 +862,72 @@ local function UpdateDelistButton(row)
 	end
 end
 
+-- SHOW CLASS ICONS FOR GROUPS: a small round class icon low on the right of
+-- each round role icon Blizzard's updater draws at the right end of a 5-player
+-- group's row. Blizzard's icons are never written to.
+-- .claude/rules/group-class-icons.md
+local CLASS_BADGE_SIZE = 20
+local CLASS_BADGE_OFFSET_X = 1
+local CLASS_BADGE_OFFSET_Y = -8
+-- Blizzard's (LFGBROWSE_GROUPDATA_ROLE_ORDER, Browse.lua:10).
+local ROLE_ORDER = { "TANK", "HEALER", "DAMAGER" }
+
+--- The class icon atlases of a group's members in Blizzard's order, or nil
+--- when any member's class or role cannot be read, or when they do not add up
+--- to the tally Blizzard drew from: the row then keeps its plain role icons.
+local function MemberClassIcons(resultID, numMembers, memberCounts)
+	local byRole = { TANK = {}, HEALER = {}, DAMAGER = {} }
+	for index = 1, numMembers do
+		local member = C_LFGList.GetSearchResultPlayerInfo(resultID, index)
+		local atlas = member and ClassIconAtlas(member.classFilename)
+		local ofRole = member and byRole[Readable(member.assignedRole, "")]
+		if not atlas or not ofRole then
+			return nil
+		end
+		table.insert(ofRole, atlas)
+	end
+
+	local classIcons = {}
+	for _, role in ipairs(ROLE_ORDER) do
+		if #byRole[role] ~= memberCounts[role] then
+			return nil
+		end
+		for _, atlas in ipairs(byRole[role]) do
+			table.insert(classIcons, atlas)
+		end
+	end
+	return classIcons
+end
+
+--- Shows classIcons over Blizzard's role icons; nil hides them, on a row reused
+--- for a group without them.
+local function UpdateClassIcons(row, classIcons, maxNumPlayers, isDelisted)
+	local enumerate = row.DataDisplay.Enumerate
+	if not row.LFGFClassBadges then
+		if not classIcons then
+			return
+		end
+		row.LFGFClassBadges = {}
+		for index, icon in ipairs(enumerate.Icons) do
+			local badge = enumerate:CreateTexture(nil, "OVERLAY")
+			badge:SetSize(CLASS_BADGE_SIZE, CLASS_BADGE_SIZE)
+			badge:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", CLASS_BADGE_OFFSET_X, CLASS_BADGE_OFFSET_Y)
+			row.LFGFClassBadges[index] = badge
+		end
+	end
+
+	for index, badge in ipairs(row.LFGFClassBadges) do
+		-- Icons are numbered from right to left (Browse.lua:980).
+		local atlas = classIcons and classIcons[maxNumPlayers - index + 1]
+		badge:SetShown(atlas ~= nil)
+		if atlas then
+			badge:SetAtlas(atlas, false)
+			badge:SetDesaturated(isDelisted)
+			badge:SetAlpha(isDelisted and 0.5 or 1)
+		end
+	end
+end
+
 local function UpdateRow(row, resultID, relation, note)
 	local info = C_LFGList.GetSearchResultInfo(resultID)
 	if not info then
@@ -933,13 +1004,30 @@ local function UpdateRow(row, resultID, relation, note)
 	-- it hides any of its parts, and none is hidden in the XML: an activity the
 	-- client does not describe showed them all at once, "Roles:" over the role
 	-- icons and Blizzard's red x among them. Set both ways: rows are pooled.
+	--
+	-- THE TALLY IS HANDED OVER ONLY WHEN IT CAN BE READ: for a 5-player group
+	-- the updater counts up to each of its numbers (Browse.lua:982), which a
+	-- secret refuses. Without one it draws no icons.
 	local displayType, maxNumPlayers = LFGBrowseUtil_GetBestDisplayTypeForActivityIDs(activityIDs)
+	local memberCounts = Readable(C_LFGList.GetSearchResultMemberCounts(resultID), nil)
+	if memberCounts and not LFGF.ReadableNumbers(memberCounts.TANK, memberCounts.HEALER,
+			memberCounts.DAMAGER) then
+		memberCounts = nil
+	end
 	row.DataDisplay:SetShown(displayType ~= nil)
 	LFGBrowseGroupDataDisplay_Update(row.DataDisplay, displayType, maxNumPlayers,
-		C_LFGList.GetSearchResultMemberCounts(resultID),
-		isDelisted, isSolo,
+		memberCounts, isDelisted, isSolo,
 		memberInfo and Readable(memberInfo.lfgRoles, nil) or nil,
 		info.comment, false)
+
+	local classIcons = nil
+	if numMembers and not isSolo and memberCounts and LFGF.ShowGroupClassIcons()
+		and displayType == Enum.LFGListDisplayType.RoleEnumerate then
+		classIcons = MemberClassIcons(resultID, numMembers, memberCounts)
+	end
+	UpdateClassIcons(row, classIcons, maxNumPlayers, isDelisted)
+	-- The class icons hang into the note's line, so the note ends before them.
+	row.LFGFNote:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", classIcons and NOTE_END_BEFORE_ICONS or NOTE_END, 10)
 end
 
 -------------------------------------------------------
@@ -2769,7 +2857,8 @@ function LFGF.CreateListPanel(parent)
 	-- when the tree is built, so the list is rebuilt from what the client
 	-- holds, as the re-read after a report does. Hiding a listing, showing
 	-- them all again and a hidden player's late name rebuild it the same way
-	-- (hide-listing.md).
+	-- (hide-listing.md), and so does Show class icons for groups, which only
+	-- needs the rows drawn again (group-class-icons.md).
 	-- The players list stays on screen beside the Player ratings tab, so a
 	-- star clicked there moves the row here at once (rate-a-player.md).
 	-- Nothing before the first search (no provider yet, and an empty one
@@ -2794,6 +2883,7 @@ function LFGF.CreateListPanel(parent)
 	EventRegistry:RegisterCallback(LFGF.EVENT_PLAYER_RATING_CHANGED, panel.SortAgain, panel)
 	EventRegistry:RegisterCallback(LFGF.EVENT_PLAYER_RATINGS_CHANGED, panel.SortAgain, panel)
 	EventRegistry:RegisterCallback(LFGF.EVENT_HIDDEN_LISTINGS_CHANGED, panel.SortAgain, panel)
+	EventRegistry:RegisterCallback(LFGF.EVENT_GROUP_CLASS_ICONS_CHANGED, panel.SortAgain, panel)
 
 	--- Leave `height` free above the list: Compact mode's search row sits
 	--- there (core/window.lua); 0 puts the list back at the panel's top. Only

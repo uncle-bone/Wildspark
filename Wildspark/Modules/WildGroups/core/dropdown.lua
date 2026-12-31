@@ -1,16 +1,16 @@
 -- LFGForever -- core/dropdown.lua
 --
 -- WildGroups's dropdowns, and the plain list of its own that they, and the
--- Raid groups grid's cell menu, open instead of Blizzard's menu while the
--- window was opened with Blizzard's Gamepad UI (Beta) on.
+-- Raid groups grid's cell menu, open instead of Blizzard's menu while
+-- Blizzard's Gamepad UI (Beta) is on.
 --
 -- With Gamepad UI on, every Blizzard menu an addon opens taints Blizzard's
 -- gamepad manager, and closing the window then raises ADDON_ACTION_FORBIDDEN
 -- (.claude/rules/gamepad-ui.md, the chain). The list is drawn from the menu
 -- description each menu's own generator builds, the same in both modes, and
 -- picks a row through the row's own Pick, so no Blizzard menu opens at all.
--- The mode is read when the window opens (core/gamepadui.lua) and kept until
--- the next open. .claude/rules/gamepad-dropdown.md
+-- Gamepad UI is read at every open of a menu (LFGF.GamepadUIOn).
+-- .claude/rules/gamepad-dropdown.md
 
 local _, root = ...
 local LFGF = root.WildGroups
@@ -24,9 +24,7 @@ local LIST_INSET_SIDE, LIST_INSET_TOP, LIST_INSET_BOTTOM = 8, 8, 15
 -- at the right (MenuVariants.CreateCheckbox / CreateSubmenuArrow).
 local TICK_ROOM, ARROW_ROOM = 20, 16
 
--- Whether menus open as our list. Set by LFGF.UseOwnMenus.
-local ownMenus = false
--- Every dropdown LFGF.CreateDropdown made, to arm when the mode turns on.
+-- Every dropdown LFGF.CreateDropdown made, to arm when Gamepad UI is turned on.
 local dropdowns = setmetatable({}, { __mode = "k" })
 -- [dropdown] = Blizzard's own four methods, kept when ours went on. Also how
 -- the list tells a dropdown from a context menu's handle.
@@ -94,10 +92,10 @@ local function IsTitle(entry)
 	return element ~= nil and not entry.leaf and not element:HasResponder() and not element:CanOpenSubmenu()
 end
 
-local Draw, OnRowClick
+local Redraw, OnRowClick
 
 --- A row's own button: shows its tooltip with the mouse, runs its click and
---- draws the list again where it is.
+--- draws the list again where it is. Hidden, it does nothing (OnRowClick).
 local function BuildRowButton(row)
 	local extra = CreateFrame("Button", nil, row)
 	extra:SetPoint("RIGHT", row, "RIGHT", 0, 0)
@@ -113,12 +111,15 @@ local function BuildRowButton(row)
 		end
 	end)
 	extra:SetScript("OnClick", function(self)
+		if not self:IsVisible() then
+			return
+		end
 		if GameTooltip:IsOwned(self) then
 			GameTooltip:Hide()
 		end
 		self.info.onClick()
 		if list:IsShown() then
-			Draw()
+			Redraw()
 		end
 	end)
 	return extra
@@ -165,7 +166,10 @@ local function Button(index)
 	row.Text = row:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
 	row.Extra = BuildRowButton(row)
 	row:SetScript("OnClick", function(self) OnRowClick(self) end)
-	-- A row's own tooltip, with the mouse: the pad's focus fires no OnEnter.
+	-- A row's own tooltip and hover handlers: with the mouse, and with the pad,
+	-- whose focus runs these scripts too (FocusEnter, FocusExit). So a row must
+	-- not come from a menu helper that expects Blizzard's own frame, such as
+	-- CreateHighlightRadio.
 	-- No OnEnter METHOD on the row, or Blizzard's HandleOnEnter calls it.
 	row:SetScript("OnEnter", function(self)
 		if self.entry.element then
@@ -243,7 +247,7 @@ local function OwnerWidth(owner)
 	return width * ownerScale / listScale
 end
 
-function Draw()
+local function Draw()
 	local pages = list.pages
 	local page = pages[#pages]
 	for _, row in ipairs(list.Buttons) do
@@ -275,7 +279,29 @@ function Draw()
 		list.shownRows[index] = row
 		width = math.max(width, RowWidth(row))
 	end
+	list.drawnDepth = #pages
 	list:SetSize(width + 2 * LIST_INSET_SIDE, #list.shownRows * ROW_HEIGHT + LIST_INSET_TOP + LIST_INSET_BOTTOM)
+end
+
+--- The row the pad's highlight goes to: the first that can be picked, else
+--- the first the pad can stop on.
+local function FirstRow()
+	for _, row in ipairs(list.shownRows) do
+		if row.Box and row:IsEnabled() then
+			return row
+		end
+	end
+	return list.Buttons[1]
+end
+
+--- Draw the open list again. The rows are the same frames whatever they show,
+--- so the pad's highlight would stay where it was: on another row's words, or
+--- on a row now hidden. It goes to the first row when a sub-list opened or
+--- closed, or when its own row is gone (core/gamepadnav.lua, MoveOnRedraw).
+function Redraw()
+	local depth = list.drawnDepth
+	Draw()
+	LFGF.GamepadNav.MoveOnRedraw(list, FirstRow(), list.drawnDepth ~= depth)
 end
 
 --- A press on a row, by the pad's A or the mouse: Back and a sub-list move
@@ -286,17 +312,22 @@ end
 --- the pick as from Blizzard's menu, through its own OnMenuResponse with the
 --- row (DropdownButtonMixin:RegisterMenu, Menu.lua's
 --- ExecuteMenuReponseCallbacks): a pick with no menu sends it nothing.
+--- A hidden row does nothing: the pad's A presses the highlighted button
+--- without asking whether it is shown (SmartNavigation.lua, Click).
 function OnRowClick(row)
+	if not row:IsVisible() then
+		return
+	end
 	local entry, pages = row.entry, list.pages
 	if entry.back then
 		pages[#pages] = nil
-		Draw()
+		Redraw()
 		return
 	end
 	local element = entry.element
 	if not entry.leaf and element:CanOpenSubmenu() then
 		pages[#pages + 1] = element
-		Draw()
+		Redraw()
 		return
 	end
 	local source = list.source
@@ -312,7 +343,7 @@ function OnRowClick(row)
 	local stillOurs = list:IsShown() and list.source == source
 	if response == MenuResponse.Refresh or response == MenuResponse.Open then
 		if stillOurs then
-			Draw()
+			Redraw()
 		end
 	elseif stillOurs then
 		Close()
@@ -371,10 +402,11 @@ local function Open(owner, description, source)
 end
 
 --- Put our four methods on a dropdown, keeping Blizzard's. Only OpenMenu asks
---- the mode: the other three act on our list only while it is open, and
---- otherwise run Blizzard's own. A method written onto a frame stays until
---- /reload, so a dropdown is armed once, and only in a session whose window
---- opened with Gamepad UI on.
+--- whether Gamepad UI is on: the other three act on our list only while it is
+--- open, and otherwise run Blizzard's own. A method written onto a frame stays
+--- until /reload, so a dropdown is armed once, and only once Gamepad UI has
+--- been on: Blizzard's own methods drive the menu system every addon shares,
+--- and a mouse player's clicks must not run it through ours.
 local function Arm(dropdown)
 	if armed[dropdown] then
 		return
@@ -390,7 +422,7 @@ local function Arm(dropdown)
 	-- The pad's A and the mouse both arrive here, through the dropdown's own
 	-- OnMouseDown_Intrinsic (DropdownButton.lua).
 	function dropdown:OpenMenu()
-		if not ownMenus then
+		if not LFGF.GamepadUIOn() then
 			return blizzard.OpenMenu(self)
 		end
 		if not self:IsEnabled() or self:IsMenuOpen() then
@@ -422,7 +454,7 @@ local function Arm(dropdown)
 		local description = self:GetMenuDescription()
 		if self:IsEnabled() and description and description:HasElements() then
 			list.pages = { description }
-			Draw()
+			Redraw()
 		else
 			self:CloseMenu()
 		end
@@ -435,25 +467,20 @@ end
 
 --- Make one of WildGroups's dropdowns: `CreateFrame("DropdownButton", nil,
 --- parent, template)`, `template` nil for one with no template. Armed at
---- once while menus open as our list; otherwise when the mode turns on.
+--- once with Gamepad UI on; otherwise when it is turned on.
 function LFGF.CreateDropdown(parent, template)
 	local dropdown = CreateFrame("DropdownButton", nil, parent, template)
 	dropdowns[dropdown] = true
-	if ownMenus then
+	if LFGF.GamepadUIOn() then
 		Arm(dropdown)
 	end
 	return dropdown
 end
 
---- Whether menus open as our list from now on: called by core/gamepadui.lua
---- when the window opens, with whether Gamepad UI is on. Turning it on arms
---- every dropdown made so far. Turning it off leaves them armed: an armed
---- dropdown runs Blizzard's own menu while the mode is off.
-function LFGF.UseOwnMenus(on)
-	ownMenus = on == true
-	if not ownMenus then
-		return
-	end
+--- Arm every dropdown made so far: called by core/gamepadui.lua when Gamepad
+--- UI is turned on. Turning it off needs nothing: an armed dropdown runs
+--- Blizzard's own menu then.
+function LFGF.ArmDropdowns()
 	for dropdown in pairs(dropdowns) do
 		Arm(dropdown)
 	end
@@ -464,8 +491,8 @@ end
 LFGF.CloseOwnMenu = Close
 
 --- A context menu on `owner` from `generator(owner, rootDescription, ...)`.
---- Blizzard's (MenuUtil.CreateContextMenu, its menu returned) unless menus
---- open as our list; then our list under `owner`, built as Blizzard builds a
+--- Blizzard's (MenuUtil.CreateContextMenu, its menu returned) with Gamepad UI
+--- off; with it on, our list under `owner`, built as Blizzard builds a
 --- context menu's description (CreateRootMenuDescription, then
 --- PopulateDescription: the generator and the menu modifiers of its tag),
 --- and a handle whose Close closes that list only, and does nothing once it
@@ -473,7 +500,7 @@ LFGF.CloseOwnMenu = Close
 --- list runs none of the root's released callbacks: a handle kept after its
 --- list closed is harmless to close.
 function LFGF.OpenContextMenu(owner, generator, ...)
-	if not ownMenus then
+	if not LFGF.GamepadUIOn() then
 		return MenuUtil.CreateContextMenu(owner, generator, ...)
 	end
 	local description = MenuUtil.CreateRootMenuDescription(MenuVariants.GetDefaultContextMenuMixin())

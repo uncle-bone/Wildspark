@@ -8,7 +8,7 @@
 -- as the highlight moves; the Raid manager's scroll frame brings a selected
 -- control into view. WildGroups's own popup (core/popup.lua) gets its links
 -- too, a column of its own, and starts on its box. core/gamepadui.lua hands
--- it the mode at every open, and the popup at every show.
+-- it the window at every open, and the popup at every show.
 -- .claude/rules/gamepad-navigation.md
 
 local _, root = ...
@@ -34,11 +34,8 @@ local DIRECTION_KEYS = { "left", "right", "up", "down" }
 -- walked, so no link reaches it.
 local IGNORED_KEYS = { "DragBar", "ResizeButton", "ListingTab", "BrowsingTab", "WhoListingTab" }
 
-local COMBAT = Enum.AddOnRestrictionType.Combat
-
--- Whether Gamepad UI was on when the window last opened, the window, and
--- our popup from its first show.
-local mode = false
+-- The window from its first open, and our popup from its first show. Either
+-- can come first: a popup needs no window.
 local window = nil
 local popup = nil
 
@@ -46,14 +43,6 @@ local popup = nil
 --- defined by one file (Blizzard_GamepadSmartNavigation/Utility.lua).
 local function SettersLoaded()
 	return type(SmartNavigation_AddJumpNavigationOverride) == "function"
-end
-
---- Links are written only with Gamepad UI on when the window opened and out
---- of combat: SecureHelper refuses a write in combat with Blizzard's
---- "Interface action blocked" (SecureHelper.lua).
-local function CanWrite()
-	return SettersLoaded() and mode
-		and not C_RestrictedActions.IsAddOnRestrictionActive(COMBAT)
 end
 
 -------------------------------------------------------
@@ -459,13 +448,13 @@ end
 
 --- The window's links while it is shown, and our popup's while it is, each
 --- on its own: the pad moves in one of them at a time. Nothing while
---- CanWrite says no.
+--- LFGF.CanWriteGamepadNavigation says no.
 function Nav.Rebuild()
 	Nav.rebuilds = Nav.rebuilds + 1
-	if not CanWrite() then
+	if not LFGF.CanWriteGamepadNavigation() then
 		return
 	end
-	if window:IsShown() then
+	if window ~= nil and window:IsShown() then
 		MarkIgnored(window)
 		local columns = Nav.Columns(window)
 		Write(Nav.Links(columns.left, columns.right))
@@ -541,16 +530,26 @@ local function OnSelect(self, button)
 end
 
 -------------------------------------------------------
----------- The mode
+---------- The window, our popup and our list
 -------------------------------------------------------
 
---- Called by core/gamepadui.lua at every open of the window, with whether
---- Gamepad UI is on: links are written only then, until the next open.
-function Nav.Use(on, frame)
-	mode = on
+--- Put the pad's highlight on `button` of `frame`, if the pad is on that
+--- frame; nothing without Blizzard's navigation. Out of combat only, where
+--- SetTargetButtonForFrame's wrapper refuses addon code (SmartNavigation.lua).
+local function SetHighlight(frame, button)
+	local navigation = _G.SmartNavigation
+	if type(navigation) ~= "table" or type(navigation.SetTargetButtonForFrame) ~= "function" then
+		return
+	end
+	navigation:SetTargetButtonForFrame(frame, button)
+end
+
+--- Called by core/gamepadui.lua at every open of the window: its links on the
+--- next frame. No timer for a player with Gamepad UI off.
+function Nav.WindowShown(frame)
 	window = frame
 	frame.SmartNavigationOnSelect = OnSelect
-	if mode then
+	if LFGF.GamepadUIOn() then
 		Nav.Schedule()
 	end
 end
@@ -570,14 +569,24 @@ end
 --- (FrameControlsManager.lua, EnableNavigation; SmartNavigation.lua,
 --- HandlePanelOpen), so out of combat with Gamepad UI on. Blizzard's own
 --- pick, the top-left control (FindTopLeftButton), lands on the box or on
---- Okay depending on the order it lists them. SetTargetButtonForFrame is
---- behind SecureHelper's wrapper (SmartNavigation.lua, SetTargetButtonForFrame).
+--- Okay depending on the order it lists them.
 function Nav.FocusPopup(frame)
-	local navigation = _G.SmartNavigation
-	if type(navigation) ~= "table" or type(navigation.SetTargetButtonForFrame) ~= "function" then
-		return
-	end
 	-- Every WildGroups popup has a first button (gamepad-navigation.md, A13).
 	local target = frame.EditBox:IsShown() and frame.EditBox or frame.Buttons[1]
-	navigation:SetTargetButtonForFrame(frame, target)
+	SetHighlight(frame, target)
+end
+
+--- Called by core/dropdown.lua when our open list was drawn again, whose rows
+--- are reused: the highlight goes to `first` when the list `moved` to another
+--- sub-list, or when the button it is on is no longer shown. Blizzard's
+--- navigation leaves it there, and A then presses the hidden button
+--- (SmartNavigation.lua, Click). Otherwise it stays where it is.
+function Nav.MoveOnRedraw(list, first, moved)
+	if not LFGF.CanWriteGamepadNavigation() or type(_G.SmartNavigation) ~= "table" then
+		return
+	end
+	local current = _G.SmartNavigation:GetCurrentButton()
+	if moved or (current and not current:IsVisible()) then
+		SetHighlight(list, first)
+	end
 end

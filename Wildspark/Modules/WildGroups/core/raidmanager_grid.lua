@@ -57,7 +57,7 @@ local GROUP_HEIGHT = HEADER_HEIGHT + HEADER_GAP + GROUP_SIZE * BOX_HEIGHT + (GRO
 -- 2x) and the size Blizzard's camelot Browse tab draws them at on a group's
 -- row (Mainline/Blizzard_LFGVanilla_Browse.xml, Icon1-Icon5); drawn at
 -- another size the client resamples them and they look soft (G34). The class
--- icons are 22, from art made far larger (ClassArt, below), so they are
+-- icons are 22, from art made far larger (LFGF.ClassArtAtlas), so they are
 -- shrunk, never stretched. 2 apart.
 local ROLE_ICON_SIZE = 27
 local CLASS_ICON_SIZE = 22
@@ -118,17 +118,6 @@ local MENU_ROLE_ATLAS = {
 	DAMAGER = "groupfinder-icon-role-micro-dps",
 }
 
---- A class's icon in the grid: Blizzard's class art, classicon-<class>
---- (decision G46), 128 x 128 in Forever's character creation icons
---- (AtlasInfo.lua; Camelot/Blizzard_CharacterCreate.lua draws it) and drawn
---- small by Blizzard's Damage Meter, which loads on camelot
---- (DamageMeterEntry.xml, a 24 x 24 icon). Blizzard's own GetClassAtlas
---- writes the name the same way (SharedConstants.lua:44). The group finder's
---- class icons are made at 22 (44 at 2x), so at 27 they would be stretched or
---- shrunk to an odd size. The cell menu keeps those at 16.
-local function ClassArt(class)
-	return "classicon-" .. string.lower(class)
-end
 local MENU_ROLES = { "ANY", "TANK", "HEALER", "DAMAGER" }
 
 -------------------------------------------------------
@@ -232,7 +221,7 @@ local function CellIcons(cell)
 		local class = pick:match("^([^:]+)")
 		if class and not shown[class] then
 			shown[class] = true
-			table.insert(icons, { ClassArt(class), CLASS_ICON_SIZE })
+			table.insert(icons, { LFGF.ClassArtAtlas(class), CLASS_ICON_SIZE })
 		end
 	end
 	return icons

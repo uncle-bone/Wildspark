@@ -1,5 +1,17 @@
 # Changelog
 
+## 4.6.0
+
+- New: "Show class icons for groups" in LFG Forever's settings, under Search, right after Show listing notes. Tick it and each player in a 5-player group's row gets a small round class icon on their tank, healer or damage icon, so you see both their role and their class. Free spots stay as empty circles. It is off by default, saved for each of your characters, and shows without a new search. Raids and other bigger groups look the same as before.
+
+## 4.5.0
+
+- Fixed: with Blizzard's Gamepad UI (Beta) on, a popup opened before you had opened the LFG Forever window (from the settings page, or the 1-star warning when you join a group) could lead to the error saying LFG Forever was blocked from an action, until you reloaded the UI. These popups now open as LFG Forever's own, like the others.
+- Fixed: the same error after you opened one of the dropdowns on LFG Forever's settings page (Sort players by, Hide players for, Character link region) with Gamepad UI (Beta) on. They now open LFG Forever's own list.
+- Fixed: with Gamepad UI (Beta) on, the controller skipped the message boxes on LFG Forever's settings page. Up and down now stop on every row.
+- Fixed: with Gamepad UI (Beta) on, opening a sub-list in one of LFG Forever's lists (a class in the Raid groups cell menu, a group of dungeons) could leave the controller's highlight below the list or on the wrong row. It now starts at the top, on Back.
+- Changed: turning Gamepad UI (Beta) on or off now changes LFG Forever's popups and dropdowns right away, not the next time you open the window.
+
 ## 4.4.0
 
 - New: "Hide players for" in LFG Forever's settings, under Search. Choose how long Hide this player and Hide this group last: until next reload, 1 hour, 1 day, 1 week or 1 month. It works for all your characters.

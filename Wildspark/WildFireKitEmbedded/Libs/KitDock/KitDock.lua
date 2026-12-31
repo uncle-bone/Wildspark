@@ -50,9 +50,14 @@ local addonName, ns = ...
 -- too, where it sits in the box. The dock keeps where each kit's buttons
 -- go in the box's row (D.BoxSpots) for the kit's secure code, and catches
 -- the box up when one opens or closes in a fight (D.CombatBox).
+--
+-- WildSpark: each character already has its own layout: the dock keeps it in
+-- KitDockCharDB (one saved table per character), migrated from the old
+-- account-wide data once. This is WildSpark's v31-equivalent, designed to
+-- work with Kit Core v51 without upstream's KitDockDB.chars[who] layout.
 ---------------------------------------------------------------------------
 
-local VERSION = 30
+local VERSION = 31
 local D = _G.KitDock
 if D and (D.version or 0) >= VERSION then
     ns.Dock = D

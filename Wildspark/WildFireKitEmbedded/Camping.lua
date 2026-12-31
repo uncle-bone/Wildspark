@@ -1825,7 +1825,7 @@ ns.kit = Core.NewKit({
     helpLines = { "/ck auras - list your buffs with spell IDs", "/ck layer - which layer the kit thinks you're on",
         "/ck object - what the game tells addons about the last object you moused over",
         "/ck net - your zone's camp channels: joined or turned away, and messages a minute",
-        "/ck find - find a camp with a Loom, a Laboratory and so on, on any layer of your zone" },
+        "/ck search - find a camp with a Loom, a Laboratory and so on, on any layer of your zone" },
     minimapArt = MEDIA .. "tent_closed_48",
 
     AfterBuild = function(kit)
@@ -2220,7 +2220,7 @@ ns.kit = Core.NewKit({
             if n == 0 then kit:Print("  No camps known.", true) end
             return true
         end
-        if cmd == "find" then
+        if cmd == "search" then
             ns.CampSearch.Toggle(kit)
             return true
         end

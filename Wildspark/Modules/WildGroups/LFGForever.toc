@@ -4,7 +4,7 @@
 ## Category: Group Finder
 ## IconAtlas: friends-icon-tab-quickJoin
 ## Author: Artefius
-## Version: 4.4.0
+## Version: 4.6.0
 ## X-License: GPLv3
 ## X-Category: Chat/Communication
 ## X-Curse-Project-ID: 1707849
@@ -142,8 +142,8 @@
 # comes just before core/window.lua, whose OnShow and OnHide call it.
 # .claude/rules/gamepad-ui.md
 # core/gamepadnav.lua (the D-pad going element by element in Gamepad UI) comes
-# just before core/gamepadui.lua, which hands it the mode at every open of the
-# window, at event time. .claude/rules/gamepad-navigation.md
+# just before core/gamepadui.lua, which tells it the window opened, at event
+# time. .claude/rules/gamepad-navigation.md
 # core/ratingstars.lua (the three rating stars, shared by the Player ratings
 # tab and the Rate a player popup) comes right after core/main.lua, before
 # core/playernotes.lua and core/playerratings.lua, which build with it, at call
@@ -156,9 +156,8 @@
 # the first file that builds a dropdown; core/gamepadui.lua calls it at event
 # time. .claude/rules/gamepad-dropdown.md
 # core/popup.lua (LFGF.ShowPopup: every popup of the addon, Blizzard's or,
-# while the window opened with Gamepad UI on, our own) comes right before
-# core/main.lua, the first file that shows a popup, at call time;
-# core/gamepadui.lua sets its mode. .claude/rules/gamepad-popup.md
+# while Gamepad UI is on, our own) comes right before core/main.lua, the first
+# file that shows a popup, at call time. .claude/rules/gamepad-popup.md
 # core/whisperpopup.lua (the whisper popup, LFGF.OpenWhisper) comes right
 # after core/playernotes.lua: it reads core/main.lua's whisper helpers at call
 # time, and every list whose Ask to Join, Send Message or Whisper opens it

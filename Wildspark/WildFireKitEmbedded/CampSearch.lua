@@ -24,7 +24,7 @@ local addonName, ns = ...
 -- language.
 --
 -- Opened from the tent's right-click menu, the world map's filter menu
--- (the magnifying glass) and /ck find.
+-- (the magnifying glass) and /ck search.
 ---------------------------------------------------------------------------
 
 local Core = ns.Core

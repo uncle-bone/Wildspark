@@ -761,6 +761,16 @@ function LFGF.ShowListingNotes()
 	return LFGF.SavedSetting("showListingNotes")
 end
 
+--- Is "Show class icons for groups" on? Read each time the players list draws
+--- a row (core/listpanel.lua).
+function LFGF.ShowGroupClassIcons()
+	return LFGF.SavedSetting("showGroupClassIcons")
+end
+
+-- Raised by core/settings.lua when "Show class icons for groups" changes, with
+-- the new value; the players list draws its rows again (core/listpanel.lua).
+LFGF.EVENT_GROUP_CLASS_ICONS_CHANGED = "LFGForever.GroupClassIconsChanged"
+
 --- The orders "Sort players by" offers, in its dropdown's order
 --- (core/settings.lua), for the Players box of the list (core/listpanel.lua).
 --- Each is SAVED BY NAME, so reordering the menu never changes a player's
@@ -1297,6 +1307,26 @@ function LFGF.ReadableNumbers(...)
 	return ...
 end
 
+--- Whether Blizzard's Gamepad UI (Beta) is on now, true or false. Read at
+--- every open of a menu or a popup, which opens as our own then
+--- (core/dropdown.lua, core/popup.lua): Blizzard's, opened from addon code,
+--- taints its gamepad manager. The rest of Gamepad UI is core/gamepadui.lua's;
+--- this is here because core/popup.lua, which loads first, asks it.
+--- .claude/rules/gamepad-ui.md
+function LFGF.GamepadUIOn()
+	return InputUtil.IsGamepadUIEnabled() == true
+end
+
+--- Whether Blizzard's D-pad navigation takes our links and marks now
+--- (SmartNavigation_*, Blizzard_GamepadSmartNavigation/Utility.lua): its
+--- setters are loaded, Gamepad UI is on, and we are out of combat, where
+--- SecureHelper refuses every write with "Interface action blocked".
+--- .claude/rules/gamepad-navigation.md
+function LFGF.CanWriteGamepadNavigation()
+	return type(SmartNavigation_AddJumpNavigationOverride) == "function" and LFGF.GamepadUIOn()
+		and not C_RestrictedActions.IsAddOnRestrictionActive(Enum.AddOnRestrictionType.Combat)
+end
+
 -------------------------------------------------------
 ---------- Player ratings
 -------------------------------------------------------
@@ -1598,6 +1628,15 @@ function LFGF.ClassIconAtlas(classFilename)
 		return nil
 	end
 	return CLASS_ICON_ATLAS[classFilename]
+end
+
+--- Blizzard's square class art, with no ring: classicon-<class>, 128 x 128 in
+--- the character creation icons (AtlasInfo.lua), the name Blizzard's
+--- GetClassAtlas writes (SharedConstants.lua:44). Made far larger than the
+--- group finder's round icons (22), so drawn small it is shrunk, never
+--- stretched. nil for a class LFGF.ClassIconAtlas has no icon for.
+function LFGF.ClassArtAtlas(classFilename)
+	return LFGF.ClassIconAtlas(classFilename) and "classicon-" .. string.lower(classFilename)
 end
 
 --- The class colour, or nil when there is none to be had.
