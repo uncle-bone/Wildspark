@@ -4,7 +4,7 @@ LA.VERSION = C_AddOns.GetAddOnMetadata(ADDON, "X-WildLayers-Version") or "0.2.9"
 
 local TITLE = "|cffe8cc6aWildLayers|r"
 local DEFAULTS = {
-  enabled = true, help = true, hostWhileFlying = true, hostWhileQueued = false, auto = true, autoLeave = true, safeMode = true, sound = false, askAutoLayer = true, invitesPerHour = 0,
+  enabled = true, help = true, hostWhileFlying = true, hostWhileQueued = false, auto = true, autoLeave = true, safeMode = true, sound = false, invitesPerHour = 0,
   locked = false, scale = 1, opacity = 1, minimized = false, hidden = false, statsWindow = "hour", minimap = false,
 }
 local UNDEFAULTED = { point = true }
@@ -18,7 +18,7 @@ local OTHERS = {
 local API_CHECKS = {
   "JoinTemporaryChannel", "JoinChannelByName", "JoinPermanentChannel", "GetSelectedDisplayChannel",
   "C_FriendList.SendWho", "C_FriendList.SetWhoToUi", "UnitPhaseReason", "GetEvictionTimeRemaining",
-  "C_PlayerInteractionManager.ShardTransferConfirm", "ChatFrameUtil.OpenChat", "ERR_UNINVITE_YOU",
+  "C_PlayerInteractionManager.ShardTransferConfirm", "ERR_UNINVITE_YOU",
   "C_ChatInfo.AreOutgoingAddonChatMessagesRestricted", "C_AccountServices.GetPreferredPlaySettings",
 }
 
@@ -38,8 +38,6 @@ local ROUTINE_RESULTS = {
   [RESULT.Success] = true, [RESULT.AddonMessageThrottle] = true,
   [RESULT.AddOnMessageLockdown] = true, [RESULT.TargetOffline] = true,
 }
-local TARGET_ATTRIBUTE = { WHISPER = "tellTarget", CHANNEL = "channelTarget" }
-local PREFILL_ATTRIBUTES = { "chatType", "stickyType", "channelTarget", "tellTarget" }
 local NAMED_LINES = {
   "ERR_INVITE_PLAYER_S", "ERR_JOINED_GROUP_S", "ERR_LEFT_GROUP_S", "ERR_DECLINE_GROUP_S", "ERR_ALREADY_IN_GROUP_S",
   "ERR_BAD_PLAYER_NAME_S", "ERR_INVITED_TO_GROUP_SS", "ERR_INVITED_ALREADY_IN_GROUP_SS",
@@ -51,7 +49,7 @@ local GROUP_LINES = {
 }
 local LAYER_WORD = "%f[%a][Ll][Aa][Yy][Ee][Rr][Ss]?%f[%A]"
 local LEADING_ASKS = { "^%A*" .. LAYER_WORD, "^%A*[Ii][Nn][Vv]%s+" .. LAYER_WORD }
-local ASK_BLOCKED_PREFIXES = { "^%[nwb%]", "^%[autolayer%]" }
+local ASK_BLOCKED_PREFIXES = { "^%[nwb%]" }
 local ASK_BLOCKED_PHRASES = { "what layer", "which layer", "how many layer", "auto inv", "pst for" }
 local ASK_BLOCKED_WORDS = {}
 for word in ("wts wtb wtt lfm lfg guild raid enchant enchanting recruiting selling buying worldbuffs autoinv"):gmatch("%a+") do
@@ -394,65 +392,6 @@ local function hideSystemLine(_, _, msg)
   if not msg then return false end
   local now = GetTime()
   return hideNotFound(msg, now) or hideGroupLine(msg, now)
-end
-
-local prefill = {}
-
-local function endPrefill()
-  local box = prefill.box
-  if not box then return end
-  prefill.box = nil
-  for _, name in ipairs(PREFILL_ATTRIBUTES) do box:SetAttribute(name, prefill.saved[name]) end
-  pcall(box.UpdateHeader, box)
-  local onEnd = prefill.onEnd
-  prefill.onEnd = nil
-  if onEnd then LA.Try("prefill", onEnd, prefill.sent) end
-  LA.Refresh()
-end
-
-local function settlePrefill()
-  local box = prefill.box
-  if box and not (box:IsShown() and ChatFrameUtil.GetActiveWindow() == box) then endPrefill() end
-end
-
-local function onPreSend(_, box) if box == prefill.box then prefill.sent = true end end
-
-local function onBoxClosed(_, box) if box == prefill.box then LA.After(0, settlePrefill) end end
-
-local PREFILL_EVENTS = {
-  ["ChatFrame.OnEditBoxPreSendText"] = onPreSend,
-  ["ChatFrame.OnEditBoxHide"] = onBoxClosed,
-  ["ChatFrame.OnEditBoxFocusLost"] = onBoxClosed,
-}
-
-for event, fn in pairs(PREFILL_EVENTS) do EventRegistry:RegisterCallback(event, fn, prefill) end
-
-function LA.PrefillChat(text, chatType, target, onEnd)
-  local typing = ChatFrameUtil.GetActiveWindow()
-  if typing and typing:GetText() ~= "" then return nil end
-  endPrefill()
-  local box = ChatFrameUtil.ChooseBoxForSend(DEFAULT_CHAT_FRAME)
-  local saved = {}
-  for _, name in ipairs(PREFILL_ATTRIBUTES) do saved[name] = box:GetAttribute(name) end
-  ChatFrameUtil.OpenChat(text, DEFAULT_CHAT_FRAME)
-  box = ChatFrameUtil.GetActiveWindow() or box
-  box:SetAttribute("chatType", chatType)
-  local attribute = TARGET_ATTRIBUTE[chatType]
-  if attribute then box:SetAttribute(attribute, target) end
-  pcall(box.UpdateHeader, box)
-  prefill.box, prefill.text, prefill.saved, prefill.onEnd, prefill.sent = box, text, saved, onEnd, false
-  LA.Refresh()
-  return "prefilled"
-end
-
-function LA.ClearPrefill()
-  local box = prefill.box
-  if not box then return end
-  if box:GetText() == prefill.text then
-    box:SetText("")
-    ChatFrameUtil.DeactivateChat(box)
-  end
-  endPrefill()
 end
 
 local joins, mine, wanted, refused, quiet, leaving = {}, {}, {}, {}, {}, {}
@@ -1326,6 +1265,13 @@ local MIGRATE = {
   end,
   function(db)
     for _, c in pairs(db.chars) do c.moves, c.learned, c.hold, c.lockouts = nil, nil, nil, nil end
+  end,
+  function(db)
+    -- AutoLayer and Layer Hop are no longer included: drop their saved data and their channels
+    db.nets.autolayer, db.nets.flh = nil, nil
+    for name, owner in pairs(db.channels) do
+      if owner == "autolayer" or owner == "flh" then db.channels[name] = nil end
+    end
   end,
 }
 

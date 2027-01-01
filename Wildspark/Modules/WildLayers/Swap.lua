@@ -4,7 +4,7 @@ local LA = ns.WildLayers
 local Swap = {}
 LA.Swap = Swap
 
-local ROUND_EVERY, AUTOLAYER_AFTER, END_AFTER, TARGET_WAIT, SAFETY_CAP = 6, 12, 15, 8, 120
+local ROUND_EVERY, END_AFTER, TARGET_WAIT, SAFETY_CAP = 6, 15, 8, 120
 local JOIN_WAIT, VERDICT_AFTER, GIVE_UP, LEAVE_AFTER, MOVED_BACK_WATCH, SETTLE_MARGIN = 10, 3, 15, 3, 6, 3
 local NOTE_FOR, LATE_FOR, SYSTEM_FRESH, BLOCKED_FLASH, STALE_SWAP, LATE_MOVE, BOUNCE_FOR, CONFIRM_FOR = 6, 90, 3, 4, 120, 10, 600, 5
 local INVITE_SOUND_FILE = 567451
@@ -101,7 +101,6 @@ local function finish(result, flashText, notice)
   LA.char.swapHost = nil
   LA.Each("StopAsk", s)
   LA.Each("OnSwapResult", s, result, s.host)
-  LA.ClearPrefill()
   LA.Log("swap", result, s.host)
   if result == "moved" then LA.Stats.Note("swap", s.phaseAt - s.started) end
   if flashText then LA.Flash(flashText, notice) else LA.Refresh() end
@@ -110,13 +109,13 @@ end
 local armEnd
 
 local function endAt(s)
-  local cap = math.max(s.started + SAFETY_CAP, s.anyUntil or 0)
+  local cap = s.started + SAFETY_CAP
   if not s.exhausted then return cap end
-  return math.min(cap, math.max(s.activeAt + s.endAfter, s.anyUntil or 0))
+  return math.min(cap, s.activeAt + s.endAfter)
 end
 
 local function checkEnd(s)
-  if cur ~= s or s.phase ~= "asking" or s.fallback == "prefilled" then return end
+  if cur ~= s or s.phase ~= "asking" then return end
   if endAt(s) > GetTime() then return armEnd(s) end
   finish("timeout", s.noAnswer)
 end
@@ -147,37 +146,10 @@ armRound = function(s)
   s.roundTimer = LA.After(ROUND_EVERY, round, s)
 end
 
-local function tryFallback(s, due)
-  if cur ~= s or s.fallback or s.phase ~= "asking" or s.target then return end
-  if (not due and GetTime() - s.started < AUTOLAYER_AFTER) or not LA.Setting("askAutoLayer") then return end
-  if LA.Each("Fallback", s) then
-    s.fallback = "offered"
-    touch(s)
-    LA.Refresh()
-  end
-end
-
 local function refuse(s, key)
   if s.refused[key] then return end
   s.refused[key] = true
   if s.offers[key] then s.found = s.found - 1 end
-end
-
-local function prefillEnded(s, sent)
-  if cur ~= s or s.fallback ~= "prefilled" then return end
-  s.fallback = sent and "sent" or "offered"
-  touch(s)
-  LA.Refresh()
-end
-
-local function askAutoLayer()
-  local s = cur
-  if not s or s.phase ~= "asking" or s.fallback ~= "offered" then return end
-  if LA.Each("Prefill", s, function(sent) prefillEnded(s, sent) end) == "prefilled" then
-    s.fallback = "prefilled"
-    touch(s)
-    LA.Refresh()
-  end
 end
 
 local function searchMore()
@@ -189,7 +161,6 @@ local function searchMore()
   LA.Refresh()
 end
 
-local ASK_BUTTON = { text = "Ask AutoLayer", onClick = askAutoLayer }
 local SEARCH_BUTTON = { text = "Search more", onClick = searchMore }
 local NOTICE = { text = "", tone = "swap", buttons = {} }
 
@@ -206,7 +177,6 @@ local function retry(why, note)
   s.note, s.noteUntil = note, GetTime() + NOTE_FOR
   armRound(s)
   touch(s)
-  tryFallback(s)
   LA.Refresh()
 end
 
@@ -265,10 +235,6 @@ local function newAsk(target)
     p.waiting, p.search = waiting, search
     LA.Refresh()
   end
-  function s.AllowAny(seconds)
-    s.anyUntil = GetTime() + seconds
-    armEnd(s)
-  end
   function s.Skipped(name)
     local key = LA.NameKey(name)
     if not (s.target and key and s.target.keys[key]) or s.skips[key] then return end
@@ -291,7 +257,6 @@ function Swap.Start()
   LA.Each("Ask", s)
   armRound(s)
   armEnd(s)
-  LA.After(AUTOLAYER_AFTER, tryFallback, s, true)
   LA.Refresh()
 end
 
@@ -387,8 +352,7 @@ local function askingStatus(s, v)
   local asked, queued, search = progressOf(s)
   local buttons = NOTICE.buttons
   wipe(buttons)
-  if s.fallback == "offered" then buttons[#buttons + 1] = ASK_BUTTON end
-  if search and s.fallback ~= "prefilled" then buttons[#buttons + 1] = SEARCH_BUTTON end
+  if search then buttons[#buttons + 1] = SEARCH_BUTTON end
   if buttons[1] then v.notice = NOTICE end
   if noteShown(s) then
     v.status, v.tone, v.border = s.note, "fail", "fail"
@@ -396,8 +360,6 @@ local function askingStatus(s, v)
   end
   if s.target then
     v.status = "Asking Layer " .. s.target.letter .. " – " .. asked .. "/" .. s.target.count
-  elseif s.fallback == "prefilled" then
-    v.status, v.tone, v.border = "Press " .. LA.UI.SendKey() .. " to send", "warn", "fail"
   elseif queued == 0 then
     v.status = "Searching (" .. s.found .. " found)"
   else
@@ -465,7 +427,7 @@ local function wanted(s, key, friend)
   local t = s.target
   if t then return t.keys[key] and LA.Layers.Trusted(t.record, key) end
   if s.offers[key] then return true end
-  return not friend and (s.asked[key] or (s.anyUntil and GetTime() < s.anyUntil))
+  return not friend and s.asked[key] == true
 end
 
 local function accept(s)
@@ -486,7 +448,6 @@ local function take(s, name, key, crossShard)
   else
     setPhase(s, "invited")
   end
-  LA.ClearPrefill()
   LA.Refresh()
   return auto
 end

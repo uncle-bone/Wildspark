@@ -1,3 +1,6 @@
+WildSpark 2.15.12
+2.15.12: Removes the AutoLayer and Layer Hop networks from WildLayers. WildLayers now uses LayerSwap and VoidNet only and no longer joins AutoLayer's "layer" chat channels. Removes the "Ask AutoLayer hosts too" option and the "Ask AutoLayer" button; keeps LayerSwap and VoidNet swaps, hosting, "Search more", the box, layers list, statistics and settings. Old AutoLayer and Layer Hop saved data is cleaned up.
+
 WildSpark 2.15.11
 2.15.11: Updates WildGroups to LFG Forever 4.6.0 (Show class icons for groups, saved for each character; Gamepad UI popup, dropdown and navigation fixes) and WildFire to Camping Kit 1.14.1 (/ck find brings the kit back, camp search is now /ck search, Iron Oven and Cookie's Feast mix-up fix, close and fade fix). WildLayers now waits 30 seconds after login before joining its channels, so global channels like General /1 and Trade /2 join first, and never swaps or replaces a channel you already joined or changes your channel order. Refreshes the GearScore database from aotc.gg 1.1.0-20261230 (1,359,397 players). Checks other embedded sources and finds them current. Bundles Warcraft Logs US PvE rankings snapshot 2026-12-31T02:41:03Z (16,357 players, 80,532 boss rows).
 

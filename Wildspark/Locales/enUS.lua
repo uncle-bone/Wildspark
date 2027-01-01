@@ -519,7 +519,7 @@ L.WILDTARGET_TRACK_FOCUS = "Track focus on the minimap"
 L.WILDTARGET_TRACK_FOCUS_TIP = "Enable Blizzard's Focus tracking filter so your focus appears on the minimap."
 
 L.WILDLAYERS_TAB = "WildLayers"
-L.WILDLAYERS_NOTE = "Swap layers through the layer networks on WoW Forever and host for players who ask. LayerSwap, VoidNet, AutoLayer and Layer Hop are included. Left-click the minimap button or type /wl to show or hide the box."
+L.WILDLAYERS_NOTE = "Swap layers through the layer networks on WoW Forever and host for players who ask. LayerSwap and VoidNet are included. Left-click the minimap button or type /wl to show or hide the box."
 L.WILDLAYERS_ENABLED = "Enable WildLayers"
 L.WILDLAYERS_ENABLED_TIP = "Turn layer swapping, hosting and the WildLayers box on or off."
 L.WILDLAYERS_HOST = "Host for others"

@@ -24,7 +24,7 @@ local NOTE_TOP, NOTE_TEXT_TOP, NOTE_TEXT_H, NOTE_GAP = 8, 7, 14, 5
 local OPT_H, PILL_W, PILL_H, HEAD_H, DRAWER_LEVEL = 22, 40, 18, 22, 5
 local DRAWER_INSET, HEAD_TOP, LIST_TOP, DRAWER_BOTTOM, ROW_INSET = 6, 4, 6, 6, 4
 local SLIDER_W, SLIDER_H, SLIDER_GAP, READOUT_W, TRACK_H, THUMB_W, THUMB_H = 56, 14, 4, 40, 3, 4, 10
-local STEP_W, STEP_GLYPH, PAD_ICON = 14, 9, 14
+local STEP_W, STEP_GLYPH = 14, 9
 local STAT_H, SECTION_H, SECTION_BASE, COL_W, GRID_COLUMNS, RECHECK = 15, 18, 2, 42, 4, 15
 local SEG_H, SEG_GAP, SEG_INSET = 16, 4, 1
 local BARS_W, BARS_GAP, BARS_H = 3, 2, { 5, 9, 13 }
@@ -82,12 +82,10 @@ local OPTIONS = {
   { "Safe mode", "safeMode", "While you're dead, swap through the other networks only: LayerSwap hosts won't host anyone "
     .. "who joins them dead for a day." },
   { "Sound when moved", "sound", "Play the ready-check sound whenever you move to another layer." },
-  { "Ask AutoLayer hosts too", "askAutoLayer", "If no one has invited you after 12 seconds, offer an Ask AutoLayer "
-    .. "button. It fills in AutoLayer's request in chat for you to send, since the game doesn't let addons send chat." },
   { "Lock position", "locked", "Keep the box where it is when you drag it." },
   { "Minimap button", "minimap", "Show a minimap button that shows or hides the box." },
 }
-local NETWORKS = { { "layerswap", "LayerSwap" }, { "voidnet", "VoidNet" }, { "autolayer", "AutoLayer" }, { "flh", "Layer Hop" } }
+local NETWORKS = { { "layerswap", "LayerSwap" }, { "voidnet", "VoidNet" } }
 local COLUMNS = { "Seen", "Talking", "Hosts" }
 local WINDOWS = { { "1h", "hour", 22 }, { "Session", "session", 44 } }
 local NONE = "–"
@@ -1244,12 +1242,6 @@ function UI.Focus()
   -- as a popup it survives the game's HUD edit mode, which hides the other listed windows
   GamepadMode.FrameControlsManager:FrameShown(root, true)
   queueSync()
-end
-
-function UI.SendKey()
-  if not InputUtil.IsGamepadUIEnabled() then return "Enter" end
-  local atlas = InputIconTextureSetUtility.GetNormalActiveInputIconButtonTexture(GAMEPAD_FACE_BOTTOM)
-  return CreateAtlasMarkup(atlas, PAD_ICON, PAD_ICON)
 end
 
 function UI.OpenOptions()
