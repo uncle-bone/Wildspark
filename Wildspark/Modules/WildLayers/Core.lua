@@ -8,6 +8,7 @@ local DEFAULTS = {
   locked = false, scale = 1, opacity = 1, minimized = false, hidden = false, statsWindow = "hour", minimap = false,
 }
 local UNDEFAULTED = { point = true }
+-- other standalone layer addons: they answer the same invites and undo our swaps (not our own networks)
 local OTHERS = {
   "LayerAnarchy", "LayerSwap", "BuloLayerForever", "ForeverLayers", "AutoLayer", "LayerHopForAutoLayer",
   "ForeverLayerHop", "VoidLayer", "VoidSweep", "VoidQuest", "VoidGather", "VoidBounty", "VoidDungeon", "VoidMap", "VoidHonor",
@@ -1250,14 +1251,6 @@ local MIGRATE = {
     end
     local voidnet = db.nets.voidnet
     for _, e in pairs(voidnet and voidnet.book or EMPTY) do e.at, e.t = e.at or e.t, nil end
-    local flh = db.nets.flh
-    if flh and flh.peers then
-      flh.book = {}
-      for key, p in pairs(flh.peers) do
-        if p.a and p.n then flh.book[key] = { name = p.n, at = p.a } end
-      end
-      flh.peers = nil
-    end
     db.chars["?"] = nil
   end,
   function(db)

@@ -49,7 +49,7 @@ jobs:
           unzip -Z1 "WildSpark-$VERSION.zip" | grep -qx 'WildSpark/LootRollMover.lua'
           unzip -Z1 "WildSpark-$VERSION.zip" | grep -qx 'WildSpark/Modules/WildInfo/Rankings/Wcl.lua'
           unzip -p "WildSpark-$VERSION.zip" WildSpark/WildSpark.toc | grep -Fx "## Version: $VERSION"
-          if unzip -Z1 "WildSpark-$VERSION.zip" | grep -Eqi 'WildSpark/(Modules/WildAuctions/|Modules/WildLayer/|LeashHelper\.lua|Libs/|Modules/WildInfo/QuestDropData/|Modules/WildInfo/Rankings/(Aotc|Data_..|Lookup|Inspect)\.lua|Modules/WildInfo/(Data|ManualData|ForeverDropRates|QuestDropRatesData|CrowdDropRates|RespawnData|Respawn|QuestIndex|Tooltip)\.lua)'; then
+          if unzip -Z1 "WildSpark-$VERSION.zip" | grep -Eqi 'WildSpark/(Modules/WildAuctions/|Modules/WildLayer/|Modules/WildLayers/(Net_AutoLayer|Net_FLH)\.lua|LeashHelper\.lua|Libs/|Modules/WildInfo/QuestDropData/|Modules/WildInfo/Rankings/(Aotc|Data_..|Lookup|Inspect)\.lua|Modules/WildInfo/(Data|ManualData|ForeverDropRates|QuestDropRatesData|CrowdDropRates|RespawnData|Respawn|QuestIndex|Tooltip)\.lua)'; then
             echo "An archived or removed module is in the active ZIP."
             exit 1
           fi
