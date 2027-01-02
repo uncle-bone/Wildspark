@@ -116,6 +116,20 @@ local FISHING_ICON  = 136245  -- Interface\Icons\Trade_Fishing : l'ic�ne du so
 -- Num�ro du flotteur dans les donn�es du jeu (son GUID le porte) : le m�me pour toutes les lignes
 local BOBBER_IDS    = { [35591] = true }
 
+-- Meeting Stones in WoW Forever open the group search and never give loot or a quest item.
+-- Their name was tied to a quest objective by the shared word "stone", so they glowed as quest
+-- objects. Reported 2027-01-02. Object IDs from db.icy-veins.com/wow-forever/objects/meeting-stone.
+ns.meetingStoneIDs = {
+	[178824] = true, [178825] = true, [178826] = true, [178827] = true, [178828] = true, [178829] = true,
+	[178831] = true, [178832] = true, [178833] = true, [178834] = true, [178844] = true, [178845] = true,
+	[178884] = true, [179554] = true, [179555] = true, [179584] = true, [179595] = true, [179596] = true,
+	[639088] = true, [650720] = true, [659181] = true, [660292] = true, [660505] = true, [661165] = true,
+	[673197] = true, [693595] = true, [693596] = true, [696777] = true, [697145] = true, [700626] = true,
+	[700627] = true, [700632] = true, [700633] = true, [701659] = true,
+}
+-- Their names in the languages WildSpark translates: a fallback when the object ID is not readable.
+ns.meetingStoneNames = { "Meeting Stone", "Pierre de rencontre", "Treffstein", "Roca de encuentro", "Piedra de reunión", "Камень встреч" }
+
 -- Fichiers de curseur du jeu (Interface\Cursor\*.blp) -> cat�gorie. Les noms sont ceux que le
 -- client de Forever conna�t (lus dans WowB.exe, build 70338), plus Fishing, qu'il n'a pas.
 -- Un coffre n'a pas de curseur � lui : voir MatchContainer.
@@ -529,11 +543,11 @@ end
 
 local QUEST_LINE_TYPE = Enum and Enum.TooltipDataLineType and Enum.TooltipDataLineType.QuestObjective
 
--- Un objet � ramasser pour une qu�te porte un curseur g�n�rique, et l'API de qu�te par unit�
--- ne les reconna�t pas tous. On le rattache donc � une qu�te en cours par, dans l'ordre : ce
--- que son infobulle a d�j� r�v�l�, son nom dans le texte d'un objectif ("Scie d�tremp�e :
--- 0/1"), ou un mot marquant en commun avec un objet � ramasser ("Tas de camelote" pour
--- "Camelote rutilante"). Noms et objectifs sont ceux du client, dans sa langue.
+-- Objects to pick up for a quest often carry a generic cursor, and the quest API does not
+-- recognize all of them. Their tooltip names their quest when the player hovers them. Otherwise
+-- the whole object name in an objective text, or objective text covering more than half of the
+-- object name at a word start, ties the object to an active quest. Single shared words are not
+-- used: they made random scenery glow as a quest. Names and objectives come from the client.
 local questTexts = {}      -- objectifs inachev�s : { text = minuscules sans compteur, pickable = objet � ramasser ou � utiliser }
 local questTitles = {}     -- titre normalis� de chaque qu�te en cours -> true
 local questsDirty = true
@@ -545,12 +559,6 @@ local function NormalizeText(text)
 	text = text:gsub("^[%s:%-]+", ""):gsub("[%s:%-]+$", "")
 	return text
 end
-
--- Adjectifs trop r�pandus pour rapprocher � eux seuls un objet d'un objectif : ceux de la
--- langue du client, qui est celle des noms et des objectifs, pas ceux de la langue affich�e.
--- Ils passent par la m�me mise en forme que les noms auxquels ils seront compar�s.
-local COMMON_WORDS = {}
-for word in NormalizeText(ns.CommonWords()):gmatch("%S+") do COMMON_WORDS[word] = true end
 
 -- Cl� d'un nom d'objet dans la liste des objets ignor�s : il s'y retrouve tap� avec ou sans
 -- accents. Les accents se replient avant le passage en minuscules, qui ne sait rien d'eux.
@@ -591,14 +599,6 @@ local function RebuildQuestTexts()
 	end
 end
 
--- Renvoie un mot marquant de `source` qui commence aussi un mot de 	arget`
-local function SharedWord(source, target)
-	target = " " .. target:gsub("%p", " ")
-	for word in source:gmatch("[^%s%p]+") do
-		if #word >= 5 and not COMMON_WORDS[word] and target:find(" " .. word, 1, true) then return word end
-	end
-end
-
 -- Renvoie ce qui rattache ce nom d'objet � une qu�te en cours (affich� par le debug), ou nil
 local function MatchQuestObjective(name)
 	if type(name) ~= "string" or #name < 4 then return nil end
@@ -607,14 +607,14 @@ local function MatchQuestObjective(name)
 	if questTitles[db.questObjects[name]] then return L.MATCH_TOOLTIP end
 	for _, objective in ipairs(questTexts) do
 		local text = objective.text
-		-- "scie d�tremp�e" dans l'objectif, ou l'objectif ("fournitures") dans le nom de l'objet
-		if text:find(name, 1, true) or (#text >= 5 and name:find(text, 1, true)) then return L.MATCH_NAME end
-	end
-	for _, objective in ipairs(questTexts) do
-		-- jamais avec un objectif d'�limination : "Hutte murloc" n'est pas un "Murloc tu�"
+		if text == name then return L.MATCH_NAME end
+		-- Pickable objectives only. A killing objective is compared by its whole text only.
+		-- The whole object name inside an objective text, or objective text inside the object
+		-- name, must start a word. For the second, the objective text must cover more than half
+		-- of the object name. One shared word is not enough: it made random scenery glow.
 		if objective.pickable then
-			local word = SharedWord(name, objective.text) or SharedWord(objective.text, name)
-			if word then return L.MATCH_WORD:format(word) end
+			if (" " .. text):find(" " .. name, 1, true) then return L.MATCH_NAME end
+			if #text >= 6 and #text * 2 > #name and (" " .. name):find(" " .. text, 1, true) then return L.MATCH_NAME end
 		end
 	end
 end
@@ -798,6 +798,9 @@ local function Classify(unit, name)
 	local id = ObjectID(unit)
 	if id and BOBBER_IDS[id] then
 		category = "bobber"
+	elseif ns.IsMeetingStone(id, name) then
+		-- A Meeting Stone is never a quest object or a chest: it stays an ordinary object.
+		category = "other"
 	elseif category ~= "ore" and category ~= "herb" and category ~= "bobber" then
 		if IsQuestUnit(unit) then
 			category = "quest"
@@ -817,6 +820,16 @@ local function Classify(unit, name)
 		category = "other"
 	end
 	return category, blocked, cursor, id
+end
+
+function ns.IsMeetingStone(id, name)
+	if id and ns.meetingStoneIDs[id] then return true end
+	if type(name) ~= "string" then return false end
+	if not ns.meetingStoneKeys then
+		ns.meetingStoneKeys = {}
+		for _, stone in ipairs(ns.meetingStoneNames) do ns.meetingStoneKeys[NameKey(stone)] = true end
+	end
+	return ns.meetingStoneKeys[NameKey(name)] == true
 end
 
 -- Le personnage a-t-il le métier qui récolte cette catégorie ? true, false, ou nil quand le jeu ne le
@@ -1591,6 +1604,7 @@ local function Decide()
 	if id and (category == "ore" or category == "herb") then gathered[id] = true end
 	local state, inRange = ReadState(unit, blocked)
 	local wanted = category and cdb.categories[category] or false
+	if wanted and ns.IsMeetingStone(id, name) then wanted = false end
 	if not wanted then
 		Report(L.DEBUG_HIDDEN:format(label, CategoryName(category)),
 			function() return DescribeTarget(unit, name, via, cursor, inRange) end)

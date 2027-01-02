@@ -1,3 +1,7 @@
+WildSpark 2.15.13
+- Fix Meeting Stones (summoning stones) getting the gold quest highlight. They are now hidden from WildSpark, whatever the category settings.
+- Make quest-object matching stricter: remove single shared-word matching, compare pickable quest objectives only, and require the whole object name in the objective or objective text covering more than half of the object name. Random scenery such as benches and chairs no longer glows as a quest.
+- Existing saved settings are kept. Package checks passed; live in-game behavior was not tested.
 WildSpark 2.15.12
 - Remove the AutoLayer and Layer Hop networks from WildLayers. WildLayers now uses LayerSwap and VoidNet only and no longer joins AutoLayer's channels ("layer" and its daily zone channels).
 - Remove the "Ask AutoLayer hosts too" option, the "Ask AutoLayer" button and the chat prefilling code that went with it. The Network panel shows two rows: LayerSwap and VoidNet.

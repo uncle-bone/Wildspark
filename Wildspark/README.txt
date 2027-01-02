@@ -1,3 +1,6 @@
+WildSpark 2.15.13
+2.15.13: Fixes Meeting Stones, benches, chairs and other random objects being highlighted as quest objects. Meeting Stones are now hidden from WildSpark, and quest matching no longer uses single shared words or a small part of an object's name, so random objects are not highlighted as quests.
+
 WildSpark 2.15.12
 2.15.12: Removes the AutoLayer and Layer Hop networks from WildLayers. WildLayers now uses LayerSwap and VoidNet only and no longer joins AutoLayer's "layer" chat channels. Removes the "Ask AutoLayer hosts too" option and the "Ask AutoLayer" button; keeps LayerSwap and VoidNet swaps, hosting, "Search more", the box, layers list, statistics and settings. Old AutoLayer and Layer Hop saved data is cleaned up.
 

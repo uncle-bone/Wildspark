@@ -36,23 +36,6 @@ function ns.UseLanguage(code)
 	chosen = LOCALES[code]
 end
 
--- Adjectifs trop répandus pour rapprocher à eux seuls un objet d'un objectif de quête. Ils sont
--- rangés par langue de client, et non avec les textes : noms d'objets et objectifs viennent du
--- client, dans sa langue, quelle que soit la langue affichée et même si elle n'a pas de fichier ici.
-local COMMON_WORDS = {
-	enUS = "small little large great giant ancient",
-	frFR = "petit petite grand grande vieux vieille ancien ancienne",
-	deDE = "klein kleine kleiner kleines kleinen groß große großer großes großen alte alter altes alten uralt uralte uralter",
-	esES = "pequeño pequeña pequeños pequeñas grande grandes viejo vieja viejos viejas antiguo antigua antiguos antiguas",
-	ptBR = "pequeno pequena pequenos pequenas grande grandes velho velha velhos velhas antigo antiga antigos antigas",
-	itIT = "piccolo piccola piccoli piccole grande grandi vecchio vecchia vecchi vecchie antico antica antichi antiche",
-	ruRU = "маленький маленькая маленькое маленькие большой большая большое большие старый старая старое старые древний древняя древнее древние",
-}
-
-function ns.CommonWords()
-	return COMMON_WORDS[ClientLocale()] or COMMON_WORDS.enUS
-end
-
 -- Ce qu'un coffre s'appelle. Le jeu lui donne le curseur de n'importe quel objet (une roue
 -- dentée, comme à un levier) : c'est son nom qui le range parmi les coffres, quand un de ses mots
 -- commence ou finit par l'un de ceux-ci (« Coffre endommagé », « Schatztruhe »). Par langue de
