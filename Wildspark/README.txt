@@ -1,3 +1,6 @@
+WildSpark 2.15.14
+2.15.14: Every release build now refreshes the Warcraft Logs US PvE rankings before it packages the ZIP, so each build ships with the newest available rankings. The README snapshot line is updated to match. Includes the 2.15.13 fix for Meeting Stones, benches, chairs and other random objects being highlighted as quest objects.
+
 WildSpark 2.15.13
 2.15.13: Fixes Meeting Stones, benches, chairs and other random objects being highlighted as quest objects. Meeting Stones are now hidden from WildSpark, and quest matching no longer uses single shared words or a small part of an object's name, so random objects are not highlighted as quests.
 

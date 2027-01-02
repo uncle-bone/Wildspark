@@ -23,6 +23,54 @@ jobs:
       - name: Check out WildSpark
         uses: actions/checkout@v4
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Refresh Warcraft Logs rankings
+        env:
+          WCL_CLIENT_ID: ${{ secrets.WCL_CLIENT_ID }}
+          WCL_CLIENT_SECRET: ${{ secrets.WCL_CLIENT_SECRET }}
+        run: |
+          set -eu
+          if [ -z "$WCL_CLIENT_ID" ] || [ -z "$WCL_CLIENT_SECRET" ]; then
+            echo "WCL_CLIENT_ID / WCL_CLIENT_SECRET secrets are not set; packaging the current rankings."
+            exit 0
+          fi
+          python .github/scripts/update_wildinfo_wcl.py --rotate --readme README.md
+
+      - name: Commit refreshed rankings
+        if: github.ref == 'refs/heads/main'
+        run: |
+          set -eu
+          for file in \
+            Wildspark/Modules/WildInfo/Rankings/WclData_US.lua \
+            Wildspark/Modules/WildDrops/Rankings/WclData_US.lua \
+            .github/scripts/wcl_leaderboard_us.json \
+            .github/scripts/wcl_slice_us.json \
+            .github/scripts/wcl_totals_us.json \
+            .github/scripts/wcl_rotation.json \
+            README.md; do
+            if [ -f "$file" ]; then git add "$file"; fi
+          done
+          if git diff --cached --quiet; then
+            echo "No ranking changes to commit."
+            exit 0
+          fi
+          git config user.name "WildSpark builder"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git commit -m "Refresh Warcraft Logs rankings for release build"
+          for attempt in 1 2 3; do
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+            sleep 5
+            git fetch origin main
+            git rebase origin/main
+          done
+          git push origin HEAD:main
+
       - name: Read the version and the release notes
         id: release
         run: |

@@ -1,3 +1,7 @@
+WildSpark 2.15.14
+- Make every release build refresh the Warcraft Logs US PvE rankings before packaging. The release workflow runs the rotation update, then commits the refreshed rankings and README snapshot line back to main.
+- Includes the 2.15.13 fix: Meeting Stones are always hidden, and quest matching no longer uses single shared words, so benches, chairs and other random objects do not get the quest highlight.
+- Existing saved settings are kept. Package checks passed; live in-game behavior was not tested.
 WildSpark 2.15.13
 - Fix Meeting Stones (summoning stones) getting the gold quest highlight. They are now hidden from WildSpark, whatever the category settings.
 - Make quest-object matching stricter: remove single shared-word matching, compare pickable quest objectives only, and require the whole object name in the objective or objective text covering more than half of the object name. Random scenery such as benches and chairs no longer glows as a quest.

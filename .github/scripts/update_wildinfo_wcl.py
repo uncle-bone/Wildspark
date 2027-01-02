@@ -31,6 +31,7 @@ import argparse
 import base64
 import json
 import os
+import re
 import sys
 import tempfile
 import time
@@ -1021,7 +1022,30 @@ def init_state_from_cache(cache: Path, state_dir: Path, updated_at: str) -> None
     )
 
 
-def build_from_state_files(state_dir: Path, out: Path, manual: Path, updated_at: str) -> int:
+def update_readme(path: Path | None, updated_at: str, players: list[dict]) -> None:
+    """Update the rankings snapshot line in the repository README."""
+    if not path:
+        return
+    path = Path(path)
+    if not path.is_file():
+        return
+    raw = path.read_bytes().decode("utf-8")
+    date = updated_at[:10]
+    count = f"{len(players):,}"
+    updated, replacements = re.subn(
+        r"(WildInfo's Warcraft Logs US PvE Forever rankings \()snapshot [^,]+, [\d,]+ players(\) are embedded)",
+        lambda match: f"{match.group(1)}snapshot {date}, {count} players{match.group(2)}",
+        raw,
+        count=1,
+    )
+    if replacements and updated != raw:
+        path.write_bytes(updated.encode("utf-8"))
+        log(f"Updated {path.name}: Warcraft Logs snapshot {date}, {count} players")
+
+
+def build_from_state_files(
+    state_dir: Path, out: Path, manual: Path, updated_at: str, readme: Path | None = None
+) -> int:
     paths = state_paths(state_dir)
     leaderboard = load_json_file(paths["leaderboard"], {})
     if not isinstance(leaderboard.get("encounters"), dict) or not leaderboard["encounters"]:
@@ -1035,6 +1059,7 @@ def build_from_state_files(state_dir: Path, out: Path, manual: Path, updated_at:
     manual_count = apply_manual(manual, spec_list, players)
     write_lua(out, spec_list, players, updated_at)
     log_snapshot(out, players, manual_count, updated_at)
+    update_readme(readme, updated_at, players)
     return 0
 
 
@@ -1046,6 +1071,7 @@ def rotate_update(
     max_bosses: int,
     max_slice_jobs: int,
     updated_at: str,
+    readme: Path | None = None,
 ) -> bool:
     paths = state_paths(state_dir)
     totals = load_totals(paths["totals"])
@@ -1146,6 +1172,7 @@ def rotate_update(
         f"next overall boss {next_boss}, next slice job {next_slice}/{len(slice_jobs)}"
     )
     log_snapshot(out, players, manual_count, updated_at)
+    update_readme(readme, updated_at, players)
     return True
 
 
@@ -1207,6 +1234,7 @@ def main() -> int:
     parser.add_argument("--rotate", action="store_true", help="fetch one bounded hourly batch (overall bosses and class/spec slices) and update state")
     parser.add_argument("--init-state", action="store_true", help="seed rotation state from the cached leaderboard pages and reports, then build")
     parser.add_argument("--from-state", action="store_true", help="build the Lua snapshot from the rotation state files only")
+    parser.add_argument("--readme", type=Path, help="also update the rankings snapshot line in this README file")
     parser.add_argument("--state-dir", type=Path, default=STATE_DIR)
     parser.add_argument("--max-bosses", type=int, default=BOSSES_PER_RUN)
     parser.add_argument("--max-slice-jobs", type=int, default=MAX_SLICE_JOBS)
@@ -1217,9 +1245,9 @@ def main() -> int:
     updated_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     if args.init_state:
         init_state_from_cache(cache, state_dir, updated_at)
-        return build_from_state_files(state_dir, args.out, args.manual, updated_at)
+        return build_from_state_files(state_dir, args.out, args.manual, updated_at, args.readme)
     if args.from_state:
-        return build_from_state_files(state_dir, args.out, args.manual, updated_at)
+        return build_from_state_files(state_dir, args.out, args.manual, updated_at, args.readme)
     if args.rotate:
         client_id = args.client_id or os.environ.get("WCL_CLIENT_ID", "")
         client_secret = args.client_secret or os.environ.get("WCL_CLIENT_SECRET", "")
@@ -1235,6 +1263,7 @@ def main() -> int:
                 max(0, args.max_bosses),
                 max(0, args.max_slice_jobs),
                 updated_at,
+                args.readme,
             )
         except BudgetStop as exc:
             print(str(exc), file=sys.stderr)
@@ -1276,6 +1305,7 @@ def main() -> int:
     updated_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     write_lua(args.out, spec_list, players, updated_at)
     log_snapshot(args.out, players, manual_count, updated_at)
+    update_readme(args.readme, updated_at, players)
     return 0
 
 
